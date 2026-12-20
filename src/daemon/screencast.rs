@@ -157,22 +157,26 @@ impl ScreencastPipeline {
         // permanently black decode target. The host's system pipewire (e.g. Ubuntu's
         // gstreamer1.0-pipewire package) already carries the fix, so cargo run is unaffected.
         let keepalive = if Self::is_running_confined() { 0 } else { 16 };
+        // provide-clock=false keeps the pipeline on the system clock. The clock pipewiresrc offers
+        // stops and then lags behind when the stream renegotiates (a scale change of the virtual
+        // monitor, for one). The source then holds every buffer back, the compositor runs out of
+        // them and no more frames arrive.
         let src = match (fd, node_id) {
             (Some(fd_val), Some(id)) => format!(
-                "pipewiresrc do-timestamp=true always-copy=true keepalive-time={} fd={} path={}",
+                "pipewiresrc provide-clock=false do-timestamp=true always-copy=true keepalive-time={} fd={} path={}",
                 keepalive, fd_val, id
             ),
             (Some(fd_val), None) => format!(
-                "pipewiresrc do-timestamp=true always-copy=true keepalive-time={} fd={}",
+                "pipewiresrc provide-clock=false do-timestamp=true always-copy=true keepalive-time={} fd={}",
                 keepalive, fd_val
             ),
             (None, Some(id)) => format!(
-                "pipewiresrc do-timestamp=true always-copy=true keepalive-time={} path={}",
+                "pipewiresrc provide-clock=false do-timestamp=true always-copy=true keepalive-time={} path={}",
                 keepalive, id
             ),
             (None, None) => {
                 format!(
-                    "pipewiresrc do-timestamp=true always-copy=true keepalive-time={}",
+                    "pipewiresrc provide-clock=false do-timestamp=true always-copy=true keepalive-time={}",
                     keepalive
                 )
             }
