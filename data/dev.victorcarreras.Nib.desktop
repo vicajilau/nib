@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Nib
-Comment=Use your tablet as a stylus-ready second display for GNOME
+Comment=Use your Android tablet or phone as a second display
 Exec=nib
 Icon=dev.victorcarreras.Nib
 Terminal=false

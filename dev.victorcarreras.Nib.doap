@@ -5,7 +5,7 @@
          xmlns="http://usefulinc.com/ns/doap#">
 
   <name xml:lang="en">Nib</name>
-  <shortdesc xml:lang="en">Use your tablet as a stylus-ready second display for GNOME</shortdesc>
+  <shortdesc xml:lang="en">Use your Android tablet or phone as a second display</shortdesc>
   <homepage rdf:resource="https://github.com/vicajilau/nib" />
   <bug-database rdf:resource="https://github.com/vicajilau/nib/issues" />
   <license rdf:resource="https://www.gnu.org/licenses/gpl-3.0.html" />
