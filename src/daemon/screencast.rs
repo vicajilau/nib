@@ -7,6 +7,28 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
+/// Captures `node_id` for a moment and lets go of it again.
+///
+/// The first capture of a portal session's virtual monitor is delivered at about half the
+/// frame rate (18-33 fps instead of 60, measured on GNOME 51), and every later one at full
+/// rate. The cause is unknown, so the slow one is spent here, before the real pipeline.
+pub async fn warm_up(node_id: u32, fd: i32, width: u32, height: u32) -> Result<(), DaemonError> {
+    let failed = |e: &dyn std::fmt::Display| DaemonError::other(format!("Warm-up capture: {e}"));
+    gstreamer::init().map_err(|e| failed(&e))?;
+    let pipeline = gstreamer::parse::launch(&format!(
+        "pipewiresrc fd={fd} path={node_id} ! video/x-raw,width={width},height={height} ! fakesink sync=false"
+    ))
+    .map_err(|e| failed(&e))?;
+    pipeline
+        .set_state(gstreamer::State::Playing)
+        .map_err(|e| failed(&e))?;
+    gtk4::glib::timeout_future(std::time::Duration::from_secs(1)).await;
+    let _ = pipeline.set_state(gstreamer::State::Null);
+    // Give the compositor time to remove the monitor before asking for it again.
+    gtk4::glib::timeout_future(std::time::Duration::from_secs(1)).await;
+    Ok(())
+}
+
 /// Manages low-latency H.264 hardware-accelerated video streaming pipelines using GStreamer.
 pub struct ScreencastPipeline {
     #[allow(dead_code)]

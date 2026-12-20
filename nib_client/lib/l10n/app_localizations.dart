@@ -128,44 +128,8 @@ abstract class AppLocalizations {
   /// Title of gestures guide dialog
   ///
   /// In en, this message translates to:
-  /// **'Trackpad & Gesture Controls'**
+  /// **'Touch & Stylus Controls'**
   String get trackpadControls;
-
-  /// Title for 1-finger gesture
-  ///
-  /// In en, this message translates to:
-  /// **'1 Finger Tap'**
-  String get oneFingerTapTitle;
-
-  /// Subtitle for 1-finger gesture
-  ///
-  /// In en, this message translates to:
-  /// **'Left Click & Selection Drag'**
-  String get oneFingerTapSubtitle;
-
-  /// Title for 2-finger tap gesture
-  ///
-  /// In en, this message translates to:
-  /// **'2 Fingers Tap'**
-  String get twoFingersTapTitle;
-
-  /// Subtitle for 2-finger tap gesture
-  ///
-  /// In en, this message translates to:
-  /// **'Right Click (Context Menu)'**
-  String get twoFingersTapSubtitle;
-
-  /// Title for 2-finger swipe gesture
-  ///
-  /// In en, this message translates to:
-  /// **'2 Fingers Swipe'**
-  String get twoFingersSwipeTitle;
-
-  /// Subtitle for 2-finger swipe gesture
-  ///
-  /// In en, this message translates to:
-  /// **'Smooth 2-Axis Scroll'**
-  String get twoFingersSwipeSubtitle;
 
   /// Title for 3-finger swipe gesture
   ///
@@ -182,14 +146,26 @@ abstract class AppLocalizations {
   /// Title for active stylus/pencil
   ///
   /// In en, this message translates to:
-  /// **'Stylus / Apple Pencil'**
+  /// **'Stylus'**
   String get stylusTitle;
 
   /// Subtitle for active stylus/pencil
   ///
   /// In en, this message translates to:
-  /// **'Pressure & Inclinative Drawing'**
+  /// **'Precise pointer'**
   String get stylusSubtitle;
+
+  /// Title for touch input
+  ///
+  /// In en, this message translates to:
+  /// **'Touch'**
+  String get touchTitle;
+
+  /// Subtitle for touch input
+  ///
+  /// In en, this message translates to:
+  /// **'Works as a GNOME touchscreen: tap, drag, long press'**
+  String get touchSubtitle;
 }
 
 class _AppLocalizationsDelegate

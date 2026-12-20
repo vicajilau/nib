@@ -14,17 +14,14 @@ gio = "0.22"
 
 # Async & Networking for USB ADB transport
 tokio = { version = "1.38", features = ["full"] }
-async-channel = "2.3"
 futures-util = "0.3"
 
-# D-Bus IPC for Mutter / Freedesktop Portals
-serde = { version = "1.0", features = ["derive"] }
-zbus = "5.0"
+# Portals and input injection
+reis = { version = "0.7", features = ["tokio"] }
 ashpd = { version = "0.13", default-features = false, features = ["tokio", "screencast", "remote_desktop"] }
 
 # Audio/Video & Screen capture pipeline
 gstreamer = "0.25"
-gstreamer-video = "0.25"
 gstreamer-app = "0.25"
 
 # Logging & Diagnostics

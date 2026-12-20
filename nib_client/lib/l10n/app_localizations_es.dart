@@ -27,24 +27,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get trackpadControls => 'Gestos y Controles Táctiles';
 
   @override
-  String get oneFingerTapTitle => '1 Dedo (Toque)';
-
-  @override
-  String get oneFingerTapSubtitle => 'Clic Izquierdo y Modo Selección';
-
-  @override
-  String get twoFingersTapTitle => '2 Dedos (Toque)';
-
-  @override
-  String get twoFingersTapSubtitle => 'Clic Derecho (Menú Contextual)';
-
-  @override
-  String get twoFingersSwipeTitle => '2 Dedos (Desplazamiento)';
-
-  @override
-  String get twoFingersSwipeSubtitle => 'Desplazamiento Suave Continuo';
-
-  @override
   String get threeFingersSwipeTitle => '3 Dedos (Desplazamiento)';
 
   @override
@@ -52,8 +34,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Escritorios Virtuales y Vista General';
 
   @override
-  String get stylusTitle => 'Stylus / Apple Pencil';
+  String get stylusTitle => 'Lápiz';
 
   @override
-  String get stylusSubtitle => 'Trazado con Presión e Inclinación';
+  String get stylusSubtitle => 'Puntero de precisión';
+
+  @override
+  String get touchTitle => 'Táctil';
+
+  @override
+  String get touchSubtitle =>
+      'Funciona como pantalla táctil de GNOME: tocar, arrastrar, pulsación larga';
 }

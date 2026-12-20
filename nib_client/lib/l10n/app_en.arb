@@ -20,33 +20,9 @@
   "@hideGuide": {
     "description": "Button to close gestures guide"
   },
-  "trackpadControls": "Trackpad & Gesture Controls",
+  "trackpadControls": "Touch & Stylus Controls",
   "@trackpadControls": {
     "description": "Title of gestures guide dialog"
-  },
-  "oneFingerTapTitle": "1 Finger Tap",
-  "@oneFingerTapTitle": {
-    "description": "Title for 1-finger gesture"
-  },
-  "oneFingerTapSubtitle": "Left Click & Selection Drag",
-  "@oneFingerTapSubtitle": {
-    "description": "Subtitle for 1-finger gesture"
-  },
-  "twoFingersTapTitle": "2 Fingers Tap",
-  "@twoFingersTapTitle": {
-    "description": "Title for 2-finger tap gesture"
-  },
-  "twoFingersTapSubtitle": "Right Click (Context Menu)",
-  "@twoFingersTapSubtitle": {
-    "description": "Subtitle for 2-finger tap gesture"
-  },
-  "twoFingersSwipeTitle": "2 Fingers Swipe",
-  "@twoFingersSwipeTitle": {
-    "description": "Title for 2-finger swipe gesture"
-  },
-  "twoFingersSwipeSubtitle": "Smooth 2-Axis Scroll",
-  "@twoFingersSwipeSubtitle": {
-    "description": "Subtitle for 2-finger swipe gesture"
   },
   "threeFingersSwipeTitle": "3 Fingers Swipe",
   "@threeFingersSwipeTitle": {
@@ -56,12 +32,20 @@
   "@threeFingersSwipeSubtitle": {
     "description": "Subtitle for 3-finger swipe gesture"
   },
-  "stylusTitle": "Stylus / Apple Pencil",
+  "stylusTitle": "Stylus",
   "@stylusTitle": {
     "description": "Title for active stylus/pencil"
   },
-  "stylusSubtitle": "Pressure & Inclinative Drawing",
+  "stylusSubtitle": "Precise pointer",
   "@stylusSubtitle": {
     "description": "Subtitle for active stylus/pencil"
+  },
+  "touchTitle": "Touch",
+  "touchSubtitle": "Works as a GNOME touchscreen: tap, drag, long press",
+  "@touchTitle": {
+    "description": "Title for touch input"
+  },
+  "@touchSubtitle": {
+    "description": "Subtitle for touch input"
   }
 }

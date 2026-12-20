@@ -45,22 +45,6 @@ void main() {
       expect(bd.getFloat32(12, Endian.little), closeTo(0.85, 0.0001));
       expect(bd.getFloat32(16, Endian.little), closeTo(15.0, 0.0001));
     });
-
-    test('buildBinaryPacket encodes SwipeGesture correctly', () {
-      final pkt = InputSocketClient.buildBinaryPacket(
-        eventType: 0x0B, // SWIPE_GESTURE
-        param1: 12.5,
-        param2: -45.0,
-      );
-
-      expect(pkt.length, 20);
-      expect(pkt[0], 0x53);
-      expect(pkt[1], 0x0B);
-
-      final bd = ByteData.sublistView(pkt);
-      expect(bd.getFloat32(4, Endian.little), closeTo(12.5, 0.0001));
-      expect(bd.getFloat32(8, Endian.little), closeTo(-45.0, 0.0001));
-    });
   });
 
   group('InputSocketClient connection lifecycle', () {
@@ -98,12 +82,12 @@ void main() {
       await client.connect(host: server.address.address, port: server.port);
       expect(client.isConnected, isTrue);
 
-      client.sendRightClickEvent(0.5, 0.5);
+      client.sendTouchEvent('DOWN', 0.5, 0.5, 0);
       final bytes = await received.future.timeout(const Duration(seconds: 5));
 
       expect(bytes.length, 20);
       expect(bytes[0], 0x53);
-      expect(bytes[1], 0x08);
+      expect(bytes[1], 0x01);
     });
 
     test('notices when the host closes the connection', () async {
@@ -152,7 +136,7 @@ void main() {
 
       // Sending after a deliberate teardown must stay a no-op rather than resurrecting the
       // connection behind the caller's back.
-      client.sendRightClickEvent(0.5, 0.5);
+      client.sendTouchEvent('DOWN', 0.5, 0.5, 0);
       await Future<void>.delayed(const Duration(milliseconds: 600));
 
       expect(client.isConnected, isFalse);
@@ -170,7 +154,7 @@ void main() {
 
       expect(client.isConnected, isFalse);
       // Must not throw: a failed connect only queues a retry.
-      client.sendRightClickEvent(0.5, 0.5);
+      client.sendTouchEvent('DOWN', 0.5, 0.5, 0);
 
       server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     });

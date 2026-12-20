@@ -13,11 +13,11 @@
   </a>
 </p>
 
-**Nib** is an open-source desktop extension designed for use with **GNOME**. It turns an **Android tablet or phone** into a low-latency external secondary display with full touch, gesture, and active stylus support.
+**Nib** is an open-source desktop extension designed for use with **GNOME**. It turns an **Android tablet or phone** into a low-latency external secondary display with multitouch and stylus support.
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 
-> **Status:** Android is fully functional today (video streaming, touch, gestures, stylus). The iOS/iPadOS client is scaffolded but the native video decoder (VideoToolbox) isn't implemented yet — see [Building & Running](#building--running).
+> **Status:** Android is fully functional today (video streaming, multitouch, stylus). The iOS/iPadOS client is scaffolded but the native video decoder (VideoToolbox) isn't implemented yet — see [Building & Running](#building--running).
 
 ---
 
@@ -26,12 +26,9 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 - **Low-latency video streaming**: Hardware-accelerated H.264 encoding on the host (VA-API / NVENC, with a software fallback) decoded via Android's `MediaCodec` on the device.
 - **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions, using deterministic port-pair allocation (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
 - **Automatic device classification**: Detects whether a connected Android device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) by querying its market name and physical aspect ratio over ADB.
-- **Gestures & stylus handling**:
-  - 1-finger tap/drag: left click and window selection.
-  - 2-finger tap: right click (context menu).
-  - 2-finger swipe: smooth 2-axis scrolling.
-  - 3-finger swipe: GNOME Workspaces & Overview.
-  - Active stylus: pressure and tilt data for Krita, GIMP, and Inkscape.
+- **Touch & stylus**: the tablet is a real multitouch screen to the desktop, so GNOME's own
+  touch gestures work (including 3-finger swipes for workspaces and the Overview). The stylus
+  acts as a precise pointer; pressure and tilt are not forwarded.
 - **Libadwaita toast notifications** for real-time feedback (portal cancellation, connection events, etc.).
 
 ---
@@ -66,7 +63,7 @@ graph TD
 * **UI framework:** GTK4 & Libadwaita (`gtk4-rs`, `libadwaita-rs`)
 * **Display server & portals:** Wayland / Mutter via `org.freedesktop.portal.ScreenCast` and `RemoteDesktop`
 * **Video pipeline:** GStreamer (`gstreamer-rs`) with VA-API / NVENC H.264 encoding
-* **Input injection:** Freedesktop RemoteDesktop portal (`ashpd`) — no raw `uinput` access needed
+* **Input injection:** Freedesktop RemoteDesktop portal (`ashpd`) and libei (`reis`) — no raw `uinput` access needed
 
 ### 2. Client application (`nib_client`)
 

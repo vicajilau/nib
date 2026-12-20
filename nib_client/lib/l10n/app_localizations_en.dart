@@ -24,25 +24,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hideGuide => 'Hide Guide';
 
   @override
-  String get trackpadControls => 'Trackpad & Gesture Controls';
-
-  @override
-  String get oneFingerTapTitle => '1 Finger Tap';
-
-  @override
-  String get oneFingerTapSubtitle => 'Left Click & Selection Drag';
-
-  @override
-  String get twoFingersTapTitle => '2 Fingers Tap';
-
-  @override
-  String get twoFingersTapSubtitle => 'Right Click (Context Menu)';
-
-  @override
-  String get twoFingersSwipeTitle => '2 Fingers Swipe';
-
-  @override
-  String get twoFingersSwipeSubtitle => 'Smooth 2-Axis Scroll';
+  String get trackpadControls => 'Touch & Stylus Controls';
 
   @override
   String get threeFingersSwipeTitle => '3 Fingers Swipe';
@@ -51,8 +33,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get threeFingersSwipeSubtitle => 'GNOME Workspaces & Overview';
 
   @override
-  String get stylusTitle => 'Stylus / Apple Pencil';
+  String get stylusTitle => 'Stylus';
 
   @override
-  String get stylusSubtitle => 'Pressure & Inclinative Drawing';
+  String get stylusSubtitle => 'Precise pointer';
+
+  @override
+  String get touchTitle => 'Touch';
+
+  @override
+  String get touchSubtitle =>
+      'Works as a GNOME touchscreen: tap, drag, long press';
 }

@@ -2,141 +2,78 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import '../network/input_socket_client.dart';
 
-/// Intercepts pointer, touch, active stylus, and multi-finger gesture events and routes them to `InputSocketClient`.
+/// Forwards touch and stylus contacts to the host as they happen. Gestures are recognized
+/// by the desktop, which sees a real multitouch screen.
 class StylusInputHandler {
   /// Reference to the underlying socket client for transmitting binary packets.
   final InputSocketClient inputSocket;
 
-  int _touchCount = 0;
-  Offset _twoFingerStart = Offset.zero;
-  Offset _threeFingerStart = Offset.zero;
+  /// Maps each Flutter pointer id (which grows forever) to the lowest free finger slot.
+  final Map<int, int> _slots = {};
 
   /// Creates a new `StylusInputHandler` with the specified [inputSocket].
   StylusInputHandler(this.inputSocket);
 
-  /// Processes pointer contact down events for single finger touch, multi-finger gestures, or active stylus contact.
-  void handlePointerDown(
-    PointerDownEvent event,
-    Size screenSize, {
-    Rect? videoBounds,
-  }) {
-    if (screenSize.width <= 0 || screenSize.height <= 0) return;
+  /// A finger or the stylus touched the screen.
+  void handlePointerDown(PointerDownEvent event, Rect videoBounds) =>
+      _forward('DOWN', event, videoBounds);
 
-    _touchCount++;
-    final double normX;
-    final double normY;
-    if (videoBounds != null &&
-        videoBounds.width > 0 &&
-        videoBounds.height > 0) {
-      normX = ((event.localPosition.dx - videoBounds.left) / videoBounds.width)
-          .clamp(0.0, 1.0);
-      normY = ((event.localPosition.dy - videoBounds.top) / videoBounds.height)
-          .clamp(0.0, 1.0);
-    } else {
-      normX = (event.localPosition.dx / screenSize.width).clamp(0.0, 1.0);
-      normY = (event.localPosition.dy / screenSize.height).clamp(0.0, 1.0);
-    }
+  /// A contact moved.
+  void handlePointerMove(PointerMoveEvent event, Rect videoBounds) =>
+      _forward('MOVE', event, videoBounds);
 
-    if (event.kind == PointerDeviceKind.stylus ||
-        event.kind == PointerDeviceKind.invertedStylus) {
-      final double pressure = event.pressure.clamp(0.0, 1.0);
-      final double tiltX = event.tilt;
-      inputSocket.sendStylusEvent('DOWN', normX, normY, pressure, tiltX: tiltX);
-    } else {
-      if (_touchCount == 1) {
-        inputSocket.sendTouchEvent('DOWN', normX, normY, event.pointer);
-      } else if (_touchCount == 2) {
-        _twoFingerStart = event.position;
-      } else if (_touchCount == 3) {
-        _threeFingerStart = event.position;
-      }
-    }
+  /// A contact lifted.
+  void handlePointerUp(PointerUpEvent event, Rect videoBounds) =>
+      _forward('UP', event, videoBounds);
+
+  /// The system took the contact away (palm rejection, system gesture): release it.
+  void handlePointerCancel(PointerCancelEvent event, Rect videoBounds) =>
+      _forward('UP', event, videoBounds);
+
+  /// A stylus moving above the screen moves the desktop cursor.
+  void handlePointerHover(PointerHoverEvent event, Rect videoBounds) {
+    if (_isStylus(event)) _forward('MOVE', event, videoBounds);
   }
 
-  /// Processes pointer move events for single finger movement, 2-finger scrolling, 3-finger swipes, or active stylus strokes.
-  void handlePointerMove(
-    PointerMoveEvent event,
-    Size screenSize, {
-    Rect? videoBounds,
-  }) {
-    if (screenSize.width <= 0 || screenSize.height <= 0) return;
+  bool _isStylus(PointerEvent event) =>
+      event.kind == PointerDeviceKind.stylus ||
+      event.kind == PointerDeviceKind.invertedStylus;
 
-    final double normX;
-    final double normY;
-    if (videoBounds != null &&
-        videoBounds.width > 0 &&
-        videoBounds.height > 0) {
-      normX = ((event.localPosition.dx - videoBounds.left) / videoBounds.width)
-          .clamp(0.0, 1.0);
-      normY = ((event.localPosition.dy - videoBounds.top) / videoBounds.height)
-          .clamp(0.0, 1.0);
-    } else {
-      normX = (event.localPosition.dx / screenSize.width).clamp(0.0, 1.0);
-      normY = (event.localPosition.dy / screenSize.height).clamp(0.0, 1.0);
+  void _forward(String action, PointerEvent event, Rect videoBounds) {
+    if (videoBounds.width <= 0 || videoBounds.height <= 0) return;
+
+    final double x =
+        ((event.localPosition.dx - videoBounds.left) / videoBounds.width).clamp(
+          0.0,
+          1.0,
+        );
+    final double y =
+        ((event.localPosition.dy - videoBounds.top) / videoBounds.height).clamp(
+          0.0,
+          1.0,
+        );
+
+    if (_isStylus(event)) {
+      inputSocket.sendStylusEvent(
+        action,
+        x,
+        y,
+        event.pressure.clamp(0.0, 1.0),
+        tiltX: event.tilt,
+      );
+      return;
     }
 
-    if (event.kind == PointerDeviceKind.stylus ||
-        event.kind == PointerDeviceKind.invertedStylus) {
-      final double pressure = event.pressure.clamp(0.0, 1.0);
-      final double tiltX = event.tilt;
-      inputSocket.sendStylusEvent('MOVE', normX, normY, pressure, tiltX: tiltX);
-    } else {
-      if (_touchCount == 1) {
-        inputSocket.sendTouchEvent('MOVE', normX, normY, event.pointer);
-      } else if (_touchCount == 2) {
-        final double dx = event.delta.dx;
-        final double dy = event.delta.dy;
-        inputSocket.sendScrollEvent(dx, dy);
-      } else if (_touchCount == 3) {
-        final double dx = event.delta.dx;
-        final double dy = event.delta.dy;
-        inputSocket.sendSwipeGesture(dx, dy);
-        final double dyTotal = event.position.dy - _threeFingerStart.dy;
-        if (dyTotal.abs() > 120) {
-          inputSocket.sendOverviewGesture();
-          _threeFingerStart = event.position;
-        }
+    if (action == 'DOWN') {
+      var slot = 0;
+      while (_slots.containsValue(slot)) {
+        slot++;
       }
+      _slots[event.pointer] = slot;
     }
-  }
-
-  /// Processes pointer lift/release events for touch release, right click triggers, or stylus lifting.
-  void handlePointerUp(
-    PointerUpEvent event,
-    Size screenSize, {
-    Rect? videoBounds,
-  }) {
-    if (screenSize.width <= 0 || screenSize.height <= 0) return;
-
-    final double normX;
-    final double normY;
-    if (videoBounds != null &&
-        videoBounds.width > 0 &&
-        videoBounds.height > 0) {
-      normX = ((event.localPosition.dx - videoBounds.left) / videoBounds.width)
-          .clamp(0.0, 1.0);
-      normY = ((event.localPosition.dy - videoBounds.top) / videoBounds.height)
-          .clamp(0.0, 1.0);
-    } else {
-      normX = (event.localPosition.dx / screenSize.width).clamp(0.0, 1.0);
-      normY = (event.localPosition.dy / screenSize.height).clamp(0.0, 1.0);
-    }
-
-    if (event.kind == PointerDeviceKind.stylus ||
-        event.kind == PointerDeviceKind.invertedStylus) {
-      inputSocket.sendStylusEvent('UP', normX, normY, 0.0);
-    } else {
-      if (_touchCount == 2) {
-        final double dist = (event.position - _twoFingerStart).distance;
-        if (dist < 20) {
-          inputSocket.sendRightClickEvent(normX, normY);
-        }
-      }
-      if (_touchCount == 1) {
-        inputSocket.sendTouchEvent('UP', normX, normY, event.pointer);
-      }
-    }
-
-    _touchCount = (_touchCount - 1).clamp(0, 10);
+    final int? slot = action == 'UP'
+        ? _slots.remove(event.pointer)
+        : _slots[event.pointer];
+    if (slot != null) inputSocket.sendTouchEvent(action, x, y, slot);
   }
 }

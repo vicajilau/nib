@@ -110,51 +110,23 @@ class _DecoderScreenState extends State<DecoderScreen> {
                 final double screenW = constraints.maxWidth;
                 final double screenH = constraints.maxHeight;
 
-                // Dynamic aspect ratio derived directly from active display viewport
-                final double videoAspectRatio = (screenH > 0)
-                    ? (screenW / screenH)
-                    : 1.0;
-                double videoWidth = screenW;
-                double videoHeight = screenW / videoAspectRatio;
-
-                if (videoHeight > screenH) {
-                  videoHeight = screenH;
-                  videoWidth = screenH * videoAspectRatio;
-                }
-
-                final double left = (screenW - videoWidth) / 2.0;
-                final double top = (screenH - videoHeight) / 2.0;
-                final Rect videoBounds = Rect.fromLTWH(
-                  left,
-                  top,
-                  videoWidth,
-                  videoHeight,
-                );
+                final Rect videoBounds = Rect.fromLTWH(0, 0, screenW, screenH);
 
                 return Listener(
-                  onPointerDown: (e) => _stylusHandler.handlePointerDown(
-                    e,
-                    Size(screenW, screenH),
-                    videoBounds: videoBounds,
-                  ),
-                  onPointerMove: (e) => _stylusHandler.handlePointerMove(
-                    e,
-                    Size(screenW, screenH),
-                    videoBounds: videoBounds,
-                  ),
-                  onPointerUp: (e) => _stylusHandler.handlePointerUp(
-                    e,
-                    Size(screenW, screenH),
-                    videoBounds: videoBounds,
-                  ),
+                  onPointerDown: (e) =>
+                      _stylusHandler.handlePointerDown(e, videoBounds),
+                  onPointerMove: (e) =>
+                      _stylusHandler.handlePointerMove(e, videoBounds),
+                  onPointerUp: (e) =>
+                      _stylusHandler.handlePointerUp(e, videoBounds),
+                  onPointerCancel: (e) =>
+                      _stylusHandler.handlePointerCancel(e, videoBounds),
+                  onPointerHover: (e) =>
+                      _stylusHandler.handlePointerHover(e, videoBounds),
                   child: Stack(
                     children: [
                       Positioned.fill(child: Container(color: Colors.black)),
-                      Positioned(
-                        left: left,
-                        top: top,
-                        width: videoWidth,
-                        height: videoHeight,
+                      Positioned.fill(
                         child:
                             (_decoderEngine.textureId != null &&
                                 _decoderEngine.isConnected)
@@ -297,18 +269,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
                     const SizedBox(height: 8),
                     _buildGestureRow(
                       Icons.touch_app,
-                      l10n.oneFingerTapTitle,
-                      l10n.oneFingerTapSubtitle,
-                    ),
-                    _buildGestureRow(
-                      Icons.mouse,
-                      l10n.twoFingersTapTitle,
-                      l10n.twoFingersTapSubtitle,
-                    ),
-                    _buildGestureRow(
-                      Icons.swap_vert,
-                      l10n.twoFingersSwipeTitle,
-                      l10n.twoFingersSwipeSubtitle,
+                      l10n.touchTitle,
+                      l10n.touchSubtitle,
                     ),
                     _buildGestureRow(
                       Icons.grid_view,
