@@ -8,6 +8,7 @@ mod config;
 mod daemon;
 mod i18n;
 mod indicator;
+mod settings;
 mod ui;
 mod window;
 

@@ -20,14 +20,6 @@ const DEVICE_INPUT_PORT: u16 = 6001;
 /// encoded, and transported.
 #[derive(Debug, Clone)]
 pub struct StreamConfig {
-    /// Target virtual/mirrored display width in pixels.
-    pub width: u32,
-    /// Target virtual/mirrored display height in pixels.
-    pub height: u32,
-    /// Target encoder framerate.
-    pub fps: u32,
-    /// Preferred GStreamer H.264 encoder identifier hint (e.g. `"vaapi"`).
-    pub encoder: String,
     /// Whether to extend the desktop with a new virtual monitor or mirror an existing one.
     pub display_mode: DisplayMode,
     /// ADB serial number of the target device, or `None` to use the default/only device.
@@ -41,10 +33,6 @@ pub struct StreamConfig {
 impl Default for StreamConfig {
     fn default() -> Self {
         Self {
-            width: 2560,
-            height: 1600,
-            fps: 60,
-            encoder: "vaapi".to_string(),
             display_mode: DisplayMode::Extend,
             device_serial: None,
             video_port: DEVICE_VIDEO_PORT,
@@ -82,15 +70,18 @@ impl NibDaemon {
         let video_port = self.config.video_port;
         let input_port = self.config.input_port;
 
+        // The stream is always the size of the device's own screen.
+        let (width, height) =
+            AdbTransportManager::screen_size(self.config.device_serial.as_deref())?;
+
         tracing::info!(
-            "Starting Nib Display Stream for device {:?} on ports (Video: {}, Input: {}) Mode: {:?}, Res: {}x{}@{}fps...",
+            "Starting Nib Display Stream for device {:?} on ports (Video: {}, Input: {}) Mode: {:?}, Res: {}x{}...",
             self.config.device_serial,
             video_port,
             input_port,
             self.config.display_mode,
-            self.config.width,
-            self.config.height,
-            self.config.fps
+            width,
+            height
         );
 
         // 1. ADB Port Forwarding: map the device's fixed video/input ports to this stream's
@@ -117,20 +108,14 @@ impl NibDaemon {
         self.config.display_mode = display.mode;
 
         // 3. Input server, feeding the libei connection
-        let events = eis::start(display.eis, display.mapping_id).await?;
+        let events = eis::start(display.eis, display.mapping_id, (width, height)).await?;
         self.input_server = Some(InputServer::start(events, input_port)?);
 
         // 4. GStreamer pipeline on the captured node
         if display.mode == DisplayMode::Extend {
-            screencast::warm_up(
-                display.node_id,
-                display.pipewire_fd,
-                self.config.width,
-                self.config.height,
-            )
-            .await?;
+            screencast::warm_up(display.node_id, display.pipewire_fd, width, height).await?;
         }
-        let mut pipeline = ScreencastPipeline::new(self.config.clone());
+        let mut pipeline = ScreencastPipeline::new(width, height);
         pipeline.start(video_port, Some(display.node_id), Some(display.pipewire_fd))?;
         self.pipeline = Some(pipeline);
 

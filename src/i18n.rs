@@ -164,21 +164,6 @@ pub fn tr(key: &str) -> &'static str {
             }
         }
 
-        "settings_title" => {
-            if spanish {
-                "Configuración de Pantalla y Transmisión"
-            } else {
-                "Display and Stream Settings"
-            }
-        }
-        "settings_desc" => {
-            if spanish {
-                "Configura cómo la tablet muestra el escritorio GNOME"
-            } else {
-                "Configure how your tablet displays your GNOME desktop"
-            }
-        }
-
         "mode_title" => {
             if spanish {
                 "Modo de Pantalla"
@@ -186,84 +171,18 @@ pub fn tr(key: &str) -> &'static str {
                 "Display Mode"
             }
         }
-        "mode_subtitle" => {
-            if spanish {
-                "Extender escritorio como monitor secundario o duplicar pantalla principal"
-            } else {
-                "Extend desktop as secondary monitor or mirror main screen"
-            }
-        }
         "mode_extend" => {
             if spanish {
-                "Extender escritorio (Monitor secundario)"
+                "Extender"
             } else {
-                "Extend Desktop (Secondary Monitor)"
+                "Extend"
             }
         }
         "mode_mirror" => {
             if spanish {
-                "Duplicar pantalla principal"
+                "Duplicar"
             } else {
-                "Mirror Main Display"
-            }
-        }
-
-        "res_title" => {
-            if spanish {
-                "Resolución"
-            } else {
-                "Resolution"
-            }
-        }
-        "res_subtitle" => {
-            if spanish {
-                "Resolución del monitor virtual"
-            } else {
-                "Virtual monitor resolution"
-            }
-        }
-
-        "res_native" => {
-            if spanish {
-                "2560x1600 (Nativa Tablet)"
-            } else {
-                "2560x1600 (Native Tablet)"
-            }
-        }
-
-        "fps_title" => {
-            if spanish {
-                "Tasa de Refresco (FPS)"
-            } else {
-                "Framerate"
-            }
-        }
-        "fps_subtitle" => {
-            if spanish {
-                "Tasa de refresco objetivo de la transmisión"
-            } else {
-                "Target stream refresh rate"
-            }
-        }
-        "fps_60" => {
-            if spanish {
-                "60 FPS (Fluido)"
-            } else {
-                "60 FPS (Smooth)"
-            }
-        }
-        "fps_120" => {
-            if spanish {
-                "120 FPS (Ultra Fluido)"
-            } else {
-                "120 FPS (Ultra Smooth)"
-            }
-        }
-        "fps_30" => {
-            if spanish {
-                "30 FPS (Ahorro de energía)"
-            } else {
-                "30 FPS (Power Saver)"
+                "Mirror"
             }
         }
 

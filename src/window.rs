@@ -4,7 +4,7 @@ use libadwaita as adw;
 use libadwaita::prelude::*;
 use libadwaita::subclass::prelude::*;
 
-use crate::ui::NibView;
+use crate::ui::status_page::ConnectionStatusPage;
 
 /// GObject subclass implementation details for `NibWindow`.
 mod imp {
@@ -13,8 +13,8 @@ mod imp {
     /// Private instance state backing the `NibWindow` GObject subclass.
     #[derive(Default)]
     pub struct NibWindow {
-        /// Root content view holding the connection status page and settings page.
-        pub view: NibView,
+        /// Root content: the connected devices and their streams.
+        pub view: ConnectionStatusPage,
     }
 
     #[glib::object_subclass]
@@ -62,13 +62,6 @@ impl NibWindow {
         let imp = self.imp();
 
         let header_bar = adw::HeaderBar::new();
-
-        // Without this, the "Display Settings" page (mode/resolution/framerate/stylus) built in
-        // `NibView` is reachable in code but has no on-screen control to navigate to it.
-        let view_switcher = adw::ViewSwitcher::new();
-        view_switcher.set_stack(Some(&imp.view.view_stack()));
-        view_switcher.set_policy(adw::ViewSwitcherPolicy::Wide);
-        header_bar.set_title_widget(Some(&view_switcher));
 
         let menu_button = gtk4::MenuButton::new();
         menu_button.set_icon_name("open-menu-symbolic");

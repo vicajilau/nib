@@ -40,6 +40,17 @@ impl AdbTransportManager {
         devices
     }
 
+    /// Size in pixels of the device's screen, held in landscape as the client shows the stream.
+    pub fn screen_size(serial: Option<&str>) -> Result<(u32, u32), DaemonError> {
+        let mut command = Command::new(Self::find_adb_path());
+        if let Some(s) = serial {
+            command.args(["-s", s]);
+        }
+        let output = command.args(["shell", "wm", "size"]).output()?;
+        parse_screen_size(&String::from_utf8_lossy(&output.stdout))
+            .ok_or_else(|| DaemonError::other("Couldn't read the device's screen size"))
+    }
+
     /// Configures ADB reverse TCP port forwarding (`adb reverse tcp:local_port tcp:remote_port`) for low-latency USB streaming.
     pub fn setup_port_forwarding(
         device_serial: Option<&str>,
@@ -186,5 +197,36 @@ impl AdbTransportManager {
         };
 
         (display_name, is_tablet)
+    }
+}
+
+/// Reads `wm size`: an "Override size" line wins over the "Physical size" one. The result is
+/// landscape, with even sides as H.264 requires.
+fn parse_screen_size(output: &str) -> Option<(u32, u32)> {
+    let size_after = |label: &str| {
+        let line = output.lines().find_map(|l| l.trim().strip_prefix(label))?;
+        let (w, h) = line.trim().split_once('x')?;
+        Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))
+    };
+    let (w, h) = size_after("Override size:").or_else(|| size_after("Physical size:"))?;
+    let (long, short) = (w.max(h) & !1, w.min(h) & !1);
+    (short > 0).then_some((long, short))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn screen_size_is_landscape_and_prefers_the_override() {
+        assert_eq!(
+            parse_screen_size("Physical size: 1600x2560\n"),
+            Some((2560, 1600))
+        );
+        assert_eq!(
+            parse_screen_size("Physical size: 1600x2560\nOverride size: 1201x1921\n"),
+            Some((1920, 1200))
+        );
+        assert_eq!(parse_screen_size("error: device unauthorized"), None);
     }
 }
