@@ -13,7 +13,7 @@
   </a>
 </p>
 
-**Nib** is an open-source desktop extension designed for use with **GNOME**. It turns an **Android tablet or phone** into a low-latency external secondary display with multitouch and stylus support.
+**Nib** is an open-source desktop app for **GNOME**. It turns an **Android tablet or phone** into a low-latency external secondary display with multitouch and stylus support.
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 

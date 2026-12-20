@@ -173,9 +173,7 @@ impl NibApplication {
             .application_icon(config::APP_ID)
             .developer_name("Vicajilau")
             .version(config::VERSION)
-            .comments(
-                "Connect your Android tablet as an external display with touch and stylus support",
-            )
+            .comments("Use your Android tablet or phone as a second display")
             .website("https://github.com/vicajilau/nib")
             .issue_url("https://github.com/vicajilau/nib/issues")
             .license_type(gtk4::License::Gpl30)
