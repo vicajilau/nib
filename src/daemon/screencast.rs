@@ -238,6 +238,23 @@ impl ScreencastPipeline {
             .dynamic_cast::<gstreamer::Pipeline>()
             .map_err(|_| DaemonError::other("Element is not a Pipeline"))?;
 
+        // A capture that dies (a failed renegotiation, say) otherwise leaves no trace: frames
+        // just stop, and the client keeps reconnecting to a stream that sends nothing.
+        if let Some(bus) = pipeline.bus() {
+            bus.set_sync_handler(|_, message| {
+                match message.view() {
+                    gstreamer::MessageView::Error(e) => {
+                        tracing::error!("Capture pipeline failed: {} ({:?})", e.error(), e.debug())
+                    }
+                    gstreamer::MessageView::Warning(w) => {
+                        tracing::warn!("Capture pipeline: {} ({:?})", w.error(), w.debug())
+                    }
+                    _ => {}
+                }
+                gstreamer::BusSyncReply::Drop
+            });
+        }
+
         let appsink = pipeline
             .by_name("sink")
             .ok_or_else(|| DaemonError::other("Failed to find appsink element"))?
