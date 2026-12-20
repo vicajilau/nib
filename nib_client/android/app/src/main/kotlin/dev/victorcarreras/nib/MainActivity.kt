@@ -29,6 +29,7 @@ class MainActivity : FlutterActivity() {
     private var textureEntry: TextureRegistry.SurfaceTextureEntry? = null
     private var surface: Surface? = null
     private var mediaCodec: MediaCodec? = null
+    private var renderThread: Thread? = null
     @Volatile private var isRunning = false
     private var socket: Socket? = null
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -143,6 +144,7 @@ class MainActivity : FlutterActivity() {
                                 configure(format, surface, null, 0)
                                 start()
                             }
+                            renderThread = startRenderThread(mediaCodec!!)
                         }
 
                         feedCodec(frameData, frameLen)
@@ -162,20 +164,14 @@ class MainActivity : FlutterActivity() {
 
                 try { currentSocket.close() } catch (_: Exception) {}
                 socket = null
-                if (mediaCodec != null) {
-                    try {
-                        mediaCodec?.stop()
-                        mediaCodec?.release()
-                    } catch (_: Exception) {}
-                    mediaCodec = null
-                }
+                releaseCodec()
                 mainHandler.post { channel?.invokeMethod("onDisconnected", null) }
                 Thread.sleep(1000)
             }
         }
     }
 
-    /** Queues a single received H.264 frame into the decoder's input buffer and drains any ready output buffers to the surface. */
+    /** Queues a single received H.264 frame into the decoder's input buffer. */
     private fun feedCodec(data: ByteArray, length: Int) {
         val codec = mediaCodec ?: return
         try {
@@ -186,16 +182,40 @@ class MainActivity : FlutterActivity() {
                 inputBuffer.put(data, 0, length)
                 codec.queueInputBuffer(inputIndex, 0, length, System.nanoTime() / 1000, 0)
             }
-
-            val bufferInfo = MediaCodec.BufferInfo()
-            var outputIndex = codec.dequeueOutputBuffer(bufferInfo, 0L)
-            while (outputIndex >= 0) {
-                codec.releaseOutputBuffer(outputIndex, true)
-                outputIndex = codec.dequeueOutputBuffer(bufferInfo, 0L)
-            }
         } catch (e: Exception) {
             Log.w(TAG, "Buffer processing exception: ${e.message}")
         }
+    }
+
+    /**
+     * Renders each frame as soon as [codec] has decoded it. Draining from the input side would
+     * hold a decoded frame back until the next one arrived from the host.
+     */
+    private fun startRenderThread(codec: MediaCodec): Thread = thread(name = "FlutterNibRenderThread") {
+        val bufferInfo = MediaCodec.BufferInfo()
+        try {
+            while (!Thread.currentThread().isInterrupted) {
+                val outputIndex = codec.dequeueOutputBuffer(bufferInfo, 10_000L)
+                if (outputIndex >= 0) codec.releaseOutputBuffer(outputIndex, true)
+            }
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Decoder output stopped: ${e.message}")
+        }
+    }
+
+    /** Stops the render thread before the codec, so it never touches a released decoder. */
+    @Synchronized
+    private fun releaseCodec() {
+        renderThread?.let {
+            it.interrupt()
+            it.join()
+        }
+        renderThread = null
+        try {
+            mediaCodec?.stop()
+            mediaCodec?.release()
+        } catch (_: Exception) {}
+        mediaCodec = null
     }
 
     /** Stops the decoder loop and releases the socket, [MediaCodec], surface, and texture entry. */
@@ -203,11 +223,9 @@ class MainActivity : FlutterActivity() {
         isRunning = false
         try {
             socket?.close()
-            mediaCodec?.stop()
-            mediaCodec?.release()
         } catch (_: Exception) {}
         socket = null
-        mediaCodec = null
+        releaseCodec()
         surface?.release()
         surface = null
         textureEntry?.release()
