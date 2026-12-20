@@ -42,69 +42,54 @@ pub fn tr(key: &str) -> &'static str {
         }
         "gestures_group_title" => {
             if spanish {
-                "Gestos y Controles de la Pantalla Táctil"
+                "Táctil y lápiz"
             } else {
-                "Trackpad &amp; Gesture Controls"
+                "Touch &amp; Stylus"
             }
         }
 
         "row1_title" => {
             if spanish {
-                "1 Dedo: Clic Izquierdo y Modo Selección"
+                "Pantalla táctil"
             } else {
-                "1 Finger: Left Click &amp; Selection Mode"
+                "Touchscreen"
             }
         }
         "row1_subtitle" => {
             if spanish {
-                "Toca para clic simple • Doble toque para activar modo selección (toca otra vez para soltar)"
+                "Toca, arrastra y mantén pulsado como en cualquier pantalla táctil de GNOME"
             } else {
-                "Tap for single click • Double-tap to activate selection mode (tap again to release)"
+                "Tap, drag and long press as on any GNOME touchscreen"
             }
         }
 
         "row2_title" => {
             if spanish {
-                "2 Dedos (Toque): Clic Derecho (Menú Contextual)"
+                "Deslizar con 3 dedos"
             } else {
-                "2 Fingers Tap: Right Click (Context Menu)"
+                "3-Finger Swipe"
             }
         }
         "row2_subtitle" => {
             if spanish {
-                "Toca con 2 dedos simultáneamente para abrir menú contextual"
+                "Espacios de trabajo y vista general"
             } else {
-                "Tap with 2 fingers simultaneously to open right-click context menu"
+                "Workspaces and the Activities Overview"
             }
         }
 
         "row3_title" => {
             if spanish {
-                "2 Dedos (Desplazamiento): Desplazamiento Suave"
+                "Lápiz"
             } else {
-                "2 Fingers Swipe: Smooth Scroll"
+                "Stylus"
             }
         }
         "row3_subtitle" => {
             if spanish {
-                "Desliza arriba, abajo, izquierda o derecha para scroll continuo"
+                "Actúa como puntero de precisión, sin presión ni inclinación"
             } else {
-                "Swipe up, down, left, or right for smooth 2-axis scrolling"
-            }
-        }
-
-        "row4_title" => {
-            if spanish {
-                "3 Dedos: Escritorios Virtuales y Vista General de GNOME"
-            } else {
-                "3 Fingers Swipe: Virtual Desktops &amp; Overview"
-            }
-        }
-        "row4_subtitle" => {
-            if spanish {
-                "Desliza arriba o abajo para alternar Espacios de Trabajo y Vista General de GNOME"
-            } else {
-                "Swipe up or down to toggle GNOME Workspaces &amp; Activities Overview"
+                "Acts as a precise pointer, without pressure or tilt"
             }
         }
 
@@ -252,6 +237,7 @@ pub fn tr(key: &str) -> &'static str {
                 "Virtual monitor resolution"
             }
         }
+
         "res_native" => {
             if spanish {
                 "2560x1600 (Nativa Tablet)"

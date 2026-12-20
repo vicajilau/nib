@@ -2,10 +2,12 @@ package dev.victorcarreras.nib
 
 import android.media.MediaCodec
 import android.media.MediaFormat
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Surface
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -31,6 +33,12 @@ class MainActivity : FlutterActivity() {
     private var socket: Socket? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
+
+    /** A second display must not time out, whether it is streaming or waiting for the host. */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
 
     /** Registers the `dev.victorcarreras.nib/decoder` method channel handling `startDecoding`/`stopDecoding` calls from Dart. */
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

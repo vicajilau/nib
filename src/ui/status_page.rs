@@ -316,26 +316,19 @@ impl ConnectionStatusPage {
         row1.set_title(i18n::tr("row1_title"));
         row1.set_subtitle(i18n::tr("row1_subtitle"));
         row1.add_prefix(&gtk4::Image::from_icon_name("input-touchpad-symbolic"));
+        gestures_group.add(&row1);
 
         let row2 = adw::ActionRow::new();
         row2.set_title(i18n::tr("row2_title"));
         row2.set_subtitle(i18n::tr("row2_subtitle"));
-        row2.add_prefix(&gtk4::Image::from_icon_name("input-mouse-symbolic"));
+        row2.add_prefix(&gtk4::Image::from_icon_name("view-grid-symbolic"));
+        gestures_group.add(&row2);
 
         let row3 = adw::ActionRow::new();
         row3.set_title(i18n::tr("row3_title"));
         row3.set_subtitle(i18n::tr("row3_subtitle"));
-        row3.add_prefix(&gtk4::Image::from_icon_name("input-mouse-symbolic"));
-
-        let row4 = adw::ActionRow::new();
-        row4.set_title(i18n::tr("row4_title"));
-        row4.set_subtitle(i18n::tr("row4_subtitle"));
-        row4.add_prefix(&gtk4::Image::from_icon_name("view-grid-symbolic"));
-
-        gestures_group.add(&row1);
-        gestures_group.add(&row2);
+        row3.add_prefix(&gtk4::Image::from_icon_name("input-tablet-symbolic"));
         gestures_group.add(&row3);
-        gestures_group.add(&row4);
 
         let button_box = gtk4::Box::new(gtk4::Orientation::Vertical, 16);
         button_box.append(&imp.devices_group);

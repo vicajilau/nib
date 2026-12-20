@@ -9,8 +9,6 @@ pub enum DaemonError {
     #[error(transparent)]
     Portal(#[from] ashpd::Error),
     #[error(transparent)]
-    DBus(#[from] zbus::Error),
-    #[error(transparent)]
     Io(#[from] std::io::Error),
     #[error("{0}")]
     Other(String),
@@ -29,17 +27,5 @@ impl DaemonError {
             self,
             DaemonError::Portal(ashpd::Error::Response(ResponseError::Cancelled))
         )
-    }
-}
-
-impl From<String> for DaemonError {
-    fn from(s: String) -> Self {
-        DaemonError::Other(s)
-    }
-}
-
-impl From<&str> for DaemonError {
-    fn from(s: &str) -> Self {
-        DaemonError::Other(s.to_string())
     }
 }

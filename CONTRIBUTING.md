@@ -10,10 +10,11 @@ to run the host app (`cargo run`) and client app (`flutter run`).
 
 ## Where things live
 
-- `src/daemon/` — the streaming pipeline: portal/D-Bus session setup (`virtual_monitor.rs`),
+- `src/daemon/` — the streaming pipeline: portal session setup (`virtual_monitor.rs`), libei input
+  injection (`eis.rs`),
   GStreamer pipeline construction (`screencast.rs`), the binary input protocol
-  (`input_injector.rs`), ADB transport (`adb_transport.rs`), and the cursor-keepalive overlay
-  workaround (`cursor_keepalive.rs`). `daemon/mod.rs` orchestrates all of these via `NibDaemon`.
+  (`input_injector.rs`) and ADB transport
+  (`adb_transport.rs`). `daemon/mod.rs` orchestrates all of these via `NibDaemon`.
 - `src/ui/` — GTK4/Libadwaita widgets (device list, gesture help, display settings).
 - `src/i18n.rs` — the app's translation lookup (`tr(key)`); see its doc comment for why this
   exists instead of gettext.
@@ -25,7 +26,7 @@ to run the host app (`cargo run`) and client app (`flutter run`).
 
 - **Errors**: daemon-side fallible functions return `Result<_, daemon::DaemonError>` (see
   `src/daemon/error.rs`), not `String`. Prefer `?` with `DaemonError`'s `From` impls
-  (`ashpd::Error`, `zbus::Error`, `std::io::Error`) over hand-rolled `.map_err(|e| e.to_string())`.
+  (`ashpd::Error`, `std::io::Error`) over hand-rolled `.map_err(|e| e.to_string())`.
   If you need to detect a specific failure (e.g. a cancelled portal request), add a method like
   `DaemonError::is_cancelled()` rather than matching on the message string.
 - **Panics**: avoid `.unwrap()`/`.expect()`/`panic!()` on anything reachable at runtime (portal
@@ -53,8 +54,7 @@ cargo test
 ```
 
 If you change dependencies in `Cargo.toml`, `cargo-sources.json` (used by the Flatpak build) needs
-to be regenerated to match the new `Cargo.lock`. There's no committed generator script yet; the
-standard tool is [`flatpak-cargo-generator.py`](https://github.com/flatpak/flatpak-builder-tools/blob/master/cargo/flatpak-cargo-generator.py).
+to be regenerated to match the new `Cargo.lock`: run `build-aux/cargo-sources.py`.
 
 ## Code of Conduct
 

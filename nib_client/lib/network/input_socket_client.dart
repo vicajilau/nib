@@ -174,45 +174,6 @@ class InputSocketClient {
     _sendPacket(pkt);
   }
 
-  /// Transmits a 2-axis page scrolling delta event (`dx`, `dy`).
-  void sendScrollEvent(double dx, double dy) {
-    final pkt = buildBinaryPacket(eventType: 0x07, param1: dx, param2: dy);
-    _sendPacket(pkt);
-  }
-
-  /// Transmits a GNOME Overview toggle gesture event.
-  void sendOverviewGesture() {
-    final pkt = buildBinaryPacket(eventType: 0x09);
-    _sendPacket(pkt);
-  }
-
-  /// Transmits a continuous 1:1 swipe gesture delta event (`dx`, `dy`).
-  void sendSwipeGesture(double dx, double dy) {
-    final pkt = buildBinaryPacket(eventType: 0x0B, param1: dx, param2: dy);
-    _sendPacket(pkt);
-  }
-
-  /// Transmits a contextual right-click event at normalized screen coordinates.
-  void sendRightClickEvent(double xNorm, double yNorm) {
-    final pkt = buildBinaryPacket(
-      eventType: 0x08,
-      param1: xNorm,
-      param2: yNorm,
-    );
-    _sendPacket(pkt);
-  }
-
-  /// Transmits an initial resolution handshake event communicating client screen dimensions.
-  void sendInitResolution(int width, int height) {
-    if (width <= 0 || height <= 0) return;
-    final pkt = buildBinaryPacket(
-      eventType: 0x0A,
-      param1: width.toDouble(),
-      param2: height.toDouble(),
-    );
-    _sendPacket(pkt);
-  }
-
   /// Sends a raw 20-byte binary packet payload over the connected socket.
   void _sendPacket(Uint8List packet) {
     final socket = _socket;
