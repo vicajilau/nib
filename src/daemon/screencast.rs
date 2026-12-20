@@ -1,4 +1,4 @@
-use crate::daemon::{DaemonError, StreamConfig};
+use crate::daemon::DaemonError;
 use gstreamer::prelude::*;
 use gstreamer_app::{AppSink, AppSinkCallbacks};
 use std::io::Write;
@@ -31,17 +31,19 @@ pub async fn warm_up(node_id: u32, fd: i32, width: u32, height: u32) -> Result<(
 
 /// Manages low-latency H.264 hardware-accelerated video streaming pipelines using GStreamer.
 pub struct ScreencastPipeline {
-    #[allow(dead_code)]
-    config: StreamConfig,
+    /// Size of the encoded frames: the device's own screen.
+    width: u32,
+    height: u32,
     pipeline: Option<gstreamer::Pipeline>,
     stop_signal: Option<Arc<AtomicBool>>,
 }
 
 impl ScreencastPipeline {
-    /// Creates a new `ScreencastPipeline` instance initialized with the specified streaming parameters.
-    pub fn new(config: StreamConfig) -> Self {
+    /// Creates a pipeline that will encode frames of `width` x `height`.
+    pub fn new(width: u32, height: u32) -> Self {
         Self {
-            config,
+            width,
+            height,
             pipeline: None,
             stop_signal: None,
         }
@@ -175,9 +177,11 @@ impl ScreencastPipeline {
                 )
             }
         };
+        // Square pixels make videoscale pad a source of another shape (mirroring a 16:9
+        // screen onto a 16:10 tablet) with black bars instead of stretching it.
         let caps = format!(
-            "video/x-raw,width={},height={}",
-            self.config.width, self.config.height
+            "video/x-raw,width={},height={},pixel-aspect-ratio=1/1",
+            self.width, self.height
         );
         // No framerate constraint anywhere in this pipeline: the portal's screencast node is
         // damage-driven (its actual framerate is 0/1, "on demand"). pipewiresrc negotiates by
@@ -185,8 +189,7 @@ impl ScreencastPipeline {
         // constraint anywhere - even several elements downstream, after videoconvert/videoscale
         // - still fails negotiation outright ("stream error: no more input formats"), because
         // PipeWire can't resolve a fixed clocked rate against a node that only ever offers
-        // 0/1. Confirmed by two separate real failed runs. `self.config.fps` (the UI's 60/120/30
-        // selector) can't currently be honored this way; do-timestamp=true stamps real
+        // 0/1. Confirmed by two separate real failed runs. do-timestamp=true stamps real
         // wall-clock PTS on each buffer regardless of the nominal declared rate.
         //
         // The plain (no memory-feature) "video/x-raw" caps right after pipewiresrc rule out
@@ -395,12 +398,7 @@ mod tests {
     #[test]
     fn build_pipeline_desc_includes_node_id_and_fd_in_source() {
         init_gst();
-        let config = StreamConfig {
-            width: 1920,
-            height: 1080,
-            ..StreamConfig::default()
-        };
-        let pipeline = ScreencastPipeline::new(config);
+        let pipeline = ScreencastPipeline::new(1920, 1080);
         let desc = pipeline.build_pipeline_desc(Some(42), Some(7));
         assert!(desc.contains("fd=7"), "missing fd in: {desc}");
         assert!(desc.contains("path=42"), "missing node_id path in: {desc}");
@@ -409,7 +407,7 @@ mod tests {
     #[test]
     fn build_pipeline_desc_omits_fd_and_path_when_absent() {
         init_gst();
-        let pipeline = ScreencastPipeline::new(StreamConfig::default());
+        let pipeline = ScreencastPipeline::new(2560, 1600);
         let desc = pipeline.build_pipeline_desc(None, None);
         assert!(!desc.contains("fd="), "unexpected fd in: {desc}");
         assert!(!desc.contains("path="), "unexpected path in: {desc}");
@@ -421,11 +419,7 @@ mod tests {
         // Regression guard: a fixed framerate anywhere in this pipeline breaks caps negotiation
         // against the portal's damage-driven (0/1) screencast node - see the long comment on
         // `build_pipeline_desc` for the two confirmed failure modes this avoids.
-        let config = StreamConfig {
-            fps: 120,
-            ..StreamConfig::default()
-        };
-        let pipeline = ScreencastPipeline::new(config);
+        let pipeline = ScreencastPipeline::new(2560, 1600);
         let desc = pipeline.build_pipeline_desc(None, None);
         assert!(
             !desc.contains("framerate="),
@@ -439,7 +433,7 @@ mod tests {
         // Regression guard: the Android client's MediaCodec decoder only understands Annex-B,
         // baseline-profile H.264 - see the long comment on `build_pipeline_desc` for why this
         // silently breaks decoding (no error either side) if it regresses.
-        let pipeline = ScreencastPipeline::new(StreamConfig::default());
+        let pipeline = ScreencastPipeline::new(2560, 1600);
         let desc = pipeline.build_pipeline_desc(None, None);
         assert!(
             desc.contains("profile=baseline"),
@@ -454,14 +448,10 @@ mod tests {
     #[test]
     fn build_pipeline_desc_matches_configured_resolution() {
         init_gst();
-        let config = StreamConfig {
-            width: 2560,
-            height: 1600,
-            ..StreamConfig::default()
-        };
-        let pipeline = ScreencastPipeline::new(config);
+        let pipeline = ScreencastPipeline::new(2560, 1600);
         let desc = pipeline.build_pipeline_desc(None, None);
         assert!(desc.contains("width=2560"));
         assert!(desc.contains("height=1600"));
+        assert!(desc.contains("pixel-aspect-ratio=1/1"));
     }
 }

@@ -15,7 +15,7 @@ to run the host app (`cargo run`) and client app (`flutter run`).
   GStreamer pipeline construction (`screencast.rs`), the binary input protocol
   (`input_injector.rs`) and ADB transport
   (`adb_transport.rs`). `daemon/mod.rs` orchestrates all of these via `NibDaemon`.
-- `src/ui/` — GTK4/Libadwaita widgets (device list, touch and stylus help, display settings).
+- `src/ui/` — GTK4/Libadwaita widgets (device list, display mode, touch and stylus help).
 - `src/i18n.rs` — the app's translation lookup (`tr(key)`); see its doc comment for why this
   exists instead of gettext.
 - `nib_client/` — the Flutter/Dart companion app; see its own `README.md` if present, and

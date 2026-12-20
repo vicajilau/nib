@@ -1,7 +1,9 @@
 use crate::daemon::adb_transport::AdbTransportManager;
+use crate::daemon::virtual_monitor::DisplayMode;
 use crate::daemon::{NibDaemon, StreamConfig};
 use crate::i18n;
 use crate::indicator::DeviceInfo;
+use crate::settings;
 use gtk4::glib;
 use gtk4::subclass::prelude::*;
 use libadwaita as adw;
@@ -40,8 +42,13 @@ fn claim_slot(slots: &mut HashMap<String, u16>, serial: &str) -> Option<u16> {
     Some(slot)
 }
 
-/// Closure supplied by the settings page to build a `StreamConfig` on demand.
-type ConfigProvider = Rc<RefCell<Option<Box<dyn Fn() -> StreamConfig>>>>;
+/// The display mode the combo row currently shows.
+fn selected_mode(row: &adw::ComboRow) -> DisplayMode {
+    match row.selected() {
+        1 => DisplayMode::Mirror,
+        _ => DisplayMode::Extend,
+    }
+}
 
 /// GObject subclass implementation details for `ConnectionStatusPage`.
 mod imp {
@@ -58,7 +65,8 @@ mod imp {
         pub device_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
         /// Active streaming daemons keyed by ADB device serial.
         pub daemons: Rc<RefCell<HashMap<String, NibDaemon>>>,
-        pub config_provider: ConfigProvider,
+        /// Selects between extending the desktop and mirroring the primary display.
+        pub mode_row: adw::ComboRow,
         /// Serials of devices seen on the last device-monitoring poll.
         pub known_devices: Rc<RefCell<Vec<String>>>,
         /// Port slot reserved for each device serial, released when the device goes away with
@@ -158,12 +166,6 @@ impl ConnectionStatusPage {
         });
     }
 
-    /// Registers the closure used to build a `StreamConfig` from the settings page when a
-    /// new stream is started.
-    pub fn set_config_provider<F: Fn() -> StreamConfig + 'static>(&self, provider: F) {
-        *self.imp().config_provider.borrow_mut() = Some(Box::new(provider));
-    }
-
     /// Stops every currently active device stream and clears the daemon map.
     pub fn stop_active_stream(&self) {
         let daemons_ref = self.imp().daemons.clone();
@@ -238,7 +240,7 @@ impl ConnectionStatusPage {
 
         let serial_string = serial.to_string();
         let daemons_ref = self.imp().daemons.clone();
-        let provider_ref = self.imp().config_provider.clone();
+        let display_mode = selected_mode(&self.imp().mode_row);
         let self_weak = self.downgrade();
 
         glib::MainContext::default().spawn_local(async move {
@@ -258,19 +260,12 @@ impl ConnectionStatusPage {
             }
 
             tracing::info!("Starting stream for device {}", serial_string);
-            let mut config = if let Some(provider) = &*provider_ref.borrow() {
-                tracing::info!("Building StreamConfig from the settings page's config_provider");
-                provider()
-            } else {
-                tracing::warn!(
-                    "No config_provider registered; falling back to StreamConfig::default() (display_mode will be Extend regardless of any UI selection)"
-                );
-                StreamConfig::default()
+            let config = StreamConfig {
+                display_mode,
+                device_serial: Some(serial_string.clone()),
+                video_port: v_port,
+                input_port: i_port,
             };
-
-            config.device_serial = Some(serial_string.clone());
-            config.video_port = v_port;
-            config.input_port = i_port;
 
             let mut daemon = NibDaemon::new(config);
             match daemon.start_stream().await {
@@ -309,6 +304,23 @@ impl ConnectionStatusPage {
 
         imp.devices_group.set_title(i18n::tr("devices_group_title"));
 
+        let mode_group = adw::PreferencesGroup::new();
+        imp.mode_row.set_title(i18n::tr("mode_title"));
+        imp.mode_row
+            .add_prefix(&gtk4::Image::from_icon_name("video-display-symbolic"));
+        imp.mode_row.set_model(Some(&gtk4::StringList::new(&[
+            i18n::tr("mode_extend"),
+            i18n::tr("mode_mirror"),
+        ])));
+        imp.mode_row
+            .set_selected(match settings::load_display_mode() {
+                DisplayMode::Extend => 0,
+                DisplayMode::Mirror => 1,
+            });
+        imp.mode_row
+            .connect_selected_notify(|row| settings::save_display_mode(selected_mode(row)));
+        mode_group.add(&imp.mode_row);
+
         let gestures_group = adw::PreferencesGroup::new();
         gestures_group.set_title(i18n::tr("gestures_group_title"));
 
@@ -326,6 +338,7 @@ impl ConnectionStatusPage {
 
         let button_box = gtk4::Box::new(gtk4::Orientation::Vertical, 16);
         button_box.append(&imp.devices_group);
+        button_box.append(&mode_group);
         button_box.append(&gestures_group);
 
         imp.status_page.set_child(Some(&button_box));

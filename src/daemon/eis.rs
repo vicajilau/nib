@@ -18,13 +18,15 @@ use tokio::sync::{mpsc, oneshot};
 const BTN_LEFT: u32 = 0x110;
 
 /// Connects to the compositor over `fd` and starts a thread that injects every event received
-/// on the returned channel into the output identified by `mapping_id`. The thread ends,
+/// on the returned channel into the output identified by `mapping_id`. Positions are relative to
+/// the streamed frame, of size `frame`. The thread ends,
 /// lifting whatever is still pressed, once every sender is dropped.
 ///
 /// A thread of its own because `reis`'s event stream isn't `Send`.
 pub async fn start(
     fd: OwnedFd,
     mapping_id: Option<String>,
+    frame: (u32, u32),
 ) -> Result<mpsc::UnboundedSender<InputEvent>, DaemonError> {
     let (tx, rx) = mpsc::unbounded_channel();
     let (ready_tx, ready_rx) = oneshot::channel();
@@ -33,7 +35,7 @@ pub async fn start(
         .build()?;
     std::thread::Builder::new()
         .name("nib-libei".into())
-        .spawn(move || runtime.block_on(run(fd, mapping_id, rx, ready_tx)))?;
+        .spawn(move || runtime.block_on(run(fd, mapping_id, frame, rx, ready_tx)))?;
     ready_rx
         .await
         .map_err(|_| DaemonError::other("libei thread died"))??;
@@ -43,6 +45,7 @@ pub async fn start(
 async fn run(
     fd: OwnedFd,
     mapping_id: Option<String>,
+    frame: (u32, u32),
     mut input: mpsc::UnboundedReceiver<InputEvent>,
     ready: oneshot::Sender<Result<(), DaemonError>>,
 ) {
@@ -62,7 +65,7 @@ async fn run(
     };
     let _ = ready.send(Ok(()));
 
-    let mut injector = Injector::new(connection, mapping_id);
+    let mut injector = Injector::new(connection, mapping_id, frame);
     loop {
         tokio::select! {
             server = events.next() => match server {
@@ -88,26 +91,42 @@ struct Target {
     device: Device,
     origin: (u32, u32),
     size: (u32, u32),
+    frame_size: (u32, u32),
 }
 
 impl Target {
     /// Converts normalized (0.0..1.0) coordinates into the compositor's logical space. The
     /// far edge is pulled in slightly because a region does not contain it.
     fn position(&self, x: f32, y: f32) -> (f32, f32) {
-        position_in(self.origin, self.size, (x, y))
+        position_in(self.origin, self.size, self.frame_size, (x, y))
     }
 }
 
-fn position_in(origin: (u32, u32), size: (u32, u32), (x, y): (f32, f32)) -> (f32, f32) {
-    let along = |origin: u32, size: u32, fraction: f32| {
-        origin as f32 + (fraction.clamp(0.0, 1.0) * size as f32).min(size as f32 - 0.5)
+fn position_in(
+    origin: (u32, u32),
+    size: (u32, u32),
+    frame: (u32, u32),
+    (x, y): (f32, f32),
+) -> (f32, f32) {
+    // The output is scaled to fit the frame, leaving black bars on one axis if their shapes
+    // differ. `shown` is the fraction of each axis the output covers.
+    let aspect = |(w, h): (u32, u32)| w as f32 / h as f32;
+    let ratio = aspect(size) / aspect(frame);
+    let shown = (ratio.min(1.0), (1.0 / ratio).min(1.0));
+    let along = |origin: u32, size: u32, shown: f32, fraction: f32| {
+        let inside = ((fraction - (1.0 - shown) / 2.0) / shown).clamp(0.0, 1.0);
+        origin as f32 + (inside * size as f32).min(size as f32 - 0.5)
     };
-    (along(origin.0, size.0, x), along(origin.1, size.1, y))
+    (
+        along(origin.0, size.0, shown.0, x),
+        along(origin.1, size.1, shown.1, y),
+    )
 }
 
 struct Injector {
     connection: Connection,
     mapping_id: Option<String>,
+    frame_size: (u32, u32),
     /// Devices come and go as outputs appear and disappear, so these are optional.
     touch: Option<Target>,
     pointer: Option<Target>,
@@ -119,10 +138,11 @@ struct Injector {
 }
 
 impl Injector {
-    fn new(connection: Connection, mapping_id: Option<String>) -> Self {
+    fn new(connection: Connection, mapping_id: Option<String>, frame: (u32, u32)) -> Self {
         Self {
             connection,
             mapping_id,
+            frame_size: frame,
             touch: None,
             pointer: None,
             fingers: HashMap::new(),
@@ -158,6 +178,7 @@ impl Injector {
                 device: device.clone(),
                 origin: (r.x, r.y),
                 size: (r.width, r.height),
+                frame_size: self.frame_size,
             });
         let Some(target) = target else {
             return;
@@ -312,8 +333,25 @@ mod tests {
     fn positions_are_offset_by_the_region_and_stay_inside_it() {
         let origin = (6400, 0);
         let size = (1920, 1200);
-        assert_eq!(position_in(origin, size, (0.0, 0.0)), (6400.0, 0.0));
-        assert_eq!(position_in(origin, size, (0.5, 0.5)), (7360.0, 600.0));
-        assert_eq!(position_in(origin, size, (1.0, 2.0)), (8319.5, 1199.5));
+        let at = |point| position_in(origin, size, size, point);
+        assert_eq!(at((0.0, 0.0)), (6400.0, 0.0));
+        assert_eq!(at((0.5, 0.5)), (7360.0, 600.0));
+        assert_eq!(at((1.0, 2.0)), (8319.5, 1199.5));
+    }
+
+    #[test]
+    fn positions_skip_the_black_bars_around_an_output_of_another_shape() {
+        // A 16:9 output in a 16:10 frame: 5% of the height is black above and below.
+        let at = |point| position_in((0, 0), (2560, 1440), (2560, 1600), point);
+        let close = |(x, y): (f32, f32), (ex, ey): (f32, f32)| {
+            assert!(
+                (x - ex).abs() < 0.01 && (y - ey).abs() < 0.01,
+                "{x},{y} != {ex},{ey}"
+            );
+        };
+        close(at((0.5, 0.05)), (1280.0, 0.0));
+        close(at((0.5, 0.5)), (1280.0, 720.0));
+        close(at((0.5, 0.0)), (1280.0, 0.0));
+        close(at((0.5, 0.95)), (1280.0, 1439.5));
     }
 }
