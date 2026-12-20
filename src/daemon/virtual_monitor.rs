@@ -54,22 +54,22 @@ impl VirtualMonitorManager {
             .select_devices(
                 &session,
                 SelectDevicesOptions::default()
-                    .set_devices(DeviceType::Pointer | DeviceType::Touchscreen),
+                    .set_devices(DeviceType::POINTER | DeviceType::TOUCHSCREEN),
             )
             .await?;
 
         // Restricted to the type matching nib's own Mirror/Extend selection, so the dialog
         // can't silently override the app's setting.
-        let requested: ashpd::enumflags2::BitFlags<SourceType> = match mode {
-            DisplayMode::Mirror => SourceType::Monitor.into(),
-            DisplayMode::Extend => SourceType::Virtual.into(),
+        let requested = match mode {
+            DisplayMode::Mirror => SourceType::MONITOR,
+            DisplayMode::Extend => SourceType::VIRTUAL,
         };
         let screencast = Screencast::new().await?;
         screencast
             .select_sources(
                 &session,
                 SelectSourcesOptions::default()
-                    .set_cursor_mode(CursorMode::Embedded)
+                    .set_cursor_mode(CursorMode::EMBEDDED)
                     .set_sources(requested)
                     .set_multiple(false)
                     .set_persist_mode(PersistMode::DoNot),
@@ -99,8 +99,8 @@ impl VirtualMonitorManager {
             node_id: stream.pipe_wire_node_id(),
             pipewire_fd,
             mode: match stream.source_type() {
-                Some(SourceType::Monitor) => DisplayMode::Mirror,
-                Some(SourceType::Virtual) => DisplayMode::Extend,
+                Some(SourceType::MONITOR) => DisplayMode::Mirror,
+                Some(SourceType::VIRTUAL) => DisplayMode::Extend,
                 _ => mode,
             },
             eis,
