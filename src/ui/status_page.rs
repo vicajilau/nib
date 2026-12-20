@@ -91,7 +91,7 @@ mod imp {
 }
 
 glib::wrapper! {
-    /// Main connection page listing connected Android/iOS devices, gesture help, and
+    /// Main connection page listing connected Android/iOS devices, touch and stylus help, and
     /// controls for starting/stopping their streams.
     pub struct ConnectionStatusPage(ObjectSubclass<imp::ConnectionStatusPage>)
         @extends gtk4::Widget, gtk4::Box,
@@ -298,7 +298,7 @@ impl ConnectionStatusPage {
         });
     }
 
-    /// Builds the status page layout: device list, gesture help rows, and starts device polling.
+    /// Builds the status page layout: device list, touch and stylus help rows, and starts device polling.
     fn setup_ui(&self) {
         let imp = self.imp();
         self.set_orientation(gtk4::Orientation::Vertical);
@@ -321,14 +321,8 @@ impl ConnectionStatusPage {
         let row2 = adw::ActionRow::new();
         row2.set_title(i18n::tr("row2_title"));
         row2.set_subtitle(i18n::tr("row2_subtitle"));
-        row2.add_prefix(&gtk4::Image::from_icon_name("view-grid-symbolic"));
+        row2.add_prefix(&gtk4::Image::from_icon_name("input-tablet-symbolic"));
         gestures_group.add(&row2);
-
-        let row3 = adw::ActionRow::new();
-        row3.set_title(i18n::tr("row3_title"));
-        row3.set_subtitle(i18n::tr("row3_subtitle"));
-        row3.add_prefix(&gtk4::Image::from_icon_name("input-tablet-symbolic"));
-        gestures_group.add(&row3);
 
         let button_box = gtk4::Box::new(gtk4::Orientation::Vertical, 16);
         button_box.append(&imp.devices_group);

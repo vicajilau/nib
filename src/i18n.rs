@@ -35,9 +35,9 @@ pub fn tr(key: &str) -> &'static str {
         }
         "no_devices_subtitle" => {
             if spanish {
-                "Conecta mediante USB-C con Depuración USB habilitada o por Wi-Fi"
+                "Conecta mediante USB-C con Depuración USB habilitada"
             } else {
-                "Connect via USB-C with USB Debugging enabled or over Wi-Fi"
+                "Connect via USB-C with USB Debugging enabled"
             }
         }
         "gestures_group_title" => {
@@ -65,27 +65,12 @@ pub fn tr(key: &str) -> &'static str {
 
         "row2_title" => {
             if spanish {
-                "Deslizar con 3 dedos"
-            } else {
-                "3-Finger Swipe"
-            }
-        }
-        "row2_subtitle" => {
-            if spanish {
-                "Espacios de trabajo y vista general"
-            } else {
-                "Workspaces and the Activities Overview"
-            }
-        }
-
-        "row3_title" => {
-            if spanish {
                 "Lápiz"
             } else {
                 "Stylus"
             }
         }
-        "row3_subtitle" => {
+        "row2_subtitle" => {
             if spanish {
                 "Actúa como puntero de precisión, sin presión ni inclinación"
             } else {

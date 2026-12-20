@@ -18,20 +18,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get nibActive => 'Nib Activo';
 
   @override
-  String get gesturesGuide => 'Guía de Gestos';
+  String get touchGuide => 'Guía táctil';
 
   @override
   String get hideGuide => 'Ocultar Guía';
 
   @override
-  String get trackpadControls => 'Gestos y Controles Táctiles';
-
-  @override
-  String get threeFingersSwipeTitle => '3 Dedos (Desplazamiento)';
-
-  @override
-  String get threeFingersSwipeSubtitle =>
-      'Escritorios Virtuales y Vista General';
+  String get touchControls => 'Táctil y lápiz';
 
   @override
   String get stylusTitle => 'Lápiz';

@@ -18,19 +18,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nibActive => 'Nib Active';
 
   @override
-  String get gesturesGuide => 'Gestures Guide';
+  String get touchGuide => 'Touch Guide';
 
   @override
   String get hideGuide => 'Hide Guide';
 
   @override
-  String get trackpadControls => 'Touch & Stylus Controls';
-
-  @override
-  String get threeFingersSwipeTitle => '3 Fingers Swipe';
-
-  @override
-  String get threeFingersSwipeSubtitle => 'GNOME Workspaces & Overview';
+  String get touchControls => 'Touch & Stylus Controls';
 
   @override
   String get stylusTitle => 'Stylus';

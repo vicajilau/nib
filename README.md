@@ -27,7 +27,8 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 - **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions, using deterministic port-pair allocation (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
 - **Automatic device classification**: Detects whether a connected Android device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) by querying its market name and physical aspect ratio over ADB.
 - **Touch & stylus**: the tablet is a real multitouch screen to the desktop, so GNOME's own
-  touch gestures work (including 3-finger swipes for workspaces and the Overview). The stylus
+  touch handling applies: tap, drag, long press. Multi-finger gestures depend on the device, since
+  many Android tablets keep three-finger swipes for themselves. The stylus
   acts as a precise pointer; pressure and tilt are not forwarded.
 - **Libadwaita toast notifications** for real-time feedback (portal cancellation, connection events, etc.).
 
@@ -79,7 +80,6 @@ graph TD
 To deliver a zero-setup, plug-and-play experience:
 
 - **Flatpak packaging** (`dev.victorcarreras.Nib.json`): bundles the `adb` binary directly inside the sandbox, so users can install Nib from **GNOME Software** without installing the Android SDK.
-- **Wi-Fi / LAN fallback**: direct TCP connection over Wi-Fi, without USB debugging or a cable.
 
 ---
 
@@ -93,8 +93,6 @@ Nib talks to your Android device over ADB, so USB debugging has to be enabled on
 4. Accept the **"Allow USB debugging?"** prompt that appears on the device (check **"Always allow from this computer"** to skip it next time).
 5. Launch Nib on the desktop — the device should appear in the device list, ready to stream.
 
-Prefer not to use a cable? Once the host and the Flutter client are both running on the same network, you can connect over Wi-Fi/LAN instead (see [Distribution & Packaging](#distribution--packaging-flathub)).
-
 ---
 
 ## Building & Running
@@ -104,10 +102,10 @@ Prefer not to use a cable? Once the host and the Flutter client are both running
 #### Prerequisites
 ```bash
 # Ubuntu / Debian
-sudo apt install cargo rustc libgtk-4-dev libadwaita-1-dev libgstreamer1.0-dev libpipewire-0.3-dev adb
+sudo apt install cargo rustc libgtk-4-dev libadwaita-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev adb
 
 # Fedora
-sudo dnf install cargo rust-compiler gtk4-devel libadwaita-devel gstreamer1-devel pipewire-devel android-tools
+sudo dnf install cargo rust-compiler gtk4-devel libadwaita-devel gstreamer1-devel gstreamer1-plugins-base-devel pipewire-devel android-tools
 ```
 
 #### Run host
