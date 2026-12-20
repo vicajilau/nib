@@ -8,15 +8,15 @@
   <description>
     <p>
       Nib turns your Android tablet or phone into a low-latency external display
-      for GNOME, with full touch, gesture, and active stylus/pencil support.
+      for GNOME, with multitouch and stylus input, over a USB cable.
     </p>
     <p>Features:</p>
     <ul>
       <li>Hardware-accelerated, low-latency video streaming</li>
       <li>Extend your GNOME desktop or mirror your main display</li>
-      <li>Multi-finger trackpad gestures: click, right-click, scroll, and workspace switching</li>
-      <li>Pressure- and tilt-aware stylus input for Krita, GIMP, and Inkscape</li>
-      <li>Connect over USB or Wi-Fi, with support for multiple devices at once</li>
+      <li>The tablet works as a real multitouch screen: tap, drag and long press</li>
+      <li>The stylus works as a precise pointer (without pressure or tilt)</li>
+      <li>Connect over USB, with support for multiple devices at once</li>
     </ul>
   </description>
   <launchable type="desktop-id">dev.victorcarreras.Nib.desktop</launchable>

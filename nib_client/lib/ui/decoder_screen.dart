@@ -5,7 +5,7 @@ import '../network/input_socket_client.dart';
 import '../network/media_decoder_engine.dart';
 
 /// Full-screen video decoder view rendering the host's streamed desktop and forwarding
-/// touch/stylus/gesture input back to it.
+/// touch and stylus input back to it.
 class DecoderScreen extends StatefulWidget {
   const DecoderScreen({super.key});
 
@@ -21,8 +21,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
   /// Whether the floating status HUD pill is currently visible.
   bool _showHud = true;
 
-  /// Whether the trackpad gesture guide overlay is currently visible.
-  bool _showGestureGuide = false;
+  /// Whether the touch guide overlay is currently visible.
+  bool _showTouchGuide = false;
 
   /// Guards against starting the native decoder more than once across rebuilds.
   bool _hasStartedDecoding = false;
@@ -94,7 +94,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
   }
 
   /// Builds the video surface (letterboxed to preserve aspect ratio), the status HUD,
-  /// and the gesture guide overlay.
+  /// and the touch guide overlay.
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -158,7 +158,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
           ),
 
           // Libadwaita Active Floating HUD Pill
-          if (_decoderEngine.isConnected && (_showHud || _showGestureGuide))
+          if (_decoderEngine.isConnected && (_showHud || _showTouchGuide))
             Positioned(
               top: 24,
               right: 24,
@@ -200,9 +200,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
                     ),
                     const SizedBox(width: 12),
                     GestureDetector(
-                      onTap: () => setState(
-                        () => _showGestureGuide = !_showGestureGuide,
-                      ),
+                      onTap: () =>
+                          setState(() => _showTouchGuide = !_showTouchGuide),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -213,9 +212,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          _showGestureGuide
-                              ? l10n.hideGuide
-                              : l10n.gesturesGuide,
+                          _showTouchGuide ? l10n.hideGuide : l10n.touchGuide,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -229,8 +226,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
               ),
             ),
 
-          // Gestures Guide Overlay Dialog
-          if (_showGestureGuide)
+          // Touch guide Overlay Dialog
+          if (_showTouchGuide)
             Center(
               child: Container(
                 width: 360,
@@ -251,7 +248,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          l10n.trackpadControls,
+                          l10n.touchControls,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -261,23 +258,18 @@ class _DecoderScreenState extends State<DecoderScreen> {
                         IconButton(
                           icon: const Icon(Icons.close, color: Colors.white70),
                           onPressed: () =>
-                              setState(() => _showGestureGuide = false),
+                              setState(() => _showTouchGuide = false),
                         ),
                       ],
                     ),
                     const Divider(color: Colors.white12),
                     const SizedBox(height: 8),
-                    _buildGestureRow(
+                    _buildGuideRow(
                       Icons.touch_app,
                       l10n.touchTitle,
                       l10n.touchSubtitle,
                     ),
-                    _buildGestureRow(
-                      Icons.grid_view,
-                      l10n.threeFingersSwipeTitle,
-                      l10n.threeFingersSwipeSubtitle,
-                    ),
-                    _buildGestureRow(
+                    _buildGuideRow(
                       Icons.edit,
                       l10n.stylusTitle,
                       l10n.stylusSubtitle,
@@ -291,8 +283,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
     );
   }
 
-  /// Renders a single icon/title/subtitle row within the gesture guide overlay.
-  Widget _buildGestureRow(IconData icon, String title, String subtitle) {
+  /// Renders a single icon/title/subtitle row within the touch guide overlay.
+  Widget _buildGuideRow(IconData icon, String title, String subtitle) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(

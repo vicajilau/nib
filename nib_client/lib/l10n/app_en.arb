@@ -12,25 +12,17 @@
   "@nibActive": {
     "description": "HUD status text when active"
   },
-  "gesturesGuide": "Gestures Guide",
-  "@gesturesGuide": {
-    "description": "Button to open gestures guide"
+  "touchGuide": "Touch Guide",
+  "@touchGuide": {
+    "description": "Button to open the touch guide"
   },
   "hideGuide": "Hide Guide",
   "@hideGuide": {
-    "description": "Button to close gestures guide"
+    "description": "Button to close the touch guide"
   },
-  "trackpadControls": "Touch & Stylus Controls",
-  "@trackpadControls": {
-    "description": "Title of gestures guide dialog"
-  },
-  "threeFingersSwipeTitle": "3 Fingers Swipe",
-  "@threeFingersSwipeTitle": {
-    "description": "Title for 3-finger swipe gesture"
-  },
-  "threeFingersSwipeSubtitle": "GNOME Workspaces & Overview",
-  "@threeFingersSwipeSubtitle": {
-    "description": "Subtitle for 3-finger swipe gesture"
+  "touchControls": "Touch & Stylus Controls",
+  "@touchControls": {
+    "description": "Title of the touch guide dialog"
   },
   "stylusTitle": "Stylus",
   "@stylusTitle": {

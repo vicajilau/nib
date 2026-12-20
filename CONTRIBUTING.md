@@ -15,7 +15,7 @@ to run the host app (`cargo run`) and client app (`flutter run`).
   GStreamer pipeline construction (`screencast.rs`), the binary input protocol
   (`input_injector.rs`) and ADB transport
   (`adb_transport.rs`). `daemon/mod.rs` orchestrates all of these via `NibDaemon`.
-- `src/ui/` — GTK4/Libadwaita widgets (device list, gesture help, display settings).
+- `src/ui/` — GTK4/Libadwaita widgets (device list, touch and stylus help, display settings).
 - `src/i18n.rs` — the app's translation lookup (`tr(key)`); see its doc comment for why this
   exists instead of gettext.
 - `nib_client/` — the Flutter/Dart companion app; see its own `README.md` if present, and
@@ -44,13 +44,18 @@ to run the host app (`cargo run`) and client app (`flutter run`).
 
 ## Before opening a PR
 
-CI runs `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo build`, and lints the Flatpak
-manifest. Run these locally first:
+CI checks formatting, lints, builds and tests both the host and the client, verifies that
+`cargo-sources.json` matches `Cargo.lock`, and builds the Flatpak. Run these locally first:
 
 ```bash
 cargo fmt
 cargo clippy --all-targets -- -D warnings
 cargo test
+
+cd nib_client
+dart format .
+flutter analyze
+flutter test
 ```
 
 If you change dependencies in `Cargo.toml`, `cargo-sources.json` (used by the Flatpak build) needs

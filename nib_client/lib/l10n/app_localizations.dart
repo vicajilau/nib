@@ -113,35 +113,23 @@ abstract class AppLocalizations {
   /// **'Nib Active'**
   String get nibActive;
 
-  /// Button to open gestures guide
+  /// Button to open the touch guide
   ///
   /// In en, this message translates to:
-  /// **'Gestures Guide'**
-  String get gesturesGuide;
+  /// **'Touch Guide'**
+  String get touchGuide;
 
-  /// Button to close gestures guide
+  /// Button to close the touch guide
   ///
   /// In en, this message translates to:
   /// **'Hide Guide'**
   String get hideGuide;
 
-  /// Title of gestures guide dialog
+  /// Title of the touch guide dialog
   ///
   /// In en, this message translates to:
   /// **'Touch & Stylus Controls'**
-  String get trackpadControls;
-
-  /// Title for 3-finger swipe gesture
-  ///
-  /// In en, this message translates to:
-  /// **'3 Fingers Swipe'**
-  String get threeFingersSwipeTitle;
-
-  /// Subtitle for 3-finger swipe gesture
-  ///
-  /// In en, this message translates to:
-  /// **'GNOME Workspaces & Overview'**
-  String get threeFingersSwipeSubtitle;
+  String get touchControls;
 
   /// Title for active stylus/pencil
   ///
