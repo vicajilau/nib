@@ -4,6 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # One pull request for all Rust bumps: each one needs cargo-sources.json regenerated
+    # (build-aux/cargo-sources.py) before CI passes.
+    groups:
+      cargo:
+        patterns: ["*"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
