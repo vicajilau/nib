@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+    android:translateX="22.80"
+    android:translateY="23.52"
+    android:scaleX="0.48"
+    android:scaleY="0.48">
+    <path android:fillColor="#9a9996" android:pathData="M40 84h14l4 20H36z"/>
+    <path android:fillColor="#77767b" android:pathData="M30 102h34a4 4 0 0 1 4 4v0a4 4 0 0 1 -4 4h-34a4 4 0 0 1 -4 -4v-0a4 4 0 0 1 4 -4z"/>
+    <path android:fillColor="#3d3846" android:pathData="M15 16h80a9 9 0 0 1 9 9v56a9 9 0 0 1 -9 9h-80a9 9 0 0 1 -9 -9v-56a9 9 0 0 1 9 -9z"/>
+    <path android:fillColor="#5e5c64" android:pathData="M15 16h80a9 9 0 0 1 9 9v52a9 9 0 0 1 -9 9h-80a9 9 0 0 1 -9 -9v-52a9 9 0 0 1 9 -9z"/>
+    <group>
+    <clip-path android:pathData="M15 22h80a3 3 0 0 1 3 3v52a3 3 0 0 1 -3 3h-80a3 3 0 0 1 -3 -3v-52a3 3 0 0 1 3 -3z"/>
+    <path android:fillColor="#613583" android:pathData="M0 0H128V128H0z"/>
+    <path android:fillColor="#e66100" android:pathData="M0 24C26 36 38 64 58 68S100 80 128 72V128H0z"/>
+    <path android:fillColor="#f8e45c" android:pathData="M0 46C24 56 36 74 56 79S100 96 128 88V128H0z"/>
+    </group>
+    <path android:fillColor="#c0bfbc" android:pathData="M63 55h52a9 9 0 0 1 9 9v38a9 9 0 0 1 -9 9h-52a9 9 0 0 1 -9 -9v-38a9 9 0 0 1 9 -9z"/>
+    <path android:fillColor="#f6f5f4" android:pathData="M63 55h52a9 9 0 0 1 9 9v34a9 9 0 0 1 -9 9h-52a9 9 0 0 1 -9 -9v-34a9 9 0 0 1 9 -9z"/>
+    <group>
+    <clip-path android:pathData="M63 61h52a3 3 0 0 1 3 3v34a3 3 0 0 1 -3 3h-52a3 3 0 0 1 -3 -3v-34a3 3 0 0 1 3 -3z"/>
+    <path android:fillColor="#613583" android:pathData="M0 0H128V128H0z"/>
+    <path android:fillColor="#e66100" android:pathData="M0 24C26 36 38 64 58 68S100 80 128 72V128H0z"/>
+    <path android:fillColor="#f8e45c" android:pathData="M0 46C24 56 36 74 56 79S100 96 128 88V128H0z"/>
+    </group>
+    </group>
+</vector>

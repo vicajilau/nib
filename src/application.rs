@@ -47,6 +47,7 @@ mod imp {
         /// Runs once before activation to register global actions and start the tray indicator.
         fn startup(&self) {
             self.parent_startup();
+            add_source_tree_icons();
             let app = self.obj();
             app.setup_actions();
             app.setup_indicator();
@@ -187,5 +188,15 @@ impl NibApplication {
 impl Default for NibApplication {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// Lets a build run from the source tree find the application icon, which is otherwise only
+/// available once installed.
+fn add_source_tree_icons() {
+    #[cfg(debug_assertions)]
+    if let Some(display) = gtk4::gdk::Display::default() {
+        gtk4::IconTheme::for_display(&display)
+            .add_search_path(concat!(env!("CARGO_MANIFEST_DIR"), "/data/icons"));
     }
 }

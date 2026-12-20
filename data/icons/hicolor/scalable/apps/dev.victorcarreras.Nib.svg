@@ -1,21 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1">
-      <stop offset="0" stop-color="#62a0ea"/>
-      <stop offset="1" stop-color="#1a5fb4"/>
-    </linearGradient>
-  </defs>
-
-  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#bg)"/>
-
-  <!-- Host desktop screen -->
-  <rect x="22" y="32" width="60" height="43" rx="7" fill="#ffffff"/>
-
-  <!-- Seam so the tablet reads as a separate, overlapping screen -->
-  <rect x="59" y="49" width="49" height="64" rx="11" fill="#1a5fb4"/>
-
-  <!-- Tablet screen, extending off the host display -->
-  <rect x="63" y="53" width="41" height="56" rx="9" fill="#ffffff"/>
-  <circle cx="83.5" cy="101" r="2.6" fill="#1a5fb4"/>
+  <path d="M40 84h14l4 20H36z" fill="#9a9996"/>
+  <path d="M30 102h34a4 4 0 0 1 4 4v0a4 4 0 0 1 -4 4h-34a4 4 0 0 1 -4 -4v-0a4 4 0 0 1 4 -4z" fill="#77767b"/>
+  <path d="M15 16h80a9 9 0 0 1 9 9v56a9 9 0 0 1 -9 9h-80a9 9 0 0 1 -9 -9v-56a9 9 0 0 1 9 -9z" fill="#3d3846"/>
+  <path d="M15 16h80a9 9 0 0 1 9 9v52a9 9 0 0 1 -9 9h-80a9 9 0 0 1 -9 -9v-52a9 9 0 0 1 9 -9z" fill="#5e5c64"/>
+  <clipPath id="screen0"><path d="M15 22h80a3 3 0 0 1 3 3v52a3 3 0 0 1 -3 3h-80a3 3 0 0 1 -3 -3v-52a3 3 0 0 1 3 -3z"/></clipPath>
+  <g clip-path="url(#screen0)"><path d="M0 0H128V128H0z" fill="#613583"/><path d="M0 24C26 36 38 64 58 68S100 80 128 72V128H0z" fill="#e66100"/><path d="M0 46C24 56 36 74 56 79S100 96 128 88V128H0z" fill="#f8e45c"/></g>
+  <path d="M63 55h52a9 9 0 0 1 9 9v38a9 9 0 0 1 -9 9h-52a9 9 0 0 1 -9 -9v-38a9 9 0 0 1 9 -9z" fill="#c0bfbc"/>
+  <path d="M63 55h52a9 9 0 0 1 9 9v34a9 9 0 0 1 -9 9h-52a9 9 0 0 1 -9 -9v-34a9 9 0 0 1 9 -9z" fill="#f6f5f4"/>
+  <clipPath id="screen1"><path d="M63 61h52a3 3 0 0 1 3 3v34a3 3 0 0 1 -3 3h-52a3 3 0 0 1 -3 -3v-34a3 3 0 0 1 3 -3z"/></clipPath>
+  <g clip-path="url(#screen1)"><path d="M0 0H128V128H0z" fill="#613583"/><path d="M0 24C26 36 38 64 58 68S100 80 128 72V128H0z" fill="#e66100"/><path d="M0 46C24 56 36 74 56 79S100 96 128 88V128H0z" fill="#f8e45c"/></g>
 </svg>

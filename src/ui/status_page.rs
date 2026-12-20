@@ -1,3 +1,4 @@
+use crate::config;
 use crate::daemon::adb_transport::AdbTransportManager;
 use crate::daemon::virtual_monitor::DisplayMode;
 use crate::daemon::{NibDaemon, StreamConfig};
@@ -298,8 +299,7 @@ impl ConnectionStatusPage {
         let imp = self.imp();
         self.set_orientation(gtk4::Orientation::Vertical);
 
-        imp.status_page
-            .set_icon_name(Some("video-display-symbolic"));
+        imp.status_page.set_icon_name(Some(config::APP_ID));
         imp.status_page.set_title(i18n::tr("app_title"));
 
         imp.devices_group.set_title(i18n::tr("devices_group_title"));
