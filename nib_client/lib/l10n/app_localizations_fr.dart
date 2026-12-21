@@ -1,0 +1,101 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for French (`fr`).
+class AppLocalizationsFr extends AppLocalizations {
+  AppLocalizationsFr([String locale = 'fr']) : super(locale);
+
+  @override
+  String get appTitle => 'Nib';
+
+  @override
+  String get waitingForHost => 'En attente de l\'hôte Nib...';
+
+  @override
+  String get nibActive => 'Nib actif';
+
+  @override
+  String get touchGuide => 'Guide tactile';
+
+  @override
+  String get hideGuide => 'Masquer le guide';
+
+  @override
+  String get touchControls => 'Commandes tactiles et stylet';
+
+  @override
+  String get stylusTitle => 'Stylet';
+
+  @override
+  String get stylusSubtitle => 'Pointeur précis';
+
+  @override
+  String get touchTitle => 'Toucher';
+
+  @override
+  String get touchSubtitle =>
+      'Fonctionne comme un écran tactile GNOME : toucher, glisser, appui long';
+
+  @override
+  String get wifiButton => 'Wi-Fi';
+
+  @override
+  String get wifiPanelTitle => 'Se connecter en Wi-Fi';
+
+  @override
+  String get wifiPairInstructions =>
+      'Pour associer un ordinateur, appuyez sur le bouton ci-dessous, puis ouvrez Nib sur l\'ordinateur et choisissez cet appareil. Un code s\'affichera ici pour comparaison.';
+
+  @override
+  String get wifiPairStart => 'Associer un ordinateur';
+
+  @override
+  String get wifiPairCancel => 'Annuler';
+
+  @override
+  String get wifiWaitingForComputer => 'En attente de l\'ordinateur…';
+
+  @override
+  String get wifiCodeTitle => 'L\'ordinateur affiche-t-il ce code ?';
+
+  @override
+  String get wifiCodeMatch => 'Ils correspondent';
+
+  @override
+  String get wifiCodeDiffer => 'Ils sont différents';
+
+  @override
+  String get wifiPairedComputers => 'Ordinateurs associés';
+
+  @override
+  String get wifiNoComputers => 'Aucun ordinateur associé pour l\'instant';
+
+  @override
+  String get wifiForget => 'Oublier';
+
+  @override
+  String wifiForgetTitle(String name) {
+    return 'Oublier $name ?';
+  }
+
+  @override
+  String get wifiForgetBody =>
+      'Vous devrez les associer à nouveau pour utiliser cet ordinateur.';
+
+  @override
+  String wifiComputerName(String id) {
+    return 'Ordinateur $id';
+  }
+
+  @override
+  String get wifiPaired => 'Ordinateur associé';
+
+  @override
+  String get wifiPairFailed => 'L\'association n\'a pas abouti';
+
+  @override
+  String get wifiClose => 'Fermer';
+}

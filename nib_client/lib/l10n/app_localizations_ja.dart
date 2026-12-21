@@ -1,0 +1,99 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Japanese (`ja`).
+class AppLocalizationsJa extends AppLocalizations {
+  AppLocalizationsJa([String locale = 'ja']) : super(locale);
+
+  @override
+  String get appTitle => 'Nib';
+
+  @override
+  String get waitingForHost => 'Nib ホストを待っています...';
+
+  @override
+  String get nibActive => 'Nib 動作中';
+
+  @override
+  String get touchGuide => 'タッチガイド';
+
+  @override
+  String get hideGuide => 'ガイドを隠す';
+
+  @override
+  String get touchControls => 'タッチとペンの操作';
+
+  @override
+  String get stylusTitle => 'ペン';
+
+  @override
+  String get stylusSubtitle => '高精度ポインター';
+
+  @override
+  String get touchTitle => 'タッチ';
+
+  @override
+  String get touchSubtitle => 'GNOME のタッチスクリーンとして動作：タップ、ドラッグ、長押し';
+
+  @override
+  String get wifiButton => 'Wi-Fi';
+
+  @override
+  String get wifiPanelTitle => 'Wi-Fi で接続';
+
+  @override
+  String get wifiPairInstructions =>
+      'コンピューターをペアリングするには、下のボタンを押してから、コンピューターで Nib を開き、このデバイスを選んでください。比較用のコードがここに表示されます。';
+
+  @override
+  String get wifiPairStart => 'コンピューターをペアリング';
+
+  @override
+  String get wifiPairCancel => 'キャンセル';
+
+  @override
+  String get wifiWaitingForComputer => 'コンピューターを待っています…';
+
+  @override
+  String get wifiCodeTitle => 'コンピューターにこのコードが表示されていますか？';
+
+  @override
+  String get wifiCodeMatch => '一致します';
+
+  @override
+  String get wifiCodeDiffer => '一致しません';
+
+  @override
+  String get wifiPairedComputers => 'ペアリング済みのコンピューター';
+
+  @override
+  String get wifiNoComputers => 'ペアリング済みのコンピューターはまだありません';
+
+  @override
+  String get wifiForget => '削除';
+
+  @override
+  String wifiForgetTitle(String name) {
+    return '$name を削除しますか？';
+  }
+
+  @override
+  String get wifiForgetBody => 'このコンピューターを使うには、もう一度ペアリングが必要です。';
+
+  @override
+  String wifiComputerName(String id) {
+    return 'コンピューター $id';
+  }
+
+  @override
+  String get wifiPaired => 'コンピューターをペアリングしました';
+
+  @override
+  String get wifiPairFailed => 'ペアリングが完了しませんでした';
+
+  @override
+  String get wifiClose => '閉じる';
+}
