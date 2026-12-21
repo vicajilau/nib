@@ -1,312 +1,121 @@
+//! Lightweight in-code UI translations, an alternative to gettext.
+//!
+//! Each language lives in its own module as a table of `(key, text)` pairs. English is the
+//! reference: every other table must define every English key (enforced by a test), and a
+//! lookup that misses falls back to English.
+
 use gtk4::glib;
 
-/// Detects whether any of the user's configured system locales is Spanish (`es*`).
-pub fn is_spanish() -> bool {
-    let languages = glib::language_names();
-    for lang in languages {
-        if lang.starts_with("es") {
-            return true;
+mod ar;
+mod ca;
+mod de;
+mod en;
+mod es;
+mod fr;
+mod it;
+mod ja;
+mod ko;
+mod pt;
+mod ru;
+mod zh;
+
+/// Supported languages: the locale prefix to match, and the strings to use.
+const LANGUAGES: &[(&str, &[(&str, &str)])] = &[
+    ("ar", ar::STRINGS),
+    ("ca", ca::STRINGS),
+    ("de", de::STRINGS),
+    ("es", es::STRINGS),
+    ("fr", fr::STRINGS),
+    ("it", it::STRINGS),
+    ("ja", ja::STRINGS),
+    ("ko", ko::STRINGS),
+    ("pt", pt::STRINGS),
+    ("ru", ru::STRINGS),
+    ("zh", zh::STRINGS),
+];
+
+/// Picks the strings for the first of the user's locales that we support, else English.
+fn pick(locales: &[impl AsRef<str>]) -> &'static [(&'static str, &'static str)] {
+    for locale in locales {
+        let locale = locale.as_ref();
+        for (prefix, strings) in LANGUAGES {
+            let matches = locale
+                .strip_prefix(prefix)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(['_', '-', '.', '@']));
+            if matches {
+                return strings;
+            }
         }
     }
-    false
+    en::STRINGS
 }
 
-/// Translates a UI string key into English or Spanish based on the current system locale.
+fn lookup(strings: &[(&'static str, &'static str)], key: &str) -> Option<&'static str> {
+    strings.iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+}
+
+/// Translates a UI string key into the language of the current system locale.
 ///
-/// This is a lightweight alternative to gettext used for in-code UI strings; returns an
-/// empty string for unknown keys.
+/// Returns an empty string for unknown keys.
 pub fn tr(key: &str) -> &'static str {
-    let spanish = is_spanish();
-    match key {
-        "app_title" => "Nib Display",
-        "devices_group_title" => {
-            if spanish {
-                "Dispositivos Conectados"
-            } else {
-                "Connected Devices"
-            }
-        }
-        "no_devices_title" => {
-            if spanish {
-                "No hay dispositivos Android/iOS conectados"
-            } else {
-                "No Android/iOS devices connected"
-            }
-        }
-        "no_devices_subtitle" => {
-            if spanish {
-                "Conecta el dispositivo con un cable USB y abre la app Nib"
-            } else {
-                "Connect the device with a USB cable and open the Nib app"
-            }
-        }
-        "conn_usb" => "USB",
-        "conn_wifi" => "Wi-Fi",
-        "conn_wifi_tip" => {
-            if spanish {
-                "Conectado por Wi-Fi con una conexión cifrada y autenticada"
-            } else {
-                "Connected over Wi-Fi with an encrypted, authenticated connection"
-            }
-        }
-        "pair_device" => {
-            if spanish {
-                "Emparejar"
-            } else {
-                "Pair"
-            }
-        }
-        "forget_device" => {
-            if spanish {
-                "Olvidar"
-            } else {
-                "Forget"
-            }
-        }
-        "forget_title" => {
-            if spanish {
-                "¿Olvidar {}?"
-            } else {
-                "Forget {}?"
-            }
-        }
-        "forget_body" => {
-            if spanish {
-                "Dejarán de reconocerse y habrá que emparejarlos de nuevo para volver a usarlos."
-            } else {
-                "They will stop recognising each other and will need to be paired again to be used."
-            }
-        }
-        "forget_cancel" => {
-            if spanish {
-                "Cancelar"
-            } else {
-                "Cancel"
-            }
-        }
-        "medium_recommended" => {
-            if spanish {
-                "Recomendado"
-            } else {
-                "Recommended"
-            }
-        }
-        "medium_stop_to_change" => {
-            if spanish {
-                "Detén la transmisión para cambiar de conexión"
-            } else {
-                "Stop the stream to change the connection"
-            }
-        }
-        "wifi_waiting_pair" => {
-            if spanish {
-                "Esperando a ser emparejado • Pulsa Emparejar"
-            } else {
-                "Waiting to be paired • Press Pair"
-            }
-        }
-        "wifi_offline" => {
-            if spanish {
-                "No está en la red • Abre la app Nib en el dispositivo"
-            } else {
-                "Not on the network • Open the Nib app on the device"
-            }
-        }
-        "pair_code_title" => {
-            if spanish {
-                "¿La tablet muestra este código?"
-            } else {
-                "Does the device show this code?"
-            }
-        }
-        "pair_code_body" => {
-            if spanish {
-                "Compara el código con el de la pantalla del dispositivo. Solo empareja si son idénticos."
-            } else {
-                "Compare it with the code on the device's screen. Pair only if they are identical."
-            }
-        }
-        "pair_match" => {
-            if spanish {
-                "Coinciden"
-            } else {
-                "They match"
-            }
-        }
-        "pair_differ" => {
-            if spanish {
-                "Son distintos"
-            } else {
-                "They're different"
-            }
-        }
-        "pair_done" => {
-            if spanish {
-                "Dispositivo emparejado"
-            } else {
-                "Device paired"
-            }
-        }
-        "pair_failed" => {
-            if spanish {
-                "No se completó el emparejamiento"
-            } else {
-                "Pairing was not completed"
-            }
-        }
-        "conn_usb_tip" => {
-            if spanish {
-                "Conectado por cable USB, sin depuración USB"
-            } else {
-                "Connected over the USB cable, without USB debugging"
-            }
-        }
-        "gestures_group_title" => {
-            if spanish {
-                "Táctil y lápiz"
-            } else {
-                "Touch &amp; Stylus"
-            }
-        }
+    let locales: Vec<String> = glib::language_names()
+        .iter()
+        .map(|l| l.to_string())
+        .collect();
+    lookup(pick(&locales), key)
+        .or_else(|| lookup(en::STRINGS, key))
+        .unwrap_or("")
+}
 
-        "row1_title" => {
-            if spanish {
-                "Pantalla táctil"
-            } else {
-                "Touchscreen"
-            }
-        }
-        "row1_subtitle" => {
-            if spanish {
-                "Toca, arrastra y mantén pulsado como en cualquier pantalla táctil de GNOME"
-            } else {
-                "Tap, drag and long press as on any GNOME touchscreen"
-            }
-        }
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-        "row2_title" => {
-            if spanish {
-                "Lápiz"
-            } else {
-                "Stylus"
+    #[test]
+    fn every_language_has_every_key() {
+        for (prefix, strings) in LANGUAGES {
+            for (key, _) in en::STRINGS {
+                let text =
+                    lookup(strings, key).unwrap_or_else(|| panic!("{prefix}: missing key {key}"));
+                assert!(!text.trim().is_empty(), "{prefix}: empty {key}");
             }
+            assert_eq!(strings.len(), en::STRINGS.len(), "{prefix}: extra keys");
         }
-        "row2_subtitle" => {
-            if spanish {
-                "Actúa como puntero de precisión, sin presión ni inclinación"
-            } else {
-                "Acts as a precise pointer, without pressure or tilt"
-            }
-        }
+    }
 
-        "start_stream" => {
-            if spanish {
-                "Iniciar transmisión"
-            } else {
-                "Start Stream"
-            }
+    #[test]
+    fn forget_title_keeps_its_placeholder() {
+        for (prefix, strings) in LANGUAGES {
+            let text = lookup(strings, "forget_title").unwrap();
+            assert_eq!(text.matches("{}").count(), 1, "{prefix}");
         }
-        "stop_stream" => {
-            if spanish {
-                "Detener transmisión"
-            } else {
-                "Stop Stream"
-            }
-        }
-        "device_disconnected" => {
-            if spanish {
-                "Dispositivo desconectado"
-            } else {
-                "Device disconnected"
-            }
-        }
-        "stream_cancelled" => {
-            if spanish {
-                "Transmisión cancelada por el usuario"
-            } else {
-                "Stream request cancelled by user"
-            }
-        }
-        "stream_error" => {
-            if spanish {
-                "Error al iniciar transmisión"
-            } else {
-                "Failed to start stream"
-            }
-        }
-        "stream_stopped_externally" => {
-            if spanish {
-                "Transmisión detenida desde el sistema"
-            } else {
-                "Stream stopped from the system"
-            }
-        }
-        "no_free_ports" => {
-            if spanish {
-                "No quedan puertos libres para otro dispositivo"
-            } else {
-                "No free ports left for another device"
-            }
-        }
+    }
 
-        "tray_show" => {
-            if spanish {
-                "Mostrar ventana principal"
-            } else {
-                "Show Main Window"
-            }
+    #[test]
+    fn markup_titles_are_valid_markup() {
+        // GTK parses this title as Pango markup, so a bare ampersand would break it.
+        for (prefix, strings) in LANGUAGES {
+            let text = lookup(strings, "gestures_group_title").unwrap();
+            assert!(!text.replace("&amp;", "").contains('&'), "{prefix}");
         }
-        "tray_quit" => {
-            if spanish {
-                "Salir"
-            } else {
-                "Quit"
-            }
-        }
-        "tray_no_devices" => {
-            if spanish {
-                "No hay dispositivos conectados"
-            } else {
-                "No devices connected"
-            }
-        }
-        "tray_streaming_active" => {
-            if spanish {
-                "Transmitiendo a"
-            } else {
-                "Streaming active to"
-            }
-        }
-        "tray_devices_connected" => {
-            if spanish {
-                "Dispositivos conectados:"
-            } else {
-                "Devices connected:"
-            }
-        }
+    }
 
-        "mode_title" => {
-            if spanish {
-                "Modo de Pantalla"
-            } else {
-                "Display Mode"
-            }
-        }
-        "mode_extend" => {
-            if spanish {
-                "Extender"
-            } else {
-                "Extend"
-            }
-        }
-        "mode_mirror" => {
-            if spanish {
-                "Duplicar"
-            } else {
-                "Mirror"
-            }
-        }
+    fn quit_for(locales: &[&str]) -> &'static str {
+        lookup(pick(locales), "tray_quit").unwrap()
+    }
 
-        _ => "",
+    #[test]
+    fn picks_the_first_supported_locale() {
+        assert_eq!(quit_for(&["fr_FR.UTF-8", "es"]), "Quitter");
+        assert_eq!(quit_for(&["pt_BR"]), "Sair");
+        assert_eq!(quit_for(&["zh-Hans"]), "退出");
+        assert_eq!(quit_for(&["C", "en_US"]), "Quit");
+        // A prefix must be a whole language code, not just the start of another one.
+        assert_eq!(quit_for(&["esperanto"]), "Quit");
+    }
+
+    #[test]
+    fn unknown_key_is_empty() {
+        assert_eq!(tr("no_such_key"), "");
     }
 }

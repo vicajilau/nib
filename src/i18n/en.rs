@@ -1,0 +1,77 @@
+//! English strings.
+
+pub static STRINGS: &[(&str, &str)] = &[
+    ("app_title", "Nib Display"),
+    ("devices_group_title", "Connected Devices"),
+    ("no_devices_title", "No Android/iOS devices connected"),
+    (
+        "no_devices_subtitle",
+        "Connect the device with a USB cable and open the Nib app",
+    ),
+    ("conn_usb", "USB"),
+    ("conn_wifi", "Wi-Fi"),
+    (
+        "conn_wifi_tip",
+        "Connected over Wi-Fi with an encrypted, authenticated connection",
+    ),
+    ("pair_device", "Pair"),
+    ("forget_device", "Forget"),
+    ("forget_title", "Forget {}?"),
+    (
+        "forget_body",
+        "They will stop recognising each other and will need to be paired again to be used.",
+    ),
+    ("forget_cancel", "Cancel"),
+    ("medium_recommended", "Recommended"),
+    (
+        "medium_stop_to_change",
+        "Stop the stream to change the connection",
+    ),
+    ("wifi_waiting_pair", "Waiting to be paired • Press Pair"),
+    (
+        "wifi_offline",
+        "Not on the network • Open the Nib app on the device",
+    ),
+    ("pair_code_title", "Does the device show this code?"),
+    (
+        "pair_code_body",
+        "Compare it with the code on the device's screen. Pair only if they are identical.",
+    ),
+    ("pair_match", "They match"),
+    ("pair_differ", "They're different"),
+    ("pair_done", "Device paired"),
+    ("pair_failed", "Pairing was not completed"),
+    (
+        "conn_usb_tip",
+        "Connected over the USB cable, without USB debugging",
+    ),
+    ("gestures_group_title", "Touch &amp; Stylus"),
+    ("row1_title", "Touchscreen"),
+    (
+        "row1_subtitle",
+        "Tap, drag and long press as on any GNOME touchscreen",
+    ),
+    ("row2_title", "Stylus"),
+    (
+        "row2_subtitle",
+        "Acts as a precise pointer, without pressure or tilt",
+    ),
+    ("start_stream", "Start Stream"),
+    ("stop_stream", "Stop Stream"),
+    ("device_disconnected", "Device disconnected"),
+    ("stream_cancelled", "Stream request cancelled by user"),
+    ("stream_error", "Failed to start stream"),
+    (
+        "stream_stopped_externally",
+        "Stream stopped from the system",
+    ),
+    ("no_free_ports", "No free ports left for another device"),
+    ("tray_show", "Show Main Window"),
+    ("tray_quit", "Quit"),
+    ("tray_no_devices", "No devices connected"),
+    ("tray_streaming_active", "Streaming active to"),
+    ("tray_devices_connected", "Devices connected:"),
+    ("mode_title", "Display Mode"),
+    ("mode_extend", "Extend"),
+    ("mode_mirror", "Mirror"),
+];
