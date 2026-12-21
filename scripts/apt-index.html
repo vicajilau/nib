@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nib apt repository</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+    pre { background: #f2f2f2; padding: 1rem; overflow-x: auto; }
+    @media (prefers-color-scheme: dark) { body { background: #222; color: #eee; } pre { background: #333; } a { color: #8ab4f8; } }
+  </style>
+</head>
+<body>
+  <h1>Nib</h1>
+  <p>Use your Android tablet or phone as a second display. This is the apt repository for Debian and Ubuntu.</p>
+  <h2>Install</h2>
+<pre>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://vicajilau.github.io/nib/apt/nib-archive-keyring.asc | sudo tee /etc/apt/keyrings/nib.asc &gt; /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/nib.asc] https://vicajilau.github.io/nib/apt stable main" | sudo tee /etc/apt/sources.list.d/nib.list
+sudo apt update
+sudo apt install nib</pre>
+  <p>Updates arrive with the rest of your system updates.</p>
+  <p>Source code, the Android app and release notes: <a href="https://github.com/vicajilau/nib">github.com/vicajilau/nib</a>.</p>
+</body>
+</html>

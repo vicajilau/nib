@@ -78,7 +78,19 @@ graph TD
 
 ## Distribution & Packaging
 
-Nib is installed from a `.deb` package, which also installs the udev rule the USB cable needs. An apt repository to install and update it from is planned and isn't published yet. Until then, build the package yourself:
+Nib is installed from a `.deb` package, which also installs the udev rule the USB cable needs. On Debian and Ubuntu, install it from the signed apt repository, and it will be updated along with the rest of the system:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://vicajilau.github.io/nib/apt/nib-archive-keyring.asc | sudo tee /etc/apt/keyrings/nib.asc > /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/nib.asc] https://vicajilau.github.io/nib/apt stable main" | sudo tee /etc/apt/sources.list.d/nib.list
+sudo apt update
+sudo apt install nib
+```
+
+Unplug and replug the device after installing, so the udev rule applies to it.
+
+To build the package yourself instead:
 
 ```bash
 cargo install cargo-deb --locked
@@ -86,7 +98,7 @@ cargo deb
 sudo apt install ./target/debian/nib_*.deb
 ```
 
-Unplug and replug the device after installing, so the udev rule applies to it. You can also run Nib from source (see [Building & Running](#building--running)).
+You can also run Nib from source (see [Building & Running](#building--running)).
 
 ---
 

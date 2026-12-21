@@ -17,8 +17,8 @@ version a release is claiming to be (the tag, without its leading v) and require
 declarations to match it. CI passes that on tag pushes.
 
 Usage:
-    build-aux/check-versions.py
-    build-aux/check-versions.py --expect 0.1.0
+    scripts/check-versions.py
+    scripts/check-versions.py --expect 0.1.0
 """
 
 import argparse

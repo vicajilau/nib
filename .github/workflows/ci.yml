@@ -105,9 +105,9 @@ jobs:
       - name: Check version declarations agree
         run: |
           if [ "${{ github.ref_type }}" = "tag" ]; then
-            ./build-aux/check-versions.py --expect "${GITHUB_REF_NAME#v}"
+            ./scripts/check-versions.py --expect "${GITHUB_REF_NAME#v}"
           else
-            ./build-aux/check-versions.py
+            ./scripts/check-versions.py
           fi
 
   package:
