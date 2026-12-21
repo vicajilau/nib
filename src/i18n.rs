@@ -91,6 +91,13 @@ pub fn tr(key: &str) -> &'static str {
                 "Recommended"
             }
         }
+        "medium_stop_to_change" => {
+            if spanish {
+                "Detén la transmisión para cambiar de conexión"
+            } else {
+                "Stop the stream to change the connection"
+            }
+        }
         "wifi_waiting_pair" => {
             if spanish {
                 "Esperando a ser emparejado • Pulsa Emparejar"

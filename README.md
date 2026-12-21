@@ -120,7 +120,7 @@ A pairing lets the computer use the device as a screen and receive its touch and
 
 ### One row per device
 
-A device that can be reached in more than one way (the USB cable and Wi-Fi) appears as a single row. The row always shows how it is connected, and when there is more than one way, that label is a menu: pick another and Nib remembers the choice for that device. If a stream is running, it restarts over the way you picked.
+A device that can be reached in more than one way (the USB cable and Wi-Fi) appears as a single row. The row always shows how it is connected, and when there is more than one way, that label is a menu: pick another and Nib remembers the choice for that device. The choice can be changed while nothing is streaming.
 
 Without a choice, Nib suggests the first way that is ready, in this order: USB cable, then Wi-Fi. The suggestion is marked **Recommended** in the menu.
 

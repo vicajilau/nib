@@ -648,34 +648,14 @@ impl ConnectionStatusPage {
             .or_else(|| settings::load_preferred_medium(group))
     }
 
-    /// Switches a device to another way of reaching it and remembers the choice. A stream that
-    /// is running is stopped first and started again over the new one.
-    fn choose_medium(&self, group: &str, from: &str, to: &str) {
+    /// Switches a device to another way of reaching it and remembers the choice. Only offered
+    /// while nothing is streaming to it.
+    fn choose_medium(&self, group: &str, to: &str) {
         self.imp()
             .chosen_medium
             .borrow_mut()
             .insert(group.to_string(), to.to_string());
         settings::save_preferred_medium(group, to);
-
-        let streaming = self
-            .imp()
-            .daemons
-            .borrow()
-            .get(from)
-            .is_some_and(|d| d.is_streaming);
-        if streaming && from != to {
-            let page = self.clone();
-            let (from, to) = (from.to_string(), to.to_string());
-            glib::MainContext::default().spawn_local(async move {
-                let _guard = TOKIO_RT.enter();
-                let daemon = page.imp().daemons.borrow_mut().remove(&from);
-                if let Some(mut daemon) = daemon {
-                    tracing::info!("Switching from {from} to {to}: stopping the stream");
-                    daemon.stop_stream().await;
-                }
-                page.toggle_stream_for_device(&to);
-            });
-        }
         let views = self.imp().cached_device_infos.borrow().clone();
         self.render(&views);
     }
@@ -851,6 +831,17 @@ impl ConnectionStatusPage {
         menu.set_tooltip_text(Some(i18n::tr(conn.tip_key())));
 
         let list = gtk4::Box::new(gtk4::Orientation::Vertical, 2);
+        if info.is_streaming {
+            let hint = gtk4::Label::new(Some(i18n::tr("medium_stop_to_change")));
+            hint.add_css_class("caption");
+            hint.add_css_class("dim-label");
+            hint.set_halign(gtk4::Align::Start);
+            hint.set_margin_start(12);
+            hint.set_margin_end(12);
+            hint.set_margin_top(6);
+            hint.set_margin_bottom(6);
+            list.append(&hint);
+        }
         let recommended = recommended_index(&view.members);
         let popover = gtk4::Popover::new();
         for (at, member) in view.members.iter().enumerate() {
@@ -884,16 +875,16 @@ impl ConnectionStatusPage {
             note.add_css_class("dim-label");
             lines.append(&note);
             button.set_child(Some(&lines));
-            button.set_sensitive(member.available);
+            button.set_sensitive(member.available && !info.is_streaming);
 
             let page = self.clone();
-            let (group, from, to) = (view.id.clone(), info.serial.clone(), member.serial.clone());
+            let (group, to) = (view.id.clone(), member.serial.clone());
             let popover_weak = popover.downgrade();
             button.connect_clicked(move |_| {
                 if let Some(popover) = popover_weak.upgrade() {
                     popover.popdown();
                 }
-                page.choose_medium(&group, &from, &to);
+                page.choose_medium(&group, &to);
             });
             item.append(&button);
 
