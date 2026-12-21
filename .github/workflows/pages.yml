@@ -1,0 +1,80 @@
+name: Website
+
+# Publishes the website and the apt repository together. A Pages deployment replaces the whole
+# site, so they cannot be deployed separately without one erasing the other. This runs when the
+# site changes on main, when a release is made (called from release.yml) and on demand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'scripts/build-apt-repo.sh'
+      - 'scripts/apt-index.html'
+      - '.github/workflows/pages.yml'
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two deployments at once would race for the same site; let the running one finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start from the website
+        run: |
+          mkdir -p public
+          cp -r site/. public/
+
+      # The repository is rebuilt from scratch every time, so it needs every version's package.
+      # They are attached to their own releases.
+      - name: Fetch the packages of every release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs
+          for tag in $(gh release list --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --pattern '*.deb' --dir debs --skip-existing || true
+          done
+          ls -l debs
+
+      - name: Import the signing key
+        id: key
+        if: hashFiles('debs/*.deb') != ''
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          printf '%s' "$APT_SIGNING_KEY" | gpg --batch --import
+          echo "id=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')" >> "$GITHUB_OUTPUT"
+
+      - name: Build the apt repository
+        if: hashFiles('debs/*.deb') != ''
+        env:
+          GPG_KEY_ID: ${{ steps.key.outputs.id }}
+          GPG_PASSPHRASE: ${{ secrets.APT_SIGNING_PASSPHRASE }}
+        run: |
+          ./scripts/build-apt-repo.sh debs public/apt
+          cp scripts/apt-index.html public/apt/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

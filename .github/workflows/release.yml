@@ -48,62 +48,36 @@ jobs:
           path: target/debian/*.deb
           if-no-files-found: error
 
-  publish:
-    name: GitHub release and apt repository
+  release:
+    name: GitHub release
     needs: deb
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-
       - uses: actions/download-artifact@v4
         with:
           name: nib-deb
           path: debs
 
-      - name: Create the GitHub release
+      # A release made by hand for the tag must not stop this: attach the package to it.
+      - name: Create the release, or attach the package to the existing one
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" debs/*.deb --title "$GITHUB_REF_NAME" --generate-notes
-
-      # The repository is rebuilt from scratch every time, so it needs every version's package,
-      # not only this one's. The earlier ones are attached to their own releases.
-      - name: Fetch the packages of earlier releases
-        env:
-          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          for tag in $(gh release list --json tagName --jq '.[].tagName'); do
-            [ "$tag" = "$GITHUB_REF_NAME" ] && continue
-            gh release download "$tag" --pattern '*.deb' --dir debs --skip-existing || true
-          done
-          ls -l debs
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" debs/*.deb --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" debs/*.deb --title "$GITHUB_REF_NAME" --generate-notes
+          fi
 
-      - name: Import the signing key
-        id: key
-        env:
-          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
-        run: |
-          printf '%s' "$APT_SIGNING_KEY" | gpg --batch --import
-          echo "id=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')" >> "$GITHUB_OUTPUT"
-
-      - name: Build the apt repository
-        env:
-          GPG_KEY_ID: ${{ steps.key.outputs.id }}
-          GPG_PASSPHRASE: ${{ secrets.APT_SIGNING_PASSPHRASE }}
-        run: |
-          ./scripts/build-apt-repo.sh debs site/apt
-          cp scripts/apt-index.html site/apt/index.html
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - name: Publish to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+  website:
+    name: Website and apt repository
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    secrets: inherit

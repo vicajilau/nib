@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <path d="M40 84h14l4 20H36z" fill="#9a9996"/>
+  <path d="M30 102h34a4 4 0 0 1 4 4v0a4 4 0 0 1 -4 4h-34a4 4 0 0 1 -4 -4v-0a4 4 0 0 1 4 -4z" fill="#77767b"/>
+  <path d="M15 16h80a9 9 0 0 1 9 9v56a9 9 0 0 1 -9 9h-80a9 9 0 0 1 -9 -9v-56a9 9 0 0 1 9 -9z" fill="#3d3846"/>
+  <path d="M15 16h80a9 9 0 0 1 9 9v52a9 9 0 0 1 -9 9h-80a9 9 0 0 1 -9 -9v-52a9 9 0 0 1 9 -9z" fill="#5e5c64"/>
+  <clipPath id="screen0"><path d="M15 22h80a3 3 0 0 1 3 3v52a3 3 0 0 1 -3 3h-80a3 3 0 0 1 -3 -3v-52a3 3 0 0 1 3 -3z"/></clipPath>
+  <g clip-path="url(#screen0)"><path d="M0 0H128V128H0z" fill="#613583"/><path d="M0 24C26 36 38 64 58 68S100 80 128 72V128H0z" fill="#e66100"/><path d="M0 46C24 56 36 74 56 79S100 96 128 88V128H0z" fill="#f8e45c"/></g>
+  <path d="M63 55h52a9 9 0 0 1 9 9v38a9 9 0 0 1 -9 9h-52a9 9 0 0 1 -9 -9v-38a9 9 0 0 1 9 -9z" fill="#c0bfbc"/>
+  <path d="M63 55h52a9 9 0 0 1 9 9v34a9 9 0 0 1 -9 9h-52a9 9 0 0 1 -9 -9v-34a9 9 0 0 1 9 -9z" fill="#f6f5f4"/>
+  <clipPath id="screen1"><path d="M63 61h52a3 3 0 0 1 3 3v34a3 3 0 0 1 -3 3h-52a3 3 0 0 1 -3 -3v-34a3 3 0 0 1 3 -3z"/></clipPath>
+  <g clip-path="url(#screen1)"><path d="M0 0H128V128H0z" fill="#613583"/><path d="M0 24C26 36 38 64 58 68S100 80 128 72V128H0z" fill="#e66100"/><path d="M0 46C24 56 36 74 56 79S100 96 128 88V128H0z" fill="#f8e45c"/></g>
+</svg>
