@@ -86,7 +86,7 @@ To deliver a zero-setup, plug-and-play experience:
 
 ## Getting Started
 
-Nib reaches your Android device over a USB cable. Install the Nib app on the device first, then:
+Nib reaches your Android device over a USB cable or over your Wi-Fi network. Install the Nib app on the device first, then:
 
 1. Connect the device to your computer with a USB cable.
 2. Open the Nib app on the device (or accept the prompt Android shows when it is plugged in).
@@ -102,6 +102,25 @@ sudo udevadm control --reload && sudo udevadm trigger
 The Flatpak sandbox can't install udev rules, so with Flatpak either install the rule the same way or fall back to ADB.
 
 **ADB fallback:** if you prefer ADB, enable **USB debugging** (Settings → About → tap **Build number** 7 times → Developer options) and accept the **"Allow USB debugging?"** prompt. Devices ADB can see are used through ADB.
+
+### Over Wi-Fi
+
+Wi-Fi needs no cable, no udev rule and no USB debugging, so it also works from a Flatpak. Both devices must be on the same network, and the network must let them see each other (some guest networks and public hotspots don't).
+
+1. On the device, open Nib and choose **Connect over Wi-Fi**, then **Pair a computer**.
+2. On the desktop, choose **Pair** next to the device.
+3. Both screens show the same six-digit code. Confirm on each that the codes match.
+
+The device then appears in the list with the **Wi-Fi** label, ready to stream. Pairing happens once; to undo it, use **Forget** on either side, which removes the pairing on both.
+
+How it is protected:
+
+- Everything goes through TLS 1.3, and each side only trusts the certificate it was paired with. Names and addresses on the network are never trusted.
+- The device's private key lives in the Android Keystore and cannot be exported.
+- The desktop opens no network port. Only the device listens, and it refuses every computer it was not paired with before any data is exchanged.
+- The device is only discoverable while Nib is open on its screen. Pairing needs the device's pairing window to be open, which lasts two minutes, and a code both people confirm.
+
+A pairing lets the computer use the device as a screen and receive its touch and stylus input. Anything beyond that, such as typing from the device, will be granted separately.
 
 ---
 

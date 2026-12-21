@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Surface
 import android.view.WindowManager
@@ -19,6 +18,8 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.view.TextureRegistry
 import java.io.DataInputStream
 import java.io.EOFException
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.net.Socket
 import java.net.SocketTimeoutException
 import kotlin.concurrent.thread
@@ -30,6 +31,7 @@ import kotlin.concurrent.thread
  */
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "dev.victorcarreras.nib/decoder"
+    private val WIFI_CHANNEL = "dev.victorcarreras.nib/wifi"
 
     private var textureEntry: TextureRegistry.SurfaceTextureEntry? = null
     private var surface: Surface? = null
@@ -39,13 +41,54 @@ class MainActivity : FlutterActivity() {
     private var socket: Socket? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
-    private var usbBridge: UsbAccessoryBridge? = null
+    private var wifiChannel: MethodChannel? = null
+    private var usbBridge: LinkBridge? = null
+    private var wifiServer: WifiServer? = null
+    /** Answers the pairing question the user is looking at, if there is one. */
+    @Volatile private var pairingDecision: ((Boolean) -> Unit)? = null
 
     /** A second display must not time out, whether it is streaming or waiting for the host. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         openAccessory(intent)
+        startWifi()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        wifiServer?.setAdvertising(true)
+    }
+
+    override fun onPause() {
+        // Off the network when the app isn't in front, and no pairing left open behind it.
+        wifiServer?.closePairingWindow()
+        wifiServer?.setAdvertising(false)
+        super.onPause()
+    }
+
+    /** TLS 1.3 needs Android 10; older devices can still use the cable. */
+    private fun startWifi() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        wifiServer = WifiServer(this, { DeviceDescription.hello(this) }, object : WifiServer.Listener {
+            override fun onPairingCode(code: String, decide: (Boolean) -> Unit) {
+                pairingDecision = decide
+                mainHandler.post { wifiChannel?.invokeMethod("onPairingCode", mapOf("code" to code)) }
+            }
+
+            override fun onPairingEnded(success: Boolean) {
+                pairingDecision = null
+                mainHandler.post { wifiChannel?.invokeMethod("onPairingEnded", mapOf("success" to success)) }
+            }
+
+            override fun onPairedChanged() {
+                mainHandler.post { wifiChannel?.invokeMethod("onPairedChanged", null) }
+            }
+
+            override fun onLinkChanged(connected: Boolean) {
+                mainHandler.post { wifiChannel?.invokeMethod("onLinkChanged", mapOf("connected" to connected)) }
+            }
+        }).also { runCatching { it.start() }.onFailure { e -> Log.w(TAG, "Wi-Fi is unavailable: ${e.message}") } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -54,6 +97,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        wifiServer?.stop()
         usbBridge?.close()
         super.onDestroy()
     }
@@ -77,21 +121,13 @@ class MainActivity : FlutterActivity() {
             return
         }
         usbBridge?.close()
-        usbBridge = UsbAccessoryBridge(descriptor, describeDevice()) { usbBridge = null }.also { it.start() }
-    }
-
-    /** What the computer needs to know about this device, as `key=value` lines. */
-    private fun describeDevice(): String {
-        val metrics = DisplayMetrics()
-        @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealMetrics(metrics)
-        val marketName = runCatching {
-            Class.forName("android.os.SystemProperties")
-                .getMethod("get", String::class.java)
-                .invoke(null, "ro.product.marketname") as String
-        }.getOrDefault("")
-        val name = marketName.ifBlank { Build.MODEL }
-        val tablet = resources.configuration.smallestScreenWidthDp >= 600
-        return "name=$name\ntablet=${if (tablet) 1 else 0}\nwidth=${metrics.widthPixels}\nheight=${metrics.heightPixels}\n"
+        usbBridge = LinkBridge(
+            input = FileInputStream(descriptor.fileDescriptor),
+            output = FileOutputStream(descriptor.fileDescriptor),
+            hello = DeviceDescription.hello(this),
+            closeLink = { runCatching { descriptor.close() } },
+            onClosed = { usbBridge = null },
+        ).also { it.start() }
     }
 
     /** Registers the `dev.victorcarreras.nib/decoder` method channel handling `startDecoding`/`stopDecoding` calls from Dart. */
@@ -124,6 +160,36 @@ class MainActivity : FlutterActivity() {
                 }
                 "stopDecoding" -> {
                     stopDecodingInternal()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        wifiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIFI_CHANNEL)
+        wifiChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "available" -> result.success(wifiServer != null)
+                "startPairing" -> {
+                    wifiServer?.openPairingWindow()
+                    result.success(null)
+                }
+                "cancelPairing" -> {
+                    wifiServer?.closePairingWindow()
+                    result.success(null)
+                }
+                "confirmPairing" -> {
+                    pairingDecision?.invoke(call.argument<Boolean>("accepted") == true)
+                    pairingDecision = null
+                    result.success(null)
+                }
+                "paired" -> result.success(
+                    wifiServer?.pairedComputers()?.map {
+                        mapOf("fingerprint" to it.fingerprint, "name" to it.name)
+                    } ?: emptyList<Map<String, String?>>(),
+                )
+                "forget" -> {
+                    call.argument<String>("fingerprint")?.let { wifiServer?.forget(it) }
                     result.success(null)
                 }
                 else -> result.notImplemented()

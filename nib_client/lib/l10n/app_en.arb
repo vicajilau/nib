@@ -39,5 +39,38 @@
   },
   "@touchSubtitle": {
     "description": "Subtitle for touch input"
-  }
+  },
+  "wifiButton": "Wi-Fi",
+  "wifiPanelTitle": "Connect over Wi-Fi",
+  "wifiPairInstructions": "To pair a computer, press the button below, then open Nib on the computer and choose this device. A code will appear here to compare.",
+  "wifiPairStart": "Pair a computer",
+  "wifiPairCancel": "Cancel",
+  "wifiWaitingForComputer": "Waiting for the computer…",
+  "wifiCodeTitle": "Does the computer show this code?",
+  "wifiCodeMatch": "They match",
+  "wifiCodeDiffer": "They're different",
+  "wifiPairedComputers": "Paired computers",
+  "wifiNoComputers": "No computers paired yet",
+  "wifiForget": "Forget",
+  "wifiForgetTitle": "Forget {name}?",
+  "@wifiForgetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiForgetBody": "You will need to pair them again to use this computer.",
+  "wifiComputerName": "Computer {id}",
+  "@wifiComputerName": {
+    "description": "A paired computer, named by the start of its fingerprint",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiPaired": "Computer paired",
+  "wifiPairFailed": "Pairing was not completed",
+  "wifiClose": "Close"
 }

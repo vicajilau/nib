@@ -2,9 +2,11 @@ pub mod adb_transport;
 pub mod eis;
 pub mod error;
 pub mod input_injector;
+pub mod mux;
 pub mod screencast;
 pub mod usb_transport;
 pub mod virtual_monitor;
+pub mod wifi;
 
 use adb_transport::AdbTransportManager;
 pub use error::DaemonError;
@@ -13,6 +15,8 @@ use screencast::ScreencastPipeline;
 use std::collections::HashMap;
 use usb_transport::UsbBridge;
 use virtual_monitor::{DisplayMode, VirtualMonitorManager};
+use wifi::bridge::WifiBridge;
+use wifi::service as wifi_service;
 
 /// Android-side ports that `nib`'s companion app listens on; `adb reverse` maps these to the
 /// per-device local ports chosen in `StreamConfig`.
@@ -40,6 +44,7 @@ pub fn list_devices() -> Vec<String> {
             devices.push(key);
         }
     }
+    devices.extend(wifi_service::keys());
     devices
 }
 
@@ -53,12 +58,16 @@ pub enum Connection {
     AdbUsb,
     /// ADB over the network (`ip:port` serial).
     AdbWifi,
+    /// Nib's own encrypted connection over the network.
+    Wifi,
 }
 
 impl Connection {
     pub fn of(serial: &str) -> Self {
         if serial.starts_with(usb_transport::SERIAL_PREFIX) {
             Connection::Usb
+        } else if wifi_service::is_paired_key(serial) || wifi_service::is_pair_key(serial) {
+            Connection::Wifi
         } else if serial.contains(':') {
             Connection::AdbWifi
         } else {
@@ -72,6 +81,7 @@ impl Connection {
             Connection::Usb => "conn_usb",
             Connection::AdbUsb => "conn_adb_usb",
             Connection::AdbWifi => "conn_adb_wifi",
+            Connection::Wifi => "conn_wifi",
         }
     }
 
@@ -81,19 +91,54 @@ impl Connection {
             Connection::Usb => "conn_usb_tip",
             Connection::AdbUsb => "conn_adb_usb_tip",
             Connection::AdbWifi => "conn_adb_wifi_tip",
+            Connection::Wifi => "conn_wifi_tip",
         }
     }
 
     pub fn icon_name(self) -> &'static str {
         match self {
             Connection::Usb | Connection::AdbUsb => "media-removable-symbolic",
-            Connection::AdbWifi => "network-wireless-symbolic",
+            Connection::AdbWifi | Connection::Wifi => "network-wireless-symbolic",
         }
     }
 }
 
+/// Whether a Wi-Fi device can be reached right now, which changes as it joins and leaves the
+/// network. Devices reached any other way are always available while listed.
+pub fn is_available(serial: &str) -> bool {
+    !wifi_service::is_paired_key(serial) || wifi_service::details(serial).1
+}
+
+/// Whether a listed entry is waiting to be paired rather than ready to stream to: a new device,
+/// or a paired one that opened its pairing window again.
+pub fn is_pairing_candidate(serial: &str) -> bool {
+    wifi_service::is_pairing(serial)
+}
+
+/// Whether the entry is a Wi-Fi device this computer is paired with.
+pub fn is_paired_wifi(serial: &str) -> bool {
+    wifi_service::is_paired_key(serial)
+}
+
+/// Pairs with a device that is waiting to be, asking `confirm` whether the six digits it gets
+/// match the ones shown on the device. Blocks until the user answered.
+pub fn pair_device(
+    key: &str,
+    confirm: impl FnOnce(&str) -> bool,
+) -> Result<(), wifi::bridge::PairingFailure> {
+    wifi_service::pair_with(key, confirm).map(|_| ())
+}
+
+/// Forgets a paired Wi-Fi device.
+pub fn forget_device(key: &str) {
+    wifi_service::forget(key);
+}
+
 /// Display name and whether it is a tablet, for a device from `list_devices`.
 pub fn device_details(serial: &str) -> (String, bool) {
+    if wifi_service::is_paired_key(serial) || wifi_service::is_pair_key(serial) {
+        return (wifi_service::details(serial).0, true);
+    }
     if serial.starts_with(usb_transport::SERIAL_PREFIX) {
         let name = usb_transport::find_device(serial)
             .map(|d| d.name)
@@ -114,6 +159,14 @@ mod connection_tests {
         assert_eq!(Connection::of("usb:c10dd0800e5c"), Connection::Usb);
         assert_eq!(Connection::of("c10dd0800e5c"), Connection::AdbUsb);
         assert_eq!(Connection::of("192.168.1.5:5555"), Connection::AdbWifi);
+        assert_eq!(
+            Connection::of(&format!("wifi:{}", "a".repeat(64))),
+            Connection::Wifi
+        );
+        assert_eq!(
+            Connection::of("wifipair:Nib._nib._tcp.local."),
+            Connection::Wifi
+        );
     }
 }
 
@@ -149,10 +202,32 @@ pub struct NibDaemon {
     vm_manager: Option<VirtualMonitorManager>,
     pipeline: Option<ScreencastPipeline>,
     input_server: Option<InputServer>,
-    /// Link to a device reached over USB without ADB.
-    usb_bridge: Option<UsbBridge>,
+    /// Link to a device reached without ADB: over the USB accessory pipe or over Wi-Fi.
+    link: Option<Link>,
     /// Whether a stream is currently active for this daemon instance.
     pub is_streaming: bool,
+}
+
+/// What carries the stream to a device that isn't reached through ADB.
+enum Link {
+    Usb(UsbBridge),
+    Wifi(WifiBridge),
+}
+
+impl Link {
+    fn is_alive(&self) -> bool {
+        match self {
+            Link::Usb(bridge) => bridge.is_alive(),
+            Link::Wifi(bridge) => bridge.is_alive(),
+        }
+    }
+
+    fn stop(&mut self) {
+        match self {
+            Link::Usb(bridge) => bridge.stop(),
+            Link::Wifi(bridge) => bridge.stop(),
+        }
+    }
 }
 
 impl NibDaemon {
@@ -163,7 +238,7 @@ impl NibDaemon {
             vm_manager: None,
             pipeline: None,
             input_server: None,
-            usb_bridge: None,
+            link: None,
             is_streaming: false,
         }
     }
@@ -174,26 +249,31 @@ impl NibDaemon {
         let video_port = self.config.video_port;
         let input_port = self.config.input_port;
 
-        // A device with no USB debugging is reached over the accessory link instead of ADB. The
-        // app then reports the size of its screen itself.
-        let over_usb = self
-            .config
-            .device_serial
-            .as_deref()
-            .is_some_and(|s| s.starts_with(usb_transport::SERIAL_PREFIX));
+        // A device without USB debugging is reached over the accessory link, and a paired one
+        // over Wi-Fi, instead of through ADB. The app then reports the size of its screen itself.
+        let serial_key = self.config.device_serial.clone().unwrap_or_default();
+        let over_usb = serial_key.starts_with(usb_transport::SERIAL_PREFIX);
+        let over_wifi = wifi_service::is_paired_key(&serial_key);
+        let without_adb = over_usb || over_wifi;
+        let ports = HashMap::from([
+            (DEVICE_VIDEO_PORT, video_port),
+            (DEVICE_INPUT_PORT, input_port),
+        ]);
 
         // The stream is always the size of the device's own screen.
         let (width, height) = if over_usb {
-            let key = self.config.device_serial.clone().unwrap_or_default();
-            let ports = HashMap::from([
-                (DEVICE_VIDEO_PORT, video_port),
-                (DEVICE_INPUT_PORT, input_port),
-            ]);
             let (bridge, hello) =
-                tokio::task::spawn_blocking(move || UsbBridge::connect(&key, ports))
+                tokio::task::spawn_blocking(move || UsbBridge::connect(&serial_key, ports))
                     .await
                     .map_err(|e| DaemonError::other(e.to_string()))??;
-            self.usb_bridge = Some(bridge);
+            self.link = Some(Link::Usb(bridge));
+            adb_transport::landscape_even(hello.width, hello.height)
+        } else if over_wifi {
+            let (bridge, hello) =
+                tokio::task::spawn_blocking(move || wifi_service::connect(&serial_key, ports))
+                    .await
+                    .map_err(|e| DaemonError::other(e.to_string()))??;
+            self.link = Some(Link::Wifi(bridge));
             adb_transport::landscape_even(hello.width, hello.height)
         } else {
             AdbTransportManager::screen_size(self.config.device_serial.as_deref())?
@@ -218,7 +298,7 @@ impl NibDaemon {
         // like). If only the video forward went up, take it back down before returning, so a
         // failed start doesn't leave half a mapping behind on the device.
         let serial = self.config.device_serial.as_deref();
-        if !over_usb {
+        if !without_adb {
             AdbTransportManager::setup_port_forwarding(serial, video_port, DEVICE_VIDEO_PORT)?;
             if let Err(e) =
                 AdbTransportManager::setup_port_forwarding(serial, input_port, DEVICE_INPUT_PORT)
@@ -254,7 +334,7 @@ impl NibDaemon {
     /// by something other than `stop_stream` - most notably GNOME Shell's own screen-sharing
     /// system indicator - so the caller should tear the daemon down.
     pub fn is_session_alive(&self) -> bool {
-        let link_up = self.usb_bridge.as_ref().is_none_or(UsbBridge::is_alive);
+        let link_up = self.link.as_ref().is_none_or(Link::is_alive);
         link_up
             && self
                 .vm_manager
@@ -275,8 +355,8 @@ impl NibDaemon {
         // Retire the forwards only once nothing is listening on either socket. `adb reverse`
         // mappings live on the device and survive the host process, so skipping this leaves a
         // stale forward behind after every session.
-        if let Some(mut bridge) = self.usb_bridge.take() {
-            bridge.stop();
+        if let Some(mut link) = self.link.take() {
+            link.stop();
         } else {
             let serial = self.config.device_serial.as_deref();
             AdbTransportManager::remove_port_forwarding(serial, DEVICE_VIDEO_PORT);

@@ -43,6 +43,105 @@ pub fn tr(key: &str) -> &'static str {
         "conn_usb" => "USB",
         "conn_adb_usb" => "USB (ADB)",
         "conn_adb_wifi" => "Wi-Fi (ADB)",
+        "conn_wifi" => "Wi-Fi",
+        "conn_wifi_tip" => {
+            if spanish {
+                "Conectado por Wi-Fi con una conexión cifrada y autenticada"
+            } else {
+                "Connected over Wi-Fi with an encrypted, authenticated connection"
+            }
+        }
+        "pair_device" => {
+            if spanish {
+                "Emparejar"
+            } else {
+                "Pair"
+            }
+        }
+        "forget_device" => {
+            if spanish {
+                "Olvidar"
+            } else {
+                "Forget"
+            }
+        }
+        "forget_title" => {
+            if spanish {
+                "¿Olvidar {}?"
+            } else {
+                "Forget {}?"
+            }
+        }
+        "forget_body" => {
+            if spanish {
+                "Dejarán de reconocerse y habrá que emparejarlos de nuevo para volver a usarlos."
+            } else {
+                "They will stop recognising each other and will need to be paired again to be used."
+            }
+        }
+        "forget_cancel" => {
+            if spanish {
+                "Cancelar"
+            } else {
+                "Cancel"
+            }
+        }
+        "wifi_waiting_pair" => {
+            if spanish {
+                "Esperando a ser emparejado • Pulsa Emparejar"
+            } else {
+                "Waiting to be paired • Press Pair"
+            }
+        }
+        "wifi_offline" => {
+            if spanish {
+                "No está en la red • Abre la app Nib en el dispositivo"
+            } else {
+                "Not on the network • Open the Nib app on the device"
+            }
+        }
+        "pair_code_title" => {
+            if spanish {
+                "¿La tablet muestra este código?"
+            } else {
+                "Does the device show this code?"
+            }
+        }
+        "pair_code_body" => {
+            if spanish {
+                "Compara el código con el de la pantalla del dispositivo. Solo empareja si son idénticos."
+            } else {
+                "Compare it with the code on the device's screen. Pair only if they are identical."
+            }
+        }
+        "pair_match" => {
+            if spanish {
+                "Coinciden"
+            } else {
+                "They match"
+            }
+        }
+        "pair_differ" => {
+            if spanish {
+                "Son distintos"
+            } else {
+                "They're different"
+            }
+        }
+        "pair_done" => {
+            if spanish {
+                "Dispositivo emparejado"
+            } else {
+                "Device paired"
+            }
+        }
+        "pair_failed" => {
+            if spanish {
+                "No se completó el emparejamiento"
+            } else {
+                "Pairing was not completed"
+            }
+        }
         "conn_usb_tip" => {
             if spanish {
                 "Conectado por cable USB, sin depuración USB"

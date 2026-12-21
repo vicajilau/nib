@@ -154,6 +154,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Works as a GNOME touchscreen: tap, drag, long press'**
   String get touchSubtitle;
+
+  /// No description provided for @wifiButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi'**
+  String get wifiButton;
+
+  /// No description provided for @wifiPanelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect over Wi-Fi'**
+  String get wifiPanelTitle;
+
+  /// No description provided for @wifiPairInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'To pair a computer, press the button below, then open Nib on the computer and choose this device. A code will appear here to compare.'**
+  String get wifiPairInstructions;
+
+  /// No description provided for @wifiPairStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair a computer'**
+  String get wifiPairStart;
+
+  /// No description provided for @wifiPairCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get wifiPairCancel;
+
+  /// No description provided for @wifiWaitingForComputer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the computer…'**
+  String get wifiWaitingForComputer;
+
+  /// No description provided for @wifiCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Does the computer show this code?'**
+  String get wifiCodeTitle;
+
+  /// No description provided for @wifiCodeMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'They match'**
+  String get wifiCodeMatch;
+
+  /// No description provided for @wifiCodeDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re different'**
+  String get wifiCodeDiffer;
+
+  /// No description provided for @wifiPairedComputers.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired computers'**
+  String get wifiPairedComputers;
+
+  /// No description provided for @wifiNoComputers.
+  ///
+  /// In en, this message translates to:
+  /// **'No computers paired yet'**
+  String get wifiNoComputers;
+
+  /// No description provided for @wifiForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get wifiForget;
+
+  /// No description provided for @wifiForgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {name}?'**
+  String wifiForgetTitle(String name);
+
+  /// No description provided for @wifiForgetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to pair them again to use this computer.'**
+  String get wifiForgetBody;
+
+  /// A paired computer, named by the start of its fingerprint
+  ///
+  /// In en, this message translates to:
+  /// **'Computer {id}'**
+  String wifiComputerName(String id);
+
+  /// No description provided for @wifiPaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer paired'**
+  String get wifiPaired;
+
+  /// No description provided for @wifiPairFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing was not completed'**
+  String get wifiPairFailed;
+
+  /// No description provided for @wifiClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get wifiClose;
 }
 
 class _AppLocalizationsDelegate
