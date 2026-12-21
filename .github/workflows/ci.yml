@@ -27,8 +27,6 @@ jobs:
             libgstreamer-plugins-base1.0-dev \
             libpipewire-0.3-dev \
             pkg-config \
-            meson \
-            ninja-build \
             desktop-file-utils \
             appstream
 
@@ -52,13 +50,10 @@ jobs:
       - name: Test
         run: cargo test --locked --verbose
 
-      # Runs the desktop-file-validate and appstreamcli checks meson already declares, which
-      # nothing executed before. --no-rebuild skips the cargo-build target: neither test needs
-      # the binary, which the cargo steps above already build.
       - name: Validate desktop entry and AppStream metadata
         run: |
-          meson setup _build
-          meson test -C _build --no-rebuild --print-errorlogs
+          desktop-file-validate data/dev.victorcarreras.Nib.desktop
+          appstreamcli validate --no-net --explain data/dev.victorcarreras.Nib.metainfo.xml
 
   flutter:
     name: Flutter client
@@ -105,10 +100,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # v0.1.1 and v0.1.2 were both tagged while Cargo.toml, meson.build and the metainfo all
-      # still said 0.1.0, so the released app reported the wrong version in its About dialog
-      # and AppStream listed no release for either tag. On a tag push this compares every
-      # declaration against the tag itself.
+      # A release must not go out reporting another version in its About dialog or in
+      # AppStream. On a tag push this compares every declaration against the tag itself.
       - name: Check version declarations agree
         run: |
           if [ "${{ github.ref_type }}" = "tag" ]; then
@@ -116,3 +109,43 @@ jobs:
           else
             ./build-aux/check-versions.py
           fi
+
+  package:
+    name: Debian package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-4-dev \
+            libadwaita-1-dev \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev \
+            libpipewire-0.3-dev \
+            pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-deb
+        run: cargo install cargo-deb --locked
+
+      - name: Build the package
+        run: cargo deb --locked
+
+      - name: Show what the package contains
+        run: |
+          dpkg-deb --info target/debian/*.deb
+          dpkg-deb --contents target/debian/*.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nib-deb
+          path: target/debian/*.deb
+          if-no-files-found: error
