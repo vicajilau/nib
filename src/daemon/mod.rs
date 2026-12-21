@@ -164,7 +164,7 @@ mod connection_tests {
 pub struct StreamConfig {
     /// Whether to extend the desktop with a new virtual monitor or mirror an existing one.
     pub display_mode: DisplayMode,
-    /// ADB serial number of the target device, or `None` to use the default/only device.
+    /// Key of the target device, as `list_devices` gives it.
     pub device_serial: Option<String>,
     /// Local TCP port used for the outgoing H.264 video stream.
     pub video_port: u16,
@@ -183,14 +183,14 @@ impl Default for StreamConfig {
     }
 }
 
-/// Orchestrates a single device's end-to-end streaming session: ADB port forwarding, the
+/// Orchestrates a single device's end-to-end streaming session: the link to the device, the
 /// virtual/mirrored display session, the input event server, and the GStreamer screencast pipeline.
 pub struct NibDaemon {
     config: StreamConfig,
     vm_manager: Option<VirtualMonitorManager>,
     pipeline: Option<ScreencastPipeline>,
     input_server: Option<InputServer>,
-    /// Link to a device reached without ADB: over the USB accessory pipe or over Wi-Fi.
+    /// Link to the device: the USB accessory pipe or Wi-Fi.
     link: Option<Link>,
     /// Whether a stream is currently active for this daemon instance.
     pub is_streaming: bool,
