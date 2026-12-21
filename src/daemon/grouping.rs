@@ -11,6 +11,9 @@ use crate::daemon::Connection;
 /// One device and every way it can be reached right now, the preferred way first.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Group {
+    /// Stays the same while a way of reaching the device comes and goes: the device id when
+    /// known, otherwise the one key it has.
+    pub id: String,
     pub keys: Vec<String>,
 }
 
@@ -47,9 +50,12 @@ pub fn group(keys: &[String], id_of: impl Fn(&str) -> Option<String>) -> Vec<Gro
     }
     groups
         .into_iter()
-        .map(|(_, mut keys)| {
+        .map(|(id, mut keys)| {
             keys.sort_by_key(|k| rank(k));
-            Group { keys }
+            Group {
+                id: id.unwrap_or_else(|| keys[0].clone()),
+                keys,
+            }
         })
         .collect()
 }
@@ -110,6 +116,14 @@ mod tests {
                 "c10dd0800e5c".into()
             ]
         );
+    }
+
+    #[test]
+    fn a_group_is_named_by_the_device_id_or_else_by_its_only_key() {
+        let list = vec!["usb:c10dd0800e5c".to_string(), "192.168.1.5:5555".into()];
+        let groups = group(&list, |k| id_of(k, learned));
+        assert_eq!(groups[0].id, ID);
+        assert_eq!(groups[1].id, "192.168.1.5:5555");
     }
 
     #[test]

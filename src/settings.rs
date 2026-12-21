@@ -9,6 +9,7 @@ const GROUP: &str = "stream";
 const MODE_KEY: &str = "display-mode";
 /// Which device id each USB serial turned out to be, learned when a stream is opened over the
 /// cable. It lets the list show a cable entry and a Wi-Fi entry as one device.
+const MEDIUM_GROUP: &str = "preferred-connection";
 const DEVICES_GROUP: &str = "device-ids";
 
 fn path() -> PathBuf {
@@ -35,6 +36,23 @@ fn load_from(path: &Path) -> DisplayMode {
     match file.string(GROUP, MODE_KEY).as_deref() {
         Ok("mirror") => DisplayMode::Mirror,
         _ => DisplayMode::Extend,
+    }
+}
+
+/// The way of reaching a device the user chose for it, by the key `list_devices` gives it.
+pub fn load_preferred_medium(group: &str) -> Option<String> {
+    let file = glib::KeyFile::new();
+    file.load_from_file(path(), glib::KeyFileFlags::NONE).ok()?;
+    file.string(MEDIUM_GROUP, group).ok().map(Into::into)
+}
+
+/// Remembers the way of reaching a device the user chose for it.
+pub fn save_preferred_medium(group: &str, key: &str) {
+    let path = path();
+    let file = existing(&path);
+    file.set_string(MEDIUM_GROUP, group, key);
+    if let Err(e) = write(&path, &file) {
+        tracing::warn!("Couldn't remember the chosen connection: {e}");
     }
 }
 
