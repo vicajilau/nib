@@ -98,4 +98,9 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get wifiClose => 'Tanca';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Actualització disponible: $version';
+  }
 }

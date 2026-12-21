@@ -98,4 +98,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get wifiClose => 'Chiudi';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Aggiornamento disponibile: $version';
+  }
 }

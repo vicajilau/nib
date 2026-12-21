@@ -27,5 +27,6 @@
   "wifiComputerName": "Ordinador {id}",
   "wifiPaired": "Ordinador aparellat",
   "wifiPairFailed": "No s'ha completat l'aparellament",
-  "wifiClose": "Tanca"
+  "wifiClose": "Tanca",
+  "updateAvailable": "Actualització disponible: {version}"
 }

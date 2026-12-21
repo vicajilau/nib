@@ -72,5 +72,14 @@
   },
   "wifiPaired": "Computer paired",
   "wifiPairFailed": "Pairing was not completed",
-  "wifiClose": "Close"
+  "wifiClose": "Close",
+  "updateAvailable": "Update available: {version}",
+  "@updateAvailable": {
+    "description": "Button shown when a newer version of the app has been released",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

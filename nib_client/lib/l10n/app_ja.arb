@@ -27,5 +27,6 @@
   "wifiComputerName": "コンピューター {id}",
   "wifiPaired": "コンピューターをペアリングしました",
   "wifiPairFailed": "ペアリングが完了しませんでした",
-  "wifiClose": "閉じる"
+  "wifiClose": "閉じる",
+  "updateAvailable": "アップデートがあります：{version}"
 }

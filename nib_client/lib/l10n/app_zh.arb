@@ -27,5 +27,6 @@
   "wifiComputerName": "电脑 {id}",
   "wifiPaired": "电脑已配对",
   "wifiPairFailed": "配对未完成",
-  "wifiClose": "关闭"
+  "wifiClose": "关闭",
+  "updateAvailable": "有可用更新：{version}"
 }

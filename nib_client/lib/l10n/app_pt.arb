@@ -27,5 +27,6 @@
   "wifiComputerName": "Computador {id}",
   "wifiPaired": "Computador pareado",
   "wifiPairFailed": "O pareamento não foi concluído",
-  "wifiClose": "Fechar"
+  "wifiClose": "Fechar",
+  "updateAvailable": "Atualização disponível: {version}"
 }

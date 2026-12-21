@@ -200,6 +200,8 @@ flutter build apk --release
 
 Every release also carries a signed APK, so most people can just download it from the [latest release](https://github.com/vicajilau/nib/releases/latest) instead of building it. A local release build is signed with the debug key; the release workflow signs it with the project's key.
 
+When the app was installed by hand, it asks GitHub once at start whether a newer release exists and, if so, shows an "Update available" button on its waiting screen that opens the download. That request carries nothing but the usual network data and the name "Nib"; it is skipped when F-Droid, Droid-ify, Obtainium or Google Play installed the app, as they handle updates themselves. The video and touch traffic never leaves your cable or your local network.
+
 ### Client app (iOS)
 
 The Flutter project builds for iOS, but there is no native video decoder yet — the app will connect but won't display video. If you'd like to help implement the `VideoToolbox`/`CVPixelBuffer` decoder plugin, see `nib_client/ios/Runner/AppDelegate.swift` and the Android equivalent in `nib_client/android/app/src/main/kotlin/dev/victorcarreras/nib/MainActivity.kt` for the platform-channel contract to match.

@@ -96,4 +96,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wifiClose => '关闭';
+
+  @override
+  String updateAvailable(String version) {
+    return '有可用更新：$version';
+  }
 }
