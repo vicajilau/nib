@@ -2,6 +2,26 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+/// A computer that is trusted for streaming.
+class PairedComputer {
+  const PairedComputer(this.fingerprint, this.name);
+
+  /// SHA-256 of its certificate, in hex.
+  final String fingerprint;
+
+  /// The name it gave when pairing; computers paired by older versions have none.
+  final String? name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PairedComputer &&
+      other.fingerprint == fingerprint &&
+      other.name == name;
+
+  @override
+  int get hashCode => Object.hash(fingerprint, name);
+}
+
 /// How the last pairing attempt ended.
 enum PairingResult { paired, failed }
 
@@ -31,8 +51,8 @@ class WifiPairing extends ChangeNotifier {
   /// The digits to compare with the computer's screen, while a computer is pairing.
   String? code;
 
-  /// Fingerprints (hex) of the computers that are trusted.
-  List<String> computers = const [];
+  /// The computers that are trusted.
+  List<PairedComputer> computers = const [];
 
   /// How the last attempt ended, until the next one starts.
   PairingResult? result;
@@ -44,7 +64,13 @@ class WifiPairing extends ChangeNotifier {
     try {
       available = await _channel.invokeMethod<bool>('available') ?? false;
       final list = await _channel.invokeMethod<List<dynamic>>('paired');
-      computers = List<String>.from(list ?? const []);
+      computers = [
+        for (final entry in list ?? const [])
+          PairedComputer(
+            (entry as Map)['fingerprint'] as String,
+            entry['name'] as String?,
+          ),
+      ];
     } on Exception catch (e) {
       debugPrint('Wi-Fi state unavailable: $e');
     }

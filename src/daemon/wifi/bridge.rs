@@ -103,13 +103,15 @@ pub enum PairingFailure {
     NotConfirmed,
 }
 
-/// Pairs with the device at `addr`, which has to be waiting in its pairing window. `confirm`
+/// Pairs with the device at `addr`, which has to be waiting in its pairing window. `my_name` is
+/// how this computer asks to be listed on the device. `confirm`
 /// receives the six digits and returns whether the user saw the same ones on the device; it runs
 /// while the connection waits, so it may block on the user. The device is only trusted when
 /// both sides confirm.
 pub fn pair(
     addr: SocketAddr,
     identity: &Identity,
+    my_name: &str,
     confirm: impl FnOnce(&str) -> bool,
 ) -> Result<PairedDevice, PairingFailure> {
     let (link, seen) = open(addr, identity, Expect::Pairing, PURPOSE_PAIR)?;
@@ -123,6 +125,7 @@ pub fn pair(
         if !accepted {
             return Ok(None);
         }
+        pairing::send_name(s, my_name)?;
         Ok(Some(pairing::receive_name(s)?))
     });
     link.close();
@@ -252,10 +255,11 @@ mod tests {
             assert_eq!(purpose(tls), PURPOSE_PAIR);
             let code = pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
             assert!(pairing::exchange_confirmation(tls, true).unwrap());
-            pairing::tablet::send_name(tls, "Living room tablet").unwrap();
+            pairing::send_name(tls, "Living room tablet").unwrap();
+            assert_eq!(pairing::receive_name(tls).unwrap(), "Study PC");
             code_tx.send(code).unwrap();
         });
-        let paired = pair(addr, &pc, |code| {
+        let paired = pair(addr, &pc, "Study PC", |code| {
             assert_eq!(code.len(), 6);
             true
         })
@@ -279,7 +283,7 @@ mod tests {
             let _ = pairing::exchange_confirmation(tls, false);
         });
         let mut shown = String::new();
-        let _ = pair(addr, &pc, |code| {
+        let _ = pair(addr, &pc, "pc", |code| {
             shown = code.to_string();
             false
         });
@@ -297,7 +301,7 @@ mod tests {
             pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
             let _ = pairing::exchange_confirmation(tls, true);
         });
-        let result = pair(addr, &pc, |_| false);
+        let result = pair(addr, &pc, "pc", |_| false);
         tablet_thread.join().unwrap();
         assert!(matches!(result, Err(PairingFailure::NotConfirmed)));
     }
@@ -312,7 +316,7 @@ mod tests {
             pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
             let _ = pairing::exchange_confirmation(tls, false);
         });
-        let result = pair(addr, &pc, |_| true);
+        let result = pair(addr, &pc, "pc", |_| true);
         tablet_thread.join().unwrap();
         assert!(matches!(result, Err(PairingFailure::NotConfirmed)));
     }
@@ -327,9 +331,9 @@ mod tests {
         let (addr, tablet_thread) = tablet(&device, None, move |tls| {
             purpose(tls);
             pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
-            let _ = pairing::tablet::send_name(tls, "early");
+            let _ = pairing::send_name(tls, "early");
         });
-        let result = pair(addr, &pc, |_| true);
+        let result = pair(addr, &pc, "pc", |_| true);
         tablet_thread.join().unwrap();
         assert!(result.is_err());
     }

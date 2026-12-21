@@ -102,4 +102,29 @@ class PairingProtocolTest {
         } catch (_: IOException) {
         }
     }
+
+    private fun name(vararg bytes: Byte): DataInputStream =
+        DataInputStream(ByteArrayInputStream(byteArrayOf(0x14, bytes.size.toByte()) + bytes))
+
+    @Test
+    fun theComputersNameIsReadAndCleaned() {
+        assertEquals("Study PC", PairingProtocol.receiveName(name(*"Study PC".toByteArray())))
+        assertEquals("PC[31m", PairingProtocol.receiveName(name(*"PC\n\u001b[31m".toByteArray())))
+        assertEquals("Computer", PairingProtocol.receiveName(name(*"   ".toByteArray())))
+    }
+
+    @Test
+    fun aNameThatIsTooLongOrOutOfPlaceIsAViolation() {
+        val tooLong = byteArrayOf(0x14, 65) + ByteArray(65) { 'x'.code.toByte() }
+        try {
+            PairingProtocol.receiveName(DataInputStream(ByteArrayInputStream(tooLong)))
+            fail("expected a protocol violation")
+        } catch (_: IOException) {
+        }
+        try {
+            PairingProtocol.receiveName(DataInputStream(ByteArrayInputStream(byteArrayOf(0x13, 1, 1))))
+            fail("expected a protocol violation")
+        } catch (_: IOException) {
+        }
+    }
 }

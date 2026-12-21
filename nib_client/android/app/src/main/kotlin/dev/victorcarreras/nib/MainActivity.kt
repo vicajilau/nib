@@ -179,7 +179,11 @@ class MainActivity : FlutterActivity() {
                     pairingDecision = null
                     result.success(null)
                 }
-                "paired" -> result.success(wifiServer?.pairedComputers()?.toList() ?: emptyList<String>())
+                "paired" -> result.success(
+                    wifiServer?.pairedComputers()?.map {
+                        mapOf("fingerprint" to it.fingerprint, "name" to it.name)
+                    } ?: emptyList<Map<String, String?>>(),
+                )
                 "forget" -> {
                     call.argument<String>("fingerprint")?.let { wifiServer?.forget(it) }
                     result.success(null)

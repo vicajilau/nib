@@ -69,6 +69,19 @@ object PairingProtocol {
         }
     }
 
+    /**
+     * Step 7: the name the computer asks to be listed as. Display text from a peer that was just
+     * trusted, so it is cut, stripped of control characters and never empty.
+     */
+    fun receiveName(input: DataInputStream): String {
+        val type = input.readUnsignedByte()
+        val length = input.readUnsignedByte()
+        if (type != NAME || length > MAX_NAME) throw IOException("pairing protocol violation")
+        val raw = ByteArray(length).also { input.readFully(it) }
+        val name = String(raw, Charsets.UTF_8).filter { !it.isISOControl() }.trim()
+        return name.ifEmpty { "Computer" }
+    }
+
     /** Step 6, sent only after both confirmed. */
     fun sendName(out: OutputStream, name: String) {
         val bytes = name.toByteArray().let { if (it.size > MAX_NAME) it.copyOf(MAX_NAME) else it }

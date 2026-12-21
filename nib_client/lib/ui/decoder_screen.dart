@@ -21,6 +21,9 @@ class _DecoderScreenState extends State<DecoderScreen> {
   late final StylusInputHandler _stylusHandler;
   late final WifiPairing _wifi;
 
+  /// Whether a stream is on screen, for the Wi-Fi panel to close itself.
+  final ValueNotifier<bool> _streaming = ValueNotifier(false);
+
   /// Whether the dialog with the pairing code is on screen.
   bool _codeDialogOpen = false;
 
@@ -79,6 +82,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
   /// Reacts to native decoder connection changes: connects/disconnects the input socket
   /// and briefly reveals the HUD when a stream becomes active.
   void _onDecoderStateChanged() {
+    _streaming.value = _decoderEngine.isConnected;
     if (mounted) {
       setState(() {});
     }
@@ -124,6 +128,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
   void dispose() {
     _wifi.removeListener(_onWifiChanged);
     _wifi.dispose();
+    _streaming.dispose();
     _decoderEngine.removeListener(_onDecoderStateChanged);
     _decoderEngine.stopDecoding();
     _inputSocket.disconnect();
@@ -186,8 +191,11 @@ class _DecoderScreenState extends State<DecoderScreen> {
                                     if (_wifi.available) ...[
                                       const SizedBox(height: 24),
                                       OutlinedButton.icon(
-                                        onPressed: () =>
-                                            showWifiPanel(context, _wifi),
+                                        onPressed: () => showWifiPanel(
+                                          context,
+                                          _wifi,
+                                          streaming: _streaming,
+                                        ),
                                         icon: const Icon(Icons.wifi),
                                         label: Text(l10n.wifiButton),
                                       ),

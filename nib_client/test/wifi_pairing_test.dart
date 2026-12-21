@@ -8,12 +8,16 @@ void main() {
   const channel = MethodChannel('test/wifi');
   final calls = <MethodCall>[];
   var available = true;
-  var paired = <String>['a' * 64];
+  var paired = <Map<String, String?>>[
+    {'fingerprint': 'a' * 64, 'name': 'Study PC'},
+  ];
 
   setUp(() {
     calls.clear();
     available = true;
-    paired = ['a' * 64];
+    paired = [
+      {'fingerprint': 'a' * 64, 'name': 'Study PC'},
+    ];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
@@ -41,7 +45,7 @@ void main() {
     final wifi = WifiPairing(channel: channel);
     await wifi.refresh();
     expect(wifi.available, isTrue);
-    expect(wifi.computers, ['a' * 64]);
+    expect(wifi.computers, [PairedComputer('a' * 64, 'Study PC')]);
   });
 
   test('a device without Wi-Fi support says so', () async {
@@ -70,12 +74,16 @@ void main() {
       await fromNative('onPairingCode', {'code': '108806'});
       expect(wifi.code, '108806');
 
-      paired = ['a' * 64, 'b' * 64];
+      paired = [
+        {'fingerprint': 'a' * 64, 'name': 'Study PC'},
+        {'fingerprint': 'b' * 64, 'name': null},
+      ];
       await fromNative('onPairingEnded', {'success': true});
       expect(wifi.waiting, isFalse);
       expect(wifi.code, isNull);
       expect(wifi.result, PairingResult.paired);
       expect(wifi.computers.length, 2);
+      expect(wifi.computers.last.name, isNull);
     },
   );
 

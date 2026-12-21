@@ -159,7 +159,7 @@ pub fn pair_with(
         .into_iter()
         .find(|f| f.fullname == fullname && f.pairing)
         .ok_or_else(|| DaemonError::other("The device is no longer waiting to be paired"))?;
-    let paired = pair(found.addr, &*identity()?, confirm)?;
+    let paired = pair(found.addr, &*identity()?, &glib::host_name(), confirm)?;
     TRUST
         .lock()
         .unwrap()

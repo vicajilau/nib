@@ -19,6 +19,7 @@
 //!
 //! 6. tablet → PC `NAME`    the name to show for the device (at most 64 bytes of UTF-8), sent
 //!    only after both confirmed
+//! 7. PC → tablet `NAME`    the same for the computer, so the device can list it by name
 //!
 //! Pairing succeeds only when both sides confirm.
 
@@ -134,8 +135,18 @@ pub fn exchange_confirmation<S: Read + Write>(
     }
 }
 
-/// Step 6: the name the device asks to be shown as. It is display text from a device that was
-/// only just trusted, so it is cut, stripped of control characters and never empty.
+/// Steps 6 and 7, sending side: a name to show for this end, cut to fit.
+pub fn send_name<W: Write>(stream: &mut W, name: &str) -> io::Result<()> {
+    let mut end = name.len().min(MAX_NAME);
+    while !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    send(stream, NAME, &name.as_bytes()[..end])
+}
+
+/// Steps 6 and 7, receiving side: the name the other end asks to be shown as. It is display
+/// text from a peer that was only just trusted, so it is cut, stripped of control characters and
+/// never empty.
 pub fn receive_name<R: Read>(stream: &mut R) -> Result<String, PairError> {
     let mut header = [0u8; 2];
     stream.read_exact(&mut header)?;
@@ -172,10 +183,6 @@ pub(super) mod tablet {
         let nonce_pc = to_nonce(receive(stream, NONCE, NONCE_LEN)?);
         send(stream, REVEAL, &nonce_tablet)?;
         Ok(pairing_code(pc, tablet, &nonce_pc, &nonce_tablet))
-    }
-
-    pub fn send_name<W: Write>(stream: &mut W, name: &str) -> io::Result<()> {
-        send(stream, NAME, name.as_bytes())
     }
 }
 
@@ -308,6 +315,15 @@ mod tests {
         let (mut a, mut b) = UnixStream::pair().unwrap();
         send(&mut b, NAME, &[b'x'; MAX_NAME + 1]).unwrap();
         assert!(matches!(receive_name(&mut a), Err(PairError::Protocol)));
+    }
+
+    #[test]
+    fn a_long_name_is_cut_on_a_character_boundary() {
+        let (mut a, mut b) = UnixStream::pair().unwrap();
+        send_name(&mut a, &"é".repeat(100)).unwrap();
+        let name = receive_name(&mut b).unwrap();
+        assert!(name.len() <= MAX_NAME);
+        assert!(name.chars().all(|c| c == 'é'));
     }
 
     #[test]

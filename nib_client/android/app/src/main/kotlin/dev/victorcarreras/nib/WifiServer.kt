@@ -70,7 +70,7 @@ class WifiServer(
         override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
     }
 
-    fun pairedComputers(): Set<String> = trusted.list()
+    fun pairedComputers(): List<Computer> = trusted.list()
 
     fun forget(fingerprintHex: String) = trusted.remove(fingerprintHex)
 
@@ -218,8 +218,8 @@ class WifiServer(
             val accepted = runCatching { decision.get(PAIRING_TIMEOUT_MS - 10_000L, TimeUnit.MILLISECONDS) }
                 .getOrDefault(false)
             if (PairingProtocol.confirm(input, out, accepted)) {
-                trusted.add(peerHex)
                 PairingProtocol.sendName(out, DeviceDescription.name())
+                trusted.add(peerHex, PairingProtocol.receiveName(input))
                 success = true
             }
         } finally {
