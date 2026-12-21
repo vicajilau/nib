@@ -94,7 +94,8 @@ impl ksni::Tray for NibTray {
                 } else {
                     i18n::tr("start_stream")
                 };
-                let stream_label = format!("{} ({})", action_text, dev.name);
+                let connection = i18n::tr(crate::daemon::Connection::of(&dev.serial).label_key());
+                let stream_label = format!("{} ({}, {})", action_text, dev.name, connection);
                 let item_icon = if dev.is_tablet {
                     "tablet-symbolic"
                 } else {

@@ -1,6 +1,6 @@
 use crate::config;
 use crate::daemon::virtual_monitor::DisplayMode;
-use crate::daemon::{NibDaemon, StreamConfig};
+use crate::daemon::{Connection, NibDaemon, StreamConfig};
 use crate::i18n;
 use crate::indicator::DeviceInfo;
 use crate::settings;
@@ -560,6 +560,17 @@ impl ConnectionStatusPage {
                         None => format!("{} • {}", id_label, i18n::tr("no_free_ports")),
                     });
                     row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
+
+                    let conn = Connection::of(&info.serial);
+                    let conn_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+                    conn_box.set_valign(gtk4::Align::Center);
+                    conn_box.set_tooltip_text(Some(i18n::tr(conn.tip_key())));
+                    conn_box.add_css_class("dim-label");
+                    conn_box.append(&gtk4::Image::from_icon_name(conn.icon_name()));
+                    let conn_text = gtk4::Label::new(Some(i18n::tr(conn.label_key())));
+                    conn_text.add_css_class("caption");
+                    conn_box.append(&conn_text);
+                    row.add_suffix(&conn_box);
 
                     let btn = gtk4::Button::new();
                     if info.is_streaming {
