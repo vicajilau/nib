@@ -282,6 +282,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get wifiClose;
+
+  /// Button shown when a newer version of the app has been released
+  ///
+  /// In en, this message translates to:
+  /// **'Update available: {version}'**
+  String updateAvailable(String version);
 }
 
 class _AppLocalizationsDelegate

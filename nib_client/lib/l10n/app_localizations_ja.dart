@@ -96,4 +96,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get wifiClose => '閉じる';
+
+  @override
+  String updateAvailable(String version) {
+    return 'アップデートがあります：$version';
+  }
 }

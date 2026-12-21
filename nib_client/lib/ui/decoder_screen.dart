@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../network/input_socket_client.dart';
 import '../network/media_decoder_engine.dart';
 import '../network/wifi_pairing.dart';
+import '../update/update_checker.dart';
 import 'wifi_panel.dart';
 
 /// Full-screen video decoder view rendering the host's streamed desktop and forwarding
@@ -20,6 +21,10 @@ class _DecoderScreenState extends State<DecoderScreen> {
   late final InputSocketClient _inputSocket;
   late final StylusInputHandler _stylusHandler;
   late final WifiPairing _wifi;
+  final UpdateChecker _updates = UpdateChecker();
+
+  /// A newer release of the app, once the check has found one.
+  AvailableUpdate? _update;
 
   /// Whether a stream is on screen, for the Wi-Fi panel to close itself.
   final ValueNotifier<bool> _streaming = ValueNotifier(false);
@@ -46,6 +51,13 @@ class _DecoderScreenState extends State<DecoderScreen> {
     _decoderEngine.addListener(_onDecoderStateChanged);
     _wifi = WifiPairing()..addListener(_onWifiChanged);
     _wifi.refresh();
+    _checkForUpdate();
+  }
+
+  /// Asks once, at start, whether a newer release exists; failures are silent.
+  Future<void> _checkForUpdate() async {
+    final update = await _updates.check();
+    if (update != null && mounted) setState(() => _update = update);
   }
 
   @override
@@ -198,6 +210,19 @@ class _DecoderScreenState extends State<DecoderScreen> {
                                         ),
                                         icon: const Icon(Icons.wifi),
                                         label: Text(l10n.wifiButton),
+                                      ),
+                                    ],
+                                    if (_update != null) ...[
+                                      const SizedBox(height: 12),
+                                      TextButton.icon(
+                                        onPressed: () =>
+                                            _updates.open(_update!),
+                                        icon: const Icon(Icons.system_update),
+                                        label: Text(
+                                          l10n.updateAvailable(
+                                            _update!.version,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ],

@@ -98,4 +98,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get wifiClose => 'إغلاق';
+
+  @override
+  String updateAvailable(String version) {
+    return 'يتوفر تحديث: $version';
+  }
 }

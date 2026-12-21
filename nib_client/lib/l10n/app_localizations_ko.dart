@@ -96,4 +96,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get wifiClose => '닫기';
+
+  @override
+  String updateAvailable(String version) {
+    return '업데이트 가능: $version';
+  }
 }

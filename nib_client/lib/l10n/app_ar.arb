@@ -27,5 +27,6 @@
   "wifiComputerName": "الحاسوب {id}",
   "wifiPaired": "تم إقران الحاسوب",
   "wifiPairFailed": "لم يكتمل الإقران",
-  "wifiClose": "إغلاق"
+  "wifiClose": "إغلاق",
+  "updateAvailable": "يتوفر تحديث: {version}"
 }

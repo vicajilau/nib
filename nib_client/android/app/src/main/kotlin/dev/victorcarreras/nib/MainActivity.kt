@@ -1,6 +1,8 @@
 package dev.victorcarreras.nib
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.hardware.usb.UsbAccessory
 import android.hardware.usb.UsbManager
 import android.media.MediaCodec
@@ -32,6 +34,7 @@ import kotlin.concurrent.thread
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "dev.victorcarreras.nib/decoder"
     private val WIFI_CHANNEL = "dev.victorcarreras.nib/wifi"
+    private val APP_CHANNEL = "dev.victorcarreras.nib/app"
 
     private var textureEntry: TextureRegistry.SurfaceTextureEntry? = null
     private var surface: Surface? = null
@@ -42,6 +45,7 @@ class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
     private var wifiChannel: MethodChannel? = null
+    private var appChannel: MethodChannel? = null
     private var usbBridge: LinkBridge? = null
     private var wifiServer: WifiServer? = null
     /** Answers the pairing question the user is looking at, if there is one. */
@@ -195,7 +199,44 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        appChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_CHANNEL)
+        appChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                // What the update notice needs to know: the version, and who installed the app.
+                "info" -> result.success(
+                    mapOf("version" to appVersion(), "installer" to installerPackage()),
+                )
+                "openUrl" -> {
+                    val url = call.argument<String>("url")
+                    // Only this project's own addresses, whatever Dart asks for.
+                    if (url == null || !url.startsWith(PROJECT_URL)) {
+                        result.error("bad_url", "Not an address of the project", null)
+                    } else {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            result.success(null)
+                        } catch (e: ActivityNotFoundException) {
+                            result.error("no_browser", "No app can open the address", null)
+                        }
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
+
+    private fun appVersion(): String? =
+        packageManager.getPackageInfo(packageName, 0).versionName
+
+    /** The package that installed the app, or null when it came from a file or the browser. */
+    private fun installerPackage(): String? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            packageManager.getInstallSourceInfo(packageName).installingPackageName
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getInstallerPackageName(packageName)
+        }
 
     /**
      * Runs on a background thread for the lifetime of the decoding session: repeatedly connects
@@ -352,6 +393,7 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        private const val PROJECT_URL = "https://github.com/vicajilau/nib/"
         private const val TAG = "FlutterNibDecoder"
     }
 }

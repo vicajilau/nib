@@ -27,5 +27,6 @@
   "wifiComputerName": "Компьютер {id}",
   "wifiPaired": "Компьютер сопряжён",
   "wifiPairFailed": "Сопряжение не завершено",
-  "wifiClose": "Закрыть"
+  "wifiClose": "Закрыть",
+  "updateAvailable": "Доступно обновление: {version}"
 }

@@ -27,5 +27,6 @@
   "wifiComputerName": "Computer {id}",
   "wifiPaired": "Computer associato",
   "wifiPairFailed": "Associazione non completata",
-  "wifiClose": "Chiudi"
+  "wifiClose": "Chiudi",
+  "updateAvailable": "Aggiornamento disponibile: {version}"
 }
