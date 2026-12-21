@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'site-src/**'
+      - 'scripts/build-site.py'
       - 'scripts/build-apt-repo.sh'
       - 'scripts/apt-index.html'
       - '.github/workflows/pages.yml'
@@ -36,10 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Start from the website
-        run: |
-          mkdir -p public
-          cp -r site/. public/
+      - name: Build the website
+        run: python3 scripts/build-site.py public
 
       # The repository is rebuilt from scratch every time, so it needs every version's package.
       # They are attached to their own releases.
