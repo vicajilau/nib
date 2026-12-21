@@ -29,6 +29,8 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/repo/icons" "$work/metadata"
 # The icon F-Droid clients show for the repository itself.
 cp "$(dirname "$0")/../data/fdroid-icon.png" "$work/repo/icons/icon.png"
+mkdir -p "$work/config"
+cp "$(dirname "$0")/../data/fdroid-icon.png" "$work/config/icon.png"
 
 # The newest versions by version number, not by name.
 ls "$apks"/*.apk | sort -V | tail -n "$keep" | while read -r apk; do
