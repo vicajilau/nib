@@ -43,7 +43,7 @@ jobs:
       - name: Build the package
         run: cargo deb --locked
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nib-deb
           path: target/debian/*.deb
@@ -58,7 +58,7 @@ jobs:
       - name: Check the version declarations match the tag
         run: ./scripts/check-versions.py --expect "${GITHUB_REF_NAME#v}"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -102,7 +102,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nib-apk
           path: apks/*.apk
@@ -115,12 +115,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: nib-deb
           path: debs
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: nib-apk
           path: apks

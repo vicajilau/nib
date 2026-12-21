@@ -18,3 +18,8 @@ updates:
     directory: "/nib_client"
     schedule:
       interval: "weekly"
+
+  - package-ecosystem: "gradle"
+    directory: "/nib_client/android"
+    schedule:
+      interval: "weekly"
