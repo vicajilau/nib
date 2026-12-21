@@ -1,10 +1,9 @@
 package dev.victorcarreras.nib
 
-import android.os.ParcelFileDescriptor
 import android.util.Log
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -12,33 +11,44 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
 /**
- * The device end of Nib's USB link, used when the computer reaches the device as an Android
- * accessory instead of through ADB.
+ * The device end of Nib's link to the computer, whatever carries it: the USB accessory pipe or a
+ * TLS connection over Wi-Fi.
  *
  * The video and input sockets the rest of the app connects to are served here, on the same
- * loopback ports `adb reverse` would map. Each connection is carried across the accessory pipe
- * to the computer, which opens the real connection on its side. The framing matches the host's
- * `usb_transport.rs`.
+ * loopback ports `adb reverse` would map. Each connection is carried across the link to the
+ * computer, which opens the real connection on its side. The framing matches the host's
+ * `mux.rs`.
+ *
+ * Only one link can be up at a time, since they all serve the same two ports.
  */
-class UsbAccessoryBridge(
-    private val descriptor: ParcelFileDescriptor,
+/** The link that is up, if any. */
+private val active = AtomicReference<LinkBridge?>()
+
+class LinkBridge(
+    private val input: InputStream,
+    private val output: OutputStream,
     private val hello: String,
+    private val closeLink: () -> Unit,
     private val onClosed: () -> Unit,
 ) {
-    private val input = FileInputStream(descriptor.fileDescriptor)
-    private val output = FileOutputStream(descriptor.fileDescriptor)
     private val writeLock = Any()
     private val channels = ConcurrentHashMap<Int, Socket>()
     private val servers = ConcurrentHashMap.newKeySet<ServerSocket>()
     private val nextChannel = AtomicInteger(1)
     @Volatile private var closed = false
 
-    /** Starts serving the ports and talking to the host. */
-    fun start() {
-        thread(name = "NibUsbReader") { run() }
+    /** Starts serving the ports and talking to the host. False if another link is already up. */
+    fun start(): Boolean {
+        if (!active.compareAndSet(null, this)) {
+            runCatching { closeLink() }
+            return false
+        }
+        thread(name = "NibLinkReader") { run() }
+        return true
     }
 
     fun close() {
@@ -47,7 +57,8 @@ class UsbAccessoryBridge(
         servers.forEach { runCatching { it.close() } }
         channels.values.forEach { runCatching { it.close() } }
         channels.clear()
-        runCatching { descriptor.close() }
+        runCatching { closeLink() }
+        active.compareAndSet(this, null)
         onClosed()
     }
 
@@ -57,7 +68,7 @@ class UsbAccessoryBridge(
             send(KIND_HELLO, 0, hello.toByteArray())
             readFrames()
         } catch (e: IOException) {
-            Log.i(TAG, "USB link closed: ${e.message}")
+            Log.i(TAG, "Link closed: ${e.message}")
         } finally {
             close()
         }
@@ -68,11 +79,11 @@ class UsbAccessoryBridge(
         val server = try {
             ServerSocket(port, 8, InetAddress.getByName("127.0.0.1"))
         } catch (e: IOException) {
-            Log.w(TAG, "Port $port is taken, so it can't be served over USB: ${e.message}")
+            Log.w(TAG, "Port $port is taken, so it can't be served over the link: ${e.message}")
             return
         }
         servers.add(server)
-        thread(name = "NibUsbAccept-$port") {
+        thread(name = "NibLinkAccept-$port") {
             while (!closed) {
                 val socket = try { server.accept() } catch (_: IOException) { break }
                 socket.tcpNoDelay = true
@@ -83,7 +94,7 @@ class UsbAccessoryBridge(
                 } catch (_: IOException) {
                     break
                 }
-                thread(name = "NibUsbPump-$channel") { pump(channel, socket) }
+                thread(name = "NibLinkPump-$channel") { pump(channel, socket) }
             }
         }
     }
@@ -159,7 +170,7 @@ class UsbAccessoryBridge(
     }
 
     private companion object {
-        const val TAG = "NibUsbAccessory"
+        const val TAG = "NibLink"
         val PORTS = listOf(6000, 6001)
         const val KIND_HELLO = 1
         const val KIND_OPEN = 2
