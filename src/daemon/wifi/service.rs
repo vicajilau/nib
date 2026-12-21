@@ -1,7 +1,7 @@
 //! What the rest of the application sees of the Wi-Fi transport: the trusted devices, the ones
 //! found on the network, and connecting or pairing with them.
 //!
-//! Devices are named by keys, like the USB and ADB ones: `wifi:<fingerprint>` for a paired
+//! Devices are named by keys, like the USB ones: `wifi:<fingerprint>` for a paired
 //! device and `wifipair:<mDNS name>` for one that is waiting to be paired.
 
 use super::bridge::{pair, PairedDevice, PairingFailure, WifiBridge};

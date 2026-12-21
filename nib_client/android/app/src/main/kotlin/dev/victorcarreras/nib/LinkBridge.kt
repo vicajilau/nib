@@ -19,7 +19,7 @@ import kotlin.concurrent.thread
  * TLS connection over Wi-Fi.
  *
  * The video and input sockets the rest of the app connects to are served here, on the same
- * loopback ports `adb reverse` would map. Each connection is carried across the link to the
+ * loopback ports (6000 and 6001). Each connection is carried across the link to the
  * computer, which opens the real connection on its side. The framing matches the host's
  * `mux.rs`.
  *

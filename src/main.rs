@@ -1,6 +1,6 @@
 //! Nib streams an Android device's display to the desktop as a GNOME virtual monitor (or
 //! mirrors an existing one), over PipeWire/GStreamer for video and a binary TCP protocol for
-//! touch/stylus input, both tunneled through `adb reverse`. See `daemon` for the streaming
+//! touch/stylus input, both carried over the USB accessory link or an encrypted Wi-Fi one. See `daemon` for the streaming
 //! pipeline and `ui`/`window` for the GTK4/Libadwaita front end.
 
 mod application;

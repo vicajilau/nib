@@ -18,13 +18,11 @@ pub struct Group {
 }
 
 /// Where a way of connecting stands when picking a default: the cable needs the least from the
-/// user, then Nib's own Wi-Fi, then ADB.
+/// user, then Nib's own Wi-Fi.
 fn rank(key: &str) -> u8 {
     match Connection::of(key) {
         Connection::Usb => 0,
         Connection::Wifi => 1,
-        Connection::AdbUsb => 2,
-        Connection::AdbWifi => 3,
     }
 }
 
@@ -66,11 +64,7 @@ pub fn id_of(key: &str, learned: impl Fn(&str) -> Option<String>) -> Option<Stri
     if let Some(fingerprint) = key.strip_prefix("wifi:") {
         return fingerprint.get(..16).map(str::to_ascii_lowercase);
     }
-    match Connection::of(key) {
-        Connection::Usb => learned(key.strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)?),
-        Connection::AdbUsb => learned(key),
-        _ => None,
-    }
+    learned(key.strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)?)
 }
 
 #[cfg(test)]
@@ -100,39 +94,16 @@ mod tests {
     }
 
     #[test]
-    fn adb_over_the_cable_joins_the_same_group_after_the_accessory_and_wifi() {
-        let list = vec![
-            "c10dd0800e5c".to_string(),
-            wifi(),
-            "usb:c10dd0800e5c".into(),
-        ];
-        let groups = group(&list, |k| id_of(k, learned));
-        assert_eq!(groups.len(), 1);
-        assert_eq!(
-            groups[0].keys,
-            vec![
-                "usb:c10dd0800e5c".to_string(),
-                wifi(),
-                "c10dd0800e5c".into()
-            ]
-        );
-    }
-
-    #[test]
     fn a_group_is_named_by_the_device_id_or_else_by_its_only_key() {
-        let list = vec!["usb:c10dd0800e5c".to_string(), "192.168.1.5:5555".into()];
+        let list = vec!["usb:c10dd0800e5c".to_string(), "usb:unknown".into()];
         let groups = group(&list, |k| id_of(k, learned));
         assert_eq!(groups[0].id, ID);
-        assert_eq!(groups[1].id, "192.168.1.5:5555");
+        assert_eq!(groups[1].id, "usb:unknown");
     }
 
     #[test]
     fn devices_nobody_knows_stay_apart() {
-        let list = keys(&[
-            "usb:other",
-            "192.168.1.5:5555",
-            "wifipair:Nib._nib._tcp.local.",
-        ]);
+        let list = keys(&["usb:other", "usb:unknown", "wifipair:Nib._nib._tcp.local."]);
         let groups = group(&list, |k| id_of(k, learned));
         assert_eq!(groups.len(), 3);
     }

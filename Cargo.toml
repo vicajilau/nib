@@ -12,7 +12,7 @@ libadwaita = { version = "0.9", features = ["v1_5"] }
 glib = "0.22"
 gio = "0.22"
 
-# Async & Networking for USB ADB transport
+# Async runtime for the streaming pipeline and the transports
 tokio = { version = "1.38", features = ["full"] }
 futures-util = "0.3"
 

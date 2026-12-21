@@ -23,7 +23,7 @@ static TOKIO_RT: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
 });
 
 /// How many devices can hold a port pair at once. Bounds the port range Nib occupies to
-/// 6000..=6019, matching what the client's `adb reverse` mapping expects.
+/// 6000..=6019, matching what the client expects.
 const MAX_DEVICE_SLOTS: u16 = 10;
 
 /// Maps a slot index to its (video, input) TCP port pair.
@@ -86,7 +86,7 @@ mod imp {
         pub devices_group: adw::PreferencesGroup,
         /// Action rows currently displayed, kept in sync with `known_devices`.
         pub device_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
-        /// Active streaming daemons keyed by ADB device serial.
+        /// Active streaming daemons keyed by device key.
         pub daemons: Rc<RefCell<HashMap<String, NibDaemon>>>,
         /// Selects between extending the desktop and mirroring the primary display.
         pub mode_row: adw::ComboRow,
@@ -95,7 +95,7 @@ mod imp {
         /// Port slot reserved for each device serial, released when the device goes away with
         /// no daemon still attached to it. See `ConnectionStatusPage::ports_for_serial`.
         pub port_slots: Rc<RefCell<HashMap<String, u16>>>,
-        /// Cache of resolved (display name, is_tablet) per serial, to avoid repeated ADB queries.
+        /// Cache of resolved (display name, is_tablet) per key, to avoid repeated lookups.
         pub cached_details: Rc<RefCell<HashMap<String, (String, bool)>>>,
         /// Last rendered device info list, used to skip UI rebuilds when nothing changed.
         pub cached_device_infos: Rc<RefCell<Vec<GroupView>>>,
@@ -151,7 +151,7 @@ impl ConnectionStatusPage {
     /// later call. Returns `None` once all `MAX_DEVICE_SLOTS` slots are taken.
     ///
     /// Deriving the slot from a hash of the serial instead would be simpler, but two
-    /// simultaneously connected devices could then land on the same pair - ADB serials from
+    /// simultaneously connected devices could then land on the same pair - USB serials from
     /// one vendor share a prefix and differ in very few bytes - and the second stream's
     /// `TcpListener::bind` would fail after the session had already been set up. Handing out
     /// slots from a pool makes a collision impossible by construction.
@@ -178,7 +178,7 @@ impl ConnectionStatusPage {
 
     /// Releases the port slots of devices that are neither connected nor still owned by a
     /// daemon, so a long-running session doesn't exhaust the pool as devices come and go.
-    /// A device that merely blinks out of `adb devices` while a stream is running keeps its
+    /// A device that merely blinks out of the device list while a stream is running keeps its
     /// slot, since its daemon still holds the bound ports.
     fn release_unused_port_slots(&self, connected: &[String]) {
         let imp = self.imp();
@@ -468,7 +468,7 @@ impl ConnectionStatusPage {
         self.start_device_monitoring();
     }
 
-    /// Polls `adb devices` every 3 seconds on the Tokio runtime and applies updates on the
+    /// Polls the device list every 3 seconds on the Tokio runtime and applies updates on the
     /// GTK main thread.
     fn start_device_monitoring(&self) {
         let self_weak = self.downgrade();
@@ -648,34 +648,14 @@ impl ConnectionStatusPage {
             .or_else(|| settings::load_preferred_medium(group))
     }
 
-    /// Switches a device to another way of reaching it and remembers the choice. A stream that
-    /// is running is stopped first and started again over the new one.
-    fn choose_medium(&self, group: &str, from: &str, to: &str) {
+    /// Switches a device to another way of reaching it and remembers the choice. Only offered
+    /// while nothing is streaming to it.
+    fn choose_medium(&self, group: &str, to: &str) {
         self.imp()
             .chosen_medium
             .borrow_mut()
             .insert(group.to_string(), to.to_string());
         settings::save_preferred_medium(group, to);
-
-        let streaming = self
-            .imp()
-            .daemons
-            .borrow()
-            .get(from)
-            .is_some_and(|d| d.is_streaming);
-        if streaming && from != to {
-            let page = self.clone();
-            let (from, to) = (from.to_string(), to.to_string());
-            glib::MainContext::default().spawn_local(async move {
-                let _guard = TOKIO_RT.enter();
-                let daemon = page.imp().daemons.borrow_mut().remove(&from);
-                if let Some(mut daemon) = daemon {
-                    tracing::info!("Switching from {from} to {to}: stopping the stream");
-                    daemon.stop_stream().await;
-                }
-                page.toggle_stream_for_device(&to);
-            });
-        }
         let views = self.imp().cached_device_infos.borrow().clone();
         self.render(&views);
     }
@@ -749,7 +729,7 @@ impl ConnectionStatusPage {
                     info.serial.chars().skip(5).take(8).collect::<String>()
                 )
             }
-            None => format!("ADB Serial: {}", info.serial),
+            None => info.serial.clone(),
         };
         row.set_subtitle(&if info.pairing {
             i18n::tr("wifi_waiting_pair").to_string()
@@ -851,6 +831,17 @@ impl ConnectionStatusPage {
         menu.set_tooltip_text(Some(i18n::tr(conn.tip_key())));
 
         let list = gtk4::Box::new(gtk4::Orientation::Vertical, 2);
+        if info.is_streaming {
+            let hint = gtk4::Label::new(Some(i18n::tr("medium_stop_to_change")));
+            hint.add_css_class("caption");
+            hint.add_css_class("dim-label");
+            hint.set_halign(gtk4::Align::Start);
+            hint.set_margin_start(12);
+            hint.set_margin_end(12);
+            hint.set_margin_top(6);
+            hint.set_margin_bottom(6);
+            list.append(&hint);
+        }
         let recommended = recommended_index(&view.members);
         let popover = gtk4::Popover::new();
         for (at, member) in view.members.iter().enumerate() {
@@ -884,16 +875,16 @@ impl ConnectionStatusPage {
             note.add_css_class("dim-label");
             lines.append(&note);
             button.set_child(Some(&lines));
-            button.set_sensitive(member.available);
+            button.set_sensitive(member.available && !info.is_streaming);
 
             let page = self.clone();
-            let (group, from, to) = (view.id.clone(), info.serial.clone(), member.serial.clone());
+            let (group, to) = (view.id.clone(), member.serial.clone());
             let popover_weak = popover.downgrade();
             button.connect_clicked(move |_| {
                 if let Some(popover) = popover_weak.upgrade() {
                     popover.popdown();
                 }
-                page.choose_medium(&group, &from, &to);
+                page.choose_medium(&group, &to);
             });
             item.append(&button);
 
@@ -988,7 +979,7 @@ mod tests {
 
     #[test]
     fn distinct_serials_never_share_a_slot() {
-        // Two pairs of realistic ADB serials that each collide under the sum-of-bytes hash the
+        // Two pairs of realistic device serials that each collide under the sum-of-bytes hash the
         // old scheme derived slots from: transposing any two characters leaves the sum, and so
         // the slot, unchanged. Both pairs used to be handed the same port pair.
         let serials = ["R58N12ABCDE", "R58N12ABCED", "ZY22GHKLMN", "ZY22GHKLNM"];
