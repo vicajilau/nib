@@ -209,8 +209,13 @@ fn parse_screen_size(output: &str) -> Option<(u32, u32)> {
         Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?))
     };
     let (w, h) = size_after("Override size:").or_else(|| size_after("Physical size:"))?;
-    let (long, short) = (w.max(h) & !1, w.min(h) & !1);
+    let (long, short) = landscape_even(w, h);
     (short > 0).then_some((long, short))
+}
+
+/// A screen size held in landscape, with even sides as H.264 requires.
+pub fn landscape_even(w: u32, h: u32) -> (u32, u32) {
+    (w.max(h) & !1, w.min(h) & !1)
 }
 
 #[cfg(test)]

@@ -3,18 +3,58 @@ pub mod eis;
 pub mod error;
 pub mod input_injector;
 pub mod screencast;
+pub mod usb_transport;
 pub mod virtual_monitor;
 
 use adb_transport::AdbTransportManager;
 pub use error::DaemonError;
 use input_injector::InputServer;
 use screencast::ScreencastPipeline;
+use std::collections::HashMap;
+use usb_transport::UsbBridge;
 use virtual_monitor::{DisplayMode, VirtualMonitorManager};
 
 /// Android-side ports that `nib`'s companion app listens on; `adb reverse` maps these to the
 /// per-device local ports chosen in `StreamConfig`.
 const DEVICE_VIDEO_PORT: u16 = 6000;
 const DEVICE_INPUT_PORT: u16 = 6001;
+
+/// Every device that can be streamed to: those ADB lists, plus Android devices on the USB bus that
+/// ADB doesn't see. Setting `NIB_TRANSPORT=usb` leaves ADB out, to exercise the USB link alone.
+pub fn list_devices() -> Vec<String> {
+    let adb_only_off = std::env::var("NIB_TRANSPORT").is_ok_and(|v| v == "usb");
+    let mut devices = if adb_only_off {
+        Vec::new()
+    } else {
+        AdbTransportManager::list_devices()
+    };
+    for device in usb_transport::list_devices() {
+        let key = device.key();
+        let seen_by_adb = devices.contains(&device.serial);
+        if !seen_by_adb && !devices.contains(&key) {
+            devices.push(key);
+        }
+    }
+    for key in usb_transport::switching() {
+        if !devices.contains(&key) {
+            devices.push(key);
+        }
+    }
+    devices
+}
+
+/// Display name and whether it is a tablet, for a device from `list_devices`.
+pub fn device_details(serial: &str) -> (String, bool) {
+    if serial.starts_with(usb_transport::SERIAL_PREFIX) {
+        let name = usb_transport::find_device(serial)
+            .map(|d| d.name)
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| "Android device".to_string());
+        let lower = name.to_lowercase();
+        return (name, !lower.contains("phone") && !lower.contains("pixel"));
+    }
+    AdbTransportManager::get_device_details(Some(serial))
+}
 
 /// User-configurable parameters describing how a single device stream should be captured,
 /// encoded, and transported.
@@ -48,6 +88,8 @@ pub struct NibDaemon {
     vm_manager: Option<VirtualMonitorManager>,
     pipeline: Option<ScreencastPipeline>,
     input_server: Option<InputServer>,
+    /// Link to a device reached over USB without ADB.
+    usb_bridge: Option<UsbBridge>,
     /// Whether a stream is currently active for this daemon instance.
     pub is_streaming: bool,
 }
@@ -60,6 +102,7 @@ impl NibDaemon {
             vm_manager: None,
             pipeline: None,
             input_server: None,
+            usb_bridge: None,
             is_streaming: false,
         }
     }
@@ -70,9 +113,30 @@ impl NibDaemon {
         let video_port = self.config.video_port;
         let input_port = self.config.input_port;
 
+        // A device with no USB debugging is reached over the accessory link instead of ADB. The
+        // app then reports the size of its screen itself.
+        let over_usb = self
+            .config
+            .device_serial
+            .as_deref()
+            .is_some_and(|s| s.starts_with(usb_transport::SERIAL_PREFIX));
+
         // The stream is always the size of the device's own screen.
-        let (width, height) =
-            AdbTransportManager::screen_size(self.config.device_serial.as_deref())?;
+        let (width, height) = if over_usb {
+            let key = self.config.device_serial.clone().unwrap_or_default();
+            let ports = HashMap::from([
+                (DEVICE_VIDEO_PORT, video_port),
+                (DEVICE_INPUT_PORT, input_port),
+            ]);
+            let (bridge, hello) =
+                tokio::task::spawn_blocking(move || UsbBridge::connect(&key, ports))
+                    .await
+                    .map_err(|e| DaemonError::other(e.to_string()))??;
+            self.usb_bridge = Some(bridge);
+            adb_transport::landscape_even(hello.width, hello.height)
+        } else {
+            AdbTransportManager::screen_size(self.config.device_serial.as_deref())?
+        };
 
         tracing::info!(
             "Starting Nib Display Stream for device {:?} on ports (Video: {}, Input: {}) Mode: {:?}, Res: {}x{}...",
@@ -93,12 +157,14 @@ impl NibDaemon {
         // like). If only the video forward went up, take it back down before returning, so a
         // failed start doesn't leave half a mapping behind on the device.
         let serial = self.config.device_serial.as_deref();
-        AdbTransportManager::setup_port_forwarding(serial, video_port, DEVICE_VIDEO_PORT)?;
-        if let Err(e) =
-            AdbTransportManager::setup_port_forwarding(serial, input_port, DEVICE_INPUT_PORT)
-        {
-            AdbTransportManager::remove_port_forwarding(serial, DEVICE_VIDEO_PORT);
-            return Err(e);
+        if !over_usb {
+            AdbTransportManager::setup_port_forwarding(serial, video_port, DEVICE_VIDEO_PORT)?;
+            if let Err(e) =
+                AdbTransportManager::setup_port_forwarding(serial, input_port, DEVICE_INPUT_PORT)
+            {
+                AdbTransportManager::remove_port_forwarding(serial, DEVICE_VIDEO_PORT);
+                return Err(e);
+            }
         }
 
         // 2. Portal display session
@@ -127,9 +193,12 @@ impl NibDaemon {
     /// by something other than `stop_stream` - most notably GNOME Shell's own screen-sharing
     /// system indicator - so the caller should tear the daemon down.
     pub fn is_session_alive(&self) -> bool {
-        self.vm_manager
-            .as_ref()
-            .is_none_or(|vm_mgr| !vm_mgr.is_session_closed())
+        let link_up = self.usb_bridge.as_ref().is_none_or(UsbBridge::is_alive);
+        link_up
+            && self
+                .vm_manager
+                .as_ref()
+                .is_none_or(|vm_mgr| !vm_mgr.is_session_closed())
     }
 
     /// Stops the input server, screencast pipeline, ADB port forwards, and portal display
@@ -145,9 +214,13 @@ impl NibDaemon {
         // Retire the forwards only once nothing is listening on either socket. `adb reverse`
         // mappings live on the device and survive the host process, so skipping this leaves a
         // stale forward behind after every session.
-        let serial = self.config.device_serial.as_deref();
-        AdbTransportManager::remove_port_forwarding(serial, DEVICE_VIDEO_PORT);
-        AdbTransportManager::remove_port_forwarding(serial, DEVICE_INPUT_PORT);
+        if let Some(mut bridge) = self.usb_bridge.take() {
+            bridge.stop();
+        } else {
+            let serial = self.config.device_serial.as_deref();
+            AdbTransportManager::remove_port_forwarding(serial, DEVICE_VIDEO_PORT);
+            AdbTransportManager::remove_port_forwarding(serial, DEVICE_INPUT_PORT);
+        }
         if let Some(mut vm_mgr) = self.vm_manager.take() {
             vm_mgr.destroy_display().await;
         }

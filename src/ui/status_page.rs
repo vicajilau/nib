@@ -1,5 +1,4 @@
 use crate::config;
-use crate::daemon::adb_transport::AdbTransportManager;
 use crate::daemon::virtual_monitor::DisplayMode;
 use crate::daemon::{NibDaemon, StreamConfig};
 use crate::i18n;
@@ -48,6 +47,29 @@ fn selected_mode(row: &adw::ComboRow) -> DisplayMode {
     match row.selected() {
         1 => DisplayMode::Mirror,
         _ => DisplayMode::Extend,
+    }
+}
+
+thread_local! {
+    /// Devices whose stream is being started. Only touched from the GTK thread.
+    static STARTING: RefCell<std::collections::HashSet<String>> = RefCell::default();
+}
+
+/// Marks a device as starting for as long as it lives.
+struct StartGuard(String);
+
+impl StartGuard {
+    /// `None` if that device is already starting.
+    fn new(serial: &str) -> Option<Self> {
+        STARTING
+            .with(|s| s.borrow_mut().insert(serial.to_string()))
+            .then(|| Self(serial.to_string()))
+    }
+}
+
+impl Drop for StartGuard {
+    fn drop(&mut self) {
+        STARTING.with(|s| s.borrow_mut().remove(&self.0));
     }
 }
 
@@ -260,6 +282,11 @@ impl ConnectionStatusPage {
                 }
             }
 
+            // A start can take a while (a device may need to be accepted on its own screen), and
+            // a second click meanwhile must not start another one.
+            let Some(_starting) = StartGuard::new(&serial_string) else {
+                return;
+            };
             tracing::info!("Starting stream for device {}", serial_string);
             let config = StreamConfig {
                 display_mode,
@@ -361,7 +388,7 @@ impl ConnectionStatusPage {
             let self_weak_async = page.downgrade();
             glib::MainContext::default().spawn_local(async move {
                 let devices = TOKIO_RT
-                    .spawn_blocking(AdbTransportManager::list_devices)
+                    .spawn_blocking(crate::daemon::list_devices)
                     .await
                     .unwrap_or_default();
 
@@ -470,7 +497,7 @@ impl ConnectionStatusPage {
             } else {
                 let s_clone = serial.clone();
                 let fetched = TOKIO_RT
-                    .spawn_blocking(move || AdbTransportManager::get_device_details(Some(&s_clone)))
+                    .spawn_blocking(move || crate::daemon::device_details(&s_clone))
                     .await
                     .unwrap_or_else(|_| (format!("Android Device ({})", serial), true));
 
@@ -519,16 +546,18 @@ impl ConnectionStatusPage {
                         "phone-symbolic"
                     };
                     row.set_title(&info.name);
+                    let id_label = match info
+                        .serial
+                        .strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)
+                    {
+                        Some(id) => format!("USB: {}", id),
+                        None => format!("ADB Serial: {}", info.serial),
+                    };
                     row.set_subtitle(&match self.ports_for_serial(&info.serial) {
-                        Some((v_port, i_port)) => format!(
-                            "ADB Serial: {} • Ports: Video {} / Input {}",
-                            info.serial, v_port, i_port
-                        ),
-                        None => format!(
-                            "ADB Serial: {} • {}",
-                            info.serial,
-                            i18n::tr("no_free_ports")
-                        ),
+                        Some((v_port, i_port)) => {
+                            format!("{} • Ports: Video {} / Input {}", id_label, v_port, i_port)
+                        }
+                        None => format!("{} • {}", id_label, i18n::tr("no_free_ports")),
                     });
                     row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
 
