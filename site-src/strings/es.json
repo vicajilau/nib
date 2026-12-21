@@ -36,7 +36,7 @@
  "copy_button": "Copiar",
  "prefer_a_file_download": "¿Prefieres un archivo? Descarga el <code>.deb</code> de la <a href=\"https://github.com/vicajilau/nib/releases/latest\">última versión</a>.",
  "install_the_app_on": "Instala la app en la tablet",
- "the_android_app_isn": "Descarga el APK de la <a href=\"https://github.com/vicajilau/nib/releases/latest\">última versión</a> y ábrelo en la tablet. Android te pedirá permitir instalaciones desde tu navegador o gestor de archivos. También puedes compilarlo desde el código fuente: los pasos están en el <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
+ "the_android_app_isn": "Descarga la app y abre el archivo en la tablet. Android te pedirá permitir instalaciones desde tu navegador o gestor de archivos. También puedes compilarla desde el código fuente: los pasos están en el <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
  "connect_and_start": "Conecta y empieza",
  "plug_the_tablet_in": "Conecta la tablet, abre la app Nib, abre Nib en tu PC y pulsa <strong>Start Stream</strong>. Tras instalar, desconecta y vuelve a conectar el cable una vez para que se reconozca.",
  "cable_or_wi_fi_your_choice": "Cable o Wi-Fi, a tu elección",
@@ -80,5 +80,6 @@
  "i_found_a_bug": "He encontrado un fallo o quiero una función",
  "open_an_issue_on": "Abre una <a href=\"https://github.com/vicajilau/nib/issues\">incidencia en GitHub</a>. Las contribuciones son bienvenidas.",
  "nib_is_free_software": "Nib es software libre, GPL-3.0-or-later.",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Código</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versiones</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Incidencias</a>"
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Código</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versiones</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Incidencias</a>",
+ "download_apk": "Descargar la app para Android"
 }

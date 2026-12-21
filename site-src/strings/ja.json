@@ -36,7 +36,7 @@
  "copy_button": "コピー",
  "prefer_a_file_download": "ファイルがよければ、<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新リリース</a>から <code>.deb</code> をダウンロードしてください。",
  "install_the_app_on": "タブレットにアプリをインストール",
- "the_android_app_isn": "<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新リリース</a>から APK をダウンロードし、タブレットで開いてください。Android からブラウザーやファイルマネージャーでのインストール許可を求められます。ソースからビルドすることもでき、手順は <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a> にあります。",
+ "the_android_app_isn": "アプリをダウンロードし、タブレットでファイルを開いてください。Android からブラウザーやファイルマネージャーでのインストール許可を求められます。ソースからビルドすることもでき、手順は <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a> にあります。",
  "connect_and_start": "接続して開始",
  "plug_the_tablet_in": "タブレットをつないで Nib アプリを開き、PC で Nib を開いて<strong>配信を開始</strong>を押します。インストール後は、認識させるためにケーブルを一度抜いてつなぎ直してください。",
  "cable_or_wi_fi_your_choice": "ケーブルか Wi-Fi か、お好みで",
@@ -80,5 +80,6 @@
  "i_found_a_bug": "バグを見つけた／機能がほしい",
  "open_an_issue_on": "<a href=\"https://github.com/vicajilau/nib/issues\">GitHub で issue</a> を作成してください。貢献を歓迎します。",
  "nib_is_free_software": "Nib は自由なソフトウェア（GPL-3.0-or-later）です。",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">ソース</a> · <a href=\"https://github.com/vicajilau/nib/releases\">リリース</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>"
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">ソース</a> · <a href=\"https://github.com/vicajilau/nib/releases\">リリース</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>",
+ "download_apk": "Android アプリをダウンロード"
 }

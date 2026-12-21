@@ -36,7 +36,7 @@
  "copy_button": "复制",
  "prefer_a_file_download": "更想要文件？请从<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新版本</a>下载 <code>.deb</code>。",
  "install_the_app_on": "在平板上安装应用",
- "the_android_app_isn": "从<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新版本</a>下载 APK，并在平板上打开。Android 会请你允许从浏览器或文件管理器安装应用。你也可以从源码构建：步骤见 <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>。",
+ "the_android_app_isn": "下载应用，并在平板上打开该文件。Android 会请你允许从浏览器或文件管理器安装应用。你也可以从源码构建：步骤见 <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>。",
  "connect_and_start": "连接并开始",
  "plug_the_tablet_in": "接上平板，打开 Nib 应用，然后在电脑上打开 Nib 并点按<strong>开始投屏</strong>。安装后，请将数据线拔下再插上一次，以便识别。",
  "cable_or_wi_fi_your_choice": "数据线还是 Wi-Fi，由你选择",
@@ -80,5 +80,6 @@
  "i_found_a_bug": "我发现了错误，或想要新功能",
  "open_an_issue_on": "请在 <a href=\"https://github.com/vicajilau/nib/issues\">GitHub 上提交 issue</a>。欢迎贡献。",
  "nib_is_free_software": "Nib 是自由软件，GPL-3.0-or-later。",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">源码</a> · <a href=\"https://github.com/vicajilau/nib/releases\">发行版</a> · <a href=\"https://github.com/vicajilau/nib/issues\">问题</a>"
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">源码</a> · <a href=\"https://github.com/vicajilau/nib/releases\">发行版</a> · <a href=\"https://github.com/vicajilau/nib/issues\">问题</a>",
+ "download_apk": "下载 Android 应用"
 }
