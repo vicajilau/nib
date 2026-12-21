@@ -1,0 +1,336 @@
+//! Streaming to, and pairing with, a device over Wi-Fi.
+
+use super::identity::{Fingerprint, Identity};
+use super::link::{SharedLink, TlsLink};
+use super::pairing::{self, PairError};
+use super::tls::{client_config, server_name, Expect, Seen};
+use crate::daemon::mux::{DeviceHello, Mux};
+use crate::daemon::DaemonError;
+use rustls::ClientConnection;
+use std::collections::HashMap;
+use std::io::Write;
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+/// First byte the PC sends once TLS is up, so the device knows what the connection is for. A
+/// device only honours `PURPOSE_PAIR` while the user has opened its pairing window.
+const PURPOSE_STREAM: u8 = 1;
+const PURPOSE_PAIR: u8 = 2;
+
+fn open(
+    addr: SocketAddr,
+    identity: &Identity,
+    expect: Expect,
+    purpose: u8,
+) -> Result<(SharedLink, Seen), DaemonError> {
+    let (config, seen) =
+        client_config(identity, expect).map_err(|e| DaemonError::other(e.to_string()))?;
+    let conn = ClientConnection::new(Arc::new(config), server_name())
+        .map_err(|e| DaemonError::other(e.to_string()))?;
+    let link = Arc::new(TlsLink::connect(addr, conn).map_err(|e| {
+        DaemonError::other(format!(
+            "Couldn't open a secure connection to the device: {e}"
+        ))
+    })?);
+    link.with_stream(|s| s.write_all(&[purpose]))?;
+    Ok((link, seen))
+}
+
+/// A running Wi-Fi link to one device.
+pub struct WifiBridge {
+    link: SharedLink,
+    mux: Mux,
+}
+
+impl WifiBridge {
+    /// Connects to a device that was paired earlier. Only that device's certificate is
+    /// accepted. `ports` maps each of the app's ports to the local one that serves it.
+    pub fn connect(
+        addr: SocketAddr,
+        identity: &Identity,
+        device: Fingerprint,
+        ports: HashMap<u16, u16>,
+    ) -> Result<(Self, DeviceHello), DaemonError> {
+        let (link, _) = open(addr, identity, Expect::Known(device), PURPOSE_STREAM)?;
+        let writer = link.clone();
+        let reader = link.clone();
+        let (mux, hello_rx) = Mux::start(
+            move |bytes| writer.write_all(bytes),
+            move |stop, on_data| reader.read_loop(stop, on_data),
+            ports,
+        );
+        let bridge = Self { link, mux };
+        match hello_rx.recv_timeout(Duration::from_secs(10)) {
+            Ok(hello) => Ok((bridge, hello)),
+            Err(_) => Err(DaemonError::other(
+                "The Nib app on the device didn't answer. Open it and try again",
+            )),
+        }
+    }
+
+    pub fn is_alive(&self) -> bool {
+        self.mux.is_alive()
+    }
+
+    pub fn stop(&mut self) {
+        if self.mux.stop() {
+            self.link.close();
+        }
+    }
+}
+
+impl Drop for WifiBridge {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// A device that completed pairing.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairedDevice {
+    pub fingerprint: Fingerprint,
+    pub name: String,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum PairingFailure {
+    #[error(transparent)]
+    Daemon(#[from] DaemonError),
+    #[error(transparent)]
+    Protocol(#[from] PairError),
+    #[error("pairing was not confirmed on both devices")]
+    NotConfirmed,
+}
+
+/// Pairs with the device at `addr`, which has to be waiting in its pairing window. `confirm`
+/// receives the six digits and returns whether the user saw the same ones on the device; it runs
+/// while the connection waits, so it may block on the user. The device is only trusted when
+/// both sides confirm.
+pub fn pair(
+    addr: SocketAddr,
+    identity: &Identity,
+    confirm: impl FnOnce(&str) -> bool,
+) -> Result<PairedDevice, PairingFailure> {
+    let (link, seen) = open(addr, identity, Expect::Pairing, PURPOSE_PAIR)?;
+    let tablet = seen
+        .lock()
+        .unwrap()
+        .ok_or_else(|| DaemonError::other("The device sent no certificate"))?;
+    let outcome = link.with_stream(|s| -> Result<Option<String>, PairError> {
+        let code = pairing::pc_exchange(s, &identity.fingerprint(), &tablet)?;
+        let accepted = pairing::exchange_confirmation(s, confirm(&code))?;
+        if !accepted {
+            return Ok(None);
+        }
+        Ok(Some(pairing::receive_name(s)?))
+    });
+    link.close();
+    match outcome? {
+        Some(name) => Ok(PairedDevice {
+            fingerprint: tablet,
+            name,
+        }),
+        None => Err(PairingFailure::NotConfirmed),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tls::test_server::server_config;
+    use super::*;
+    use crate::daemon::mux::{encode, Decoder, Frame};
+    use rustls::{ServerConnection, StreamOwned};
+    use std::io::Read;
+    use std::net::{TcpListener, TcpStream};
+    use std::thread::{self, JoinHandle};
+
+    type TabletStream = StreamOwned<ServerConnection, TcpStream>;
+
+    /// A stand-in for the tablet: accepts one connection and runs `script` on it.
+    fn tablet(
+        identity: &Identity,
+        accepts: Option<Fingerprint>,
+        script: impl FnOnce(&mut TabletStream) + Send + 'static,
+    ) -> (SocketAddr, JoinHandle<()>) {
+        let (config, _) = server_config(identity, accepts);
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = thread::spawn(move || {
+            let (tcp, _) = listener.accept().unwrap();
+            let conn = ServerConnection::new(Arc::new(config)).unwrap();
+            script(&mut StreamOwned::new(conn, tcp));
+        });
+        (addr, handle)
+    }
+
+    fn purpose(tls: &mut TabletStream) -> u8 {
+        let mut byte = [0u8; 1];
+        tls.read_exact(&mut byte).unwrap();
+        byte[0]
+    }
+
+    const HELLO: &[u8] = b"name=Test tablet\ntablet=1\nwidth=2560\nheight=1600\n";
+
+    #[test]
+    fn a_paired_device_streams_in_both_directions() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let device_fp = device.fingerprint();
+        let local = TcpListener::bind("127.0.0.1:0").unwrap();
+        let local_port = local.local_addr().unwrap().port();
+
+        let (addr, tablet_thread) = tablet(&device, Some(pc.fingerprint()), |tls| {
+            assert_eq!(purpose(tls), PURPOSE_STREAM);
+            tls.write_all(&encode(&Frame::Hello(HELLO.to_vec())))
+                .unwrap();
+            tls.write_all(&encode(&Frame::Open {
+                channel: 1,
+                port: 6000,
+            }))
+            .unwrap();
+            tls.write_all(&encode(&Frame::Data {
+                channel: 1,
+                payload: b"ping".to_vec(),
+            }))
+            .unwrap();
+            // The PC's reply comes back as a data frame.
+            let mut decoder = Decoder::default();
+            let mut buf = [0u8; 4096];
+            loop {
+                let n = tls.read(&mut buf).unwrap();
+                for frame in decoder.push(&buf[..n]).unwrap() {
+                    if let Frame::Data {
+                        channel: 1,
+                        payload,
+                    } = frame
+                    {
+                        assert_eq!(payload, b"pong");
+                        return;
+                    }
+                }
+            }
+        });
+
+        let (mut bridge, hello) =
+            WifiBridge::connect(addr, &pc, device_fp, HashMap::from([(6000, local_port)])).unwrap();
+        assert_eq!(hello.name, "Test tablet");
+        assert_eq!((hello.width, hello.height), (2560, 1600));
+        let (mut peer, _) = local.accept().unwrap();
+        let mut got = [0u8; 4];
+        peer.read_exact(&mut got).unwrap();
+        assert_eq!(&got, b"ping");
+        assert!(bridge.is_alive());
+        peer.write_all(b"pong").unwrap();
+        tablet_thread.join().unwrap();
+        // The device is gone now: the bridge notices instead of reporting a live link.
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        while bridge.is_alive() && std::time::Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        assert!(!bridge.is_alive());
+        bridge.stop();
+    }
+
+    #[test]
+    fn a_device_with_another_certificate_is_not_streamed_to() {
+        let pc = Identity::generate("pc").unwrap();
+        let expected = Identity::generate("tablet").unwrap();
+        let impostor = Identity::generate("tablet").unwrap();
+        let (addr, _t) = tablet(&impostor, None, |_| {});
+        let result = WifiBridge::connect(addr, &pc, expected.fingerprint(), HashMap::new());
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn pairing_trusts_the_device_when_both_sides_confirm() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let (pc_fp, device_fp) = (pc.fingerprint(), device.fingerprint());
+        let (code_tx, code_rx) = std::sync::mpsc::channel();
+        let (addr, tablet_thread) = tablet(&device, None, move |tls| {
+            assert_eq!(purpose(tls), PURPOSE_PAIR);
+            let code = pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
+            assert!(pairing::exchange_confirmation(tls, true).unwrap());
+            pairing::tablet::send_name(tls, "Living room tablet").unwrap();
+            code_tx.send(code).unwrap();
+        });
+        let paired = pair(addr, &pc, |code| {
+            assert_eq!(code.len(), 6);
+            true
+        })
+        .unwrap();
+        tablet_thread.join().unwrap();
+        assert_eq!(paired.fingerprint, device.fingerprint());
+        assert_eq!(paired.name, "Living room tablet");
+        assert_eq!(code_rx.recv().unwrap().len(), 6);
+    }
+
+    #[test]
+    fn both_screens_show_the_same_code() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let (pc_fp, device_fp) = (pc.fingerprint(), device.fingerprint());
+        let (code_tx, code_rx) = std::sync::mpsc::channel();
+        let (addr, tablet_thread) = tablet(&device, None, move |tls| {
+            purpose(tls);
+            let code = pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
+            code_tx.send(code).unwrap();
+            let _ = pairing::exchange_confirmation(tls, false);
+        });
+        let mut shown = String::new();
+        let _ = pair(addr, &pc, |code| {
+            shown = code.to_string();
+            false
+        });
+        tablet_thread.join().unwrap();
+        assert_eq!(shown, code_rx.recv().unwrap());
+    }
+
+    #[test]
+    fn pairing_fails_when_the_pc_user_says_the_codes_differ() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let (pc_fp, device_fp) = (pc.fingerprint(), device.fingerprint());
+        let (addr, tablet_thread) = tablet(&device, None, move |tls| {
+            purpose(tls);
+            pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
+            let _ = pairing::exchange_confirmation(tls, true);
+        });
+        let result = pair(addr, &pc, |_| false);
+        tablet_thread.join().unwrap();
+        assert!(matches!(result, Err(PairingFailure::NotConfirmed)));
+    }
+
+    #[test]
+    fn pairing_fails_when_the_tablet_user_says_the_codes_differ() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let (pc_fp, device_fp) = (pc.fingerprint(), device.fingerprint());
+        let (addr, tablet_thread) = tablet(&device, None, move |tls| {
+            purpose(tls);
+            pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
+            let _ = pairing::exchange_confirmation(tls, false);
+        });
+        let result = pair(addr, &pc, |_| true);
+        tablet_thread.join().unwrap();
+        assert!(matches!(result, Err(PairingFailure::NotConfirmed)));
+    }
+
+    #[test]
+    fn a_name_is_never_requested_before_both_confirm() {
+        // A tablet that sends a name without waiting for the confirmation is a protocol error,
+        // not a way to get a name accepted.
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let (pc_fp, device_fp) = (pc.fingerprint(), device.fingerprint());
+        let (addr, tablet_thread) = tablet(&device, None, move |tls| {
+            purpose(tls);
+            pairing::tablet::exchange(tls, &pc_fp, &device_fp).unwrap();
+            let _ = pairing::tablet::send_name(tls, "early");
+        });
+        let result = pair(addr, &pc, |_| true);
+        tablet_thread.join().unwrap();
+        assert!(result.is_err());
+    }
+}

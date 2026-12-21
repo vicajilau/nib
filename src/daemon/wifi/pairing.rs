@@ -17,6 +17,9 @@
 //! code = SHA-256("nib-pair-code" ‖ fingerprint_pc ‖ fingerprint_tablet ‖ nonce_pc ‖
 //! nonce_tablet), first four bytes big-endian, modulo 1,000,000, as six digits.
 //!
+//! 6. tablet → PC `NAME`    the name to show for the device (at most 64 bytes of UTF-8), sent
+//!    only after both confirmed
+//!
 //! Pairing succeeds only when both sides confirm.
 
 use super::identity::Fingerprint;
@@ -27,6 +30,8 @@ const COMMIT: u8 = 0x10;
 const NONCE: u8 = 0x11;
 const REVEAL: u8 = 0x12;
 const CONFIRM: u8 = 0x13;
+const NAME: u8 = 0x14;
+const MAX_NAME: usize = 64;
 
 const NONCE_LEN: usize = 16;
 
@@ -129,6 +134,29 @@ pub fn exchange_confirmation<S: Read + Write>(
     }
 }
 
+/// Step 6: the name the device asks to be shown as. It is display text from a device that was
+/// only just trusted, so it is cut, stripped of control characters and never empty.
+pub fn receive_name<R: Read>(stream: &mut R) -> Result<String, PairError> {
+    let mut header = [0u8; 2];
+    stream.read_exact(&mut header)?;
+    let len = header[1] as usize;
+    if header[0] != NAME || len > MAX_NAME {
+        return Err(PairError::Protocol);
+    }
+    let mut payload = vec![0u8; len];
+    stream.read_exact(&mut payload)?;
+    let name: String = String::from_utf8_lossy(&payload)
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect();
+    let name = name.trim();
+    Ok(if name.is_empty() {
+        "Android device".to_string()
+    } else {
+        name.to_string()
+    })
+}
+
 #[cfg(test)]
 pub(super) mod tablet {
     //! The tablet's half, as the Android app implements it. Kept as a reference for the tests.
@@ -144,6 +172,10 @@ pub(super) mod tablet {
         let nonce_pc = to_nonce(receive(stream, NONCE, NONCE_LEN)?);
         send(stream, REVEAL, &nonce_tablet)?;
         Ok(pairing_code(pc, tablet, &nonce_pc, &nonce_tablet))
+    }
+
+    pub fn send_name<W: Write>(stream: &mut W, name: &str) -> io::Result<()> {
+        send(stream, NAME, name.as_bytes())
     }
 }
 
@@ -261,6 +293,21 @@ mod tests {
             exchange_confirmation(&mut a, true),
             Err(PairError::Protocol)
         ));
+    }
+
+    #[test]
+    fn the_name_is_cleaned_before_it_is_shown() {
+        let read = |raw: &[u8]| {
+            let (mut a, mut b) = UnixStream::pair().unwrap();
+            send(&mut b, NAME, raw).unwrap();
+            receive_name(&mut a)
+        };
+        assert_eq!(read(b"Redmi Pad").unwrap(), "Redmi Pad");
+        assert_eq!(read(b"Pad\n\x1b[31m").unwrap(), "Pad[31m");
+        assert_eq!(read(b"   ").unwrap(), "Android device");
+        let (mut a, mut b) = UnixStream::pair().unwrap();
+        send(&mut b, NAME, &[b'x'; MAX_NAME + 1]).unwrap();
+        assert!(matches!(receive_name(&mut a), Err(PairError::Protocol)));
     }
 
     #[test]

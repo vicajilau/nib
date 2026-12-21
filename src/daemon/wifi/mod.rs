@@ -4,7 +4,9 @@
 // Not wired into the daemon yet; the items are used by the tests and by the next steps.
 #![allow(dead_code)]
 
+pub mod bridge;
 pub mod identity;
+pub mod link;
 pub mod pairing;
 pub mod tls;
 pub mod trust;
