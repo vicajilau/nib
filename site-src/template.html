@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="{{html_lang}}" dir="{{dir}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{canonical}}">
+{{hreflangs}}
+  <link rel="icon" type="image/svg+xml" href="{{root}}assets/logo.svg">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{og_description}}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{canonical}}">
+  <meta property="og:locale" content="{{html_lang}}">
+  <link rel="stylesheet" href="{{root}}style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="./"><img src="{{root}}assets/logo.svg" alt="" width="34" height="34"> Nib</a>
+      <nav class="main" aria-label="{{nav_label}}">
+        <a href="#features">{{features}}</a>
+        <a href="#install">{{install}}</a>
+        <a href="#connect">{{connect}}</a>
+        <a href="#faq">{{faq}}</a>
+        <a href="https://github.com/vicajilau/nib">{{github}}</a>
+        {{switcher}}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <h1>{{your_tablet_as_a}}</h1>
+        <p class="lead">{{nib_turns_an_android}}</p>
+        <div class="buttons">
+          <a class="btn primary" href="#install">{{install_nib}}</a>
+          <a class="btn" href="https://github.com/vicajilau/nib">{{view_on_github}}</a>
+        </div>
+        <p class="note">{{free_and_open_source}}</p>
+        <img class="illustration" src="{{root}}assets/hero.svg" alt="{{hero_alt}}" width="640" height="360">
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <h2>{{made_to_feel_like}}</h2>
+        <p class="sub">{{nib_streams_a_new}}</p>
+        <div class="grid">
+          <div class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+            <h3>{{low_latency}}</h3>
+            <p>{{hardware_accelerated_h_264}}</p>
+          </div>
+          <div class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+            <h3>{{extend_or_mirror}}</h3>
+            <p>{{add_the_tablet_as}}</p>
+          </div>
+          <div class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5a2 2 0 1 1 4 0v6m0 0V9a2 2 0 1 1 4 0v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a2 2 0 0 1 3-2l1 1V11"/></svg>
+            <h3>{{touch_and_stylus}}</h3>
+            <p>{{tap_drag_and_long}}</p>
+          </div>
+          <div class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v4M15 3v4M7 7h10v4a5 5 0 0 1-10 0zM12 16v5"/></svg>
+            <h3>{{no_usb_debugging}}</h3>
+            <p>{{over_the_cable_nib}}</p>
+          </div>
+          <div class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/></svg>
+            <h3>{{cable_or_wi_fi}}</h3>
+            <p>{{use_the_cable_for}}</p>
+          </div>
+          <div class="card">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+            <h3>{{private_by_design}}</h3>
+            <p>{{wi_fi_is_encrypted}}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="alt">
+      <div class="wrap">
+        <h2>{{get_started_in_three}}</h2>
+        <p class="sub">{{you_need_a_pc}}</p>
+        <div class="steps">
+          <div class="step">
+            <div>
+              <h3>{{install_nib_on_your}}</h3>
+              <p>{{add_the_repository_once}}</p>
+              <div class="code">
+                <pre><code>sudo curl -fsSL https://vicajilau.github.io/nib/apt/nib.sources -o /etc/apt/sources.list.d/nib.sources
+sudo apt update &amp;&amp; sudo apt install nib</code></pre>
+                <button type="button" data-done="{{copied}}">{{copy_button}}</button>
+              </div>
+              <p class="note">{{prefer_a_file_download}}</p>
+            </div>
+          </div>
+          <div class="step">
+            <div>
+              <h3>{{install_the_app_on}}</h3>
+              <p>{{the_android_app_isn}}</p>
+            </div>
+          </div>
+          <div class="step">
+            <div>
+              <h3>{{connect_and_start}}</h3>
+              <p>{{plug_the_tablet_in}}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="connect">
+      <div class="wrap">
+        <h2>{{cable_or_wi_fi_your_choice}}</h2>
+        <p class="sub">{{a_device_that_supports}}</p>
+        <div class="compare">
+          <div class="card">
+            <h3>{{usb_cable_suggested}}</h3>
+            <ul>
+              <li>{{no_pairing_and_no}}</li>
+              <li>{{no_usb_debugging_on}}</li>
+              <li>{{needs_the_udev_rule}}</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>{{wi_fi_title}}</h3>
+            <ul>
+              <li>{{no_cable_and_no}}</li>
+              <li>{{pair_once_with_a}}</li>
+              <li>{{both_devices_on_the}}</li>
+            </ul>
+          </div>
+        </div>
+        <h3 style="margin-top:2rem">{{how_wi_fi_pairing}}</h3>
+        <div class="steps">
+          <div class="step"><div><p>{{on_the_tablet_open}}</p></div></div>
+          <div class="step"><div><p>{{on_the_pc_press}}</p></div></div>
+          <div class="step"><div><p>{{confirm_on_both_that}}</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="security" class="alt">
+      <div class="wrap">
+        <h2>{{your_screen_stays_yours}}</h2>
+        <p class="sub">{{streaming_a_screen_deserves}}</p>
+        <div class="grid two">
+          <div class="card"><h3>{{encrypted_and_pinned}}</h3><p>{{everything_goes_over_tls}}</p></div>
+          <div class="card"><h3>{{the_tablet_opens_the}}</h3><p>{{only_the_tablet_listens}}</p></div>
+          <div class="card"><h3>{{keys_that_can_t}}</h3><p>{{the_tablet_s_private}}</p></div>
+          <div class="card"><h3>{{pairing_on_purpose}}</h3><p>{{the_tablet_is_only}}</p></div>
+        </div>
+        <p class="note" style="margin-top:1.4rem">{{what_this_does_not}}</p>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="wrap">
+        <h2>{{questions}}</h2>
+        <details><summary>{{which_desktops_does_it}}</summary><p>{{nib_is_built_for}}</p></details>
+        <details><summary>{{do_i_need_to}}</summary><p>{{no_over_the_cable}}</p></details>
+        <details><summary>{{does_it_work_with}}</summary><p>{{not_yet_only_android}}</p></details>
+        <details><summary>{{can_i_use_more}}</summary><p>{{yes_each_device_gets}}</p></details>
+        <details><summary>{{is_my_screen_sent}}</summary><p>{{no_the_picture_goes}}</p></details>
+        <details><summary>{{what_does_it_cost}}</summary><p>{{nothing_nib_is_free}}</p></details>
+        <details><summary>{{i_found_a_bug}}</summary><p>{{open_an_issue_on}}</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <span>{{nib_is_free_software}}</span>
+      <span>{{source_releases_issues}}</span>
+    </div>
+  </footer>
+  <script src="{{root}}main.js" defer></script>
+</body>
+</html>

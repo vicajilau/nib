@@ -78,12 +78,43 @@ header.site .wrap {
 nav.main { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; }
 nav.main a { color: var(--muted); text-decoration: none; font-size: .98rem; }
 nav.main a:hover { color: var(--text); }
-nav.main .lang {
+/* Language picker: a plain <details>, so it works without JavaScript. */
+nav.main details.langs {
+  position: relative;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.langs[open] summary { margin-bottom: 0; }
+.langs summary {
+  font-weight: 400;
+  list-style: none;
+  cursor: pointer;
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: .1rem .7rem;
+  padding: .1rem .8rem;
   color: var(--text);
+  font-size: .98rem;
 }
+.langs summary::-webkit-details-marker { display: none; }
+.langs summary::after { content: " \25BE"; }
+.langs ul {
+  position: absolute;
+  inset-inline-end: 0;
+  margin: .4rem 0 0;
+  padding: .3rem;
+  list-style: none;
+  min-width: 11rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #0003;
+}
+.langs li a { display: block; padding: .35rem .7rem; border-radius: 8px; color: var(--text); }
+.langs li a:hover, .langs li a[aria-current] { background: var(--surface-2); }
+.langs li a[aria-current] { font-weight: 700; }
 
 /* Hero */
 .hero { padding-block: 4rem 2rem; text-align: center; }
@@ -167,6 +198,7 @@ section.alt { background: var(--surface-2); }
 
 /* Code */
 .code { position: relative; margin: .6rem 0; }
+.code { direction: ltr; text-align: left; }
 .code pre {
   margin: 0;
   background: var(--code-bg);
@@ -201,7 +233,7 @@ p code, li code {
 
 /* Compare */
 .compare { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.compare ul { margin: .5rem 0 0; padding-left: 1.2rem; color: var(--muted); }
+.compare ul { margin: .5rem 0 0; padding-inline-start: 1.2rem; color: var(--muted); }
 .tag {
   display: inline-block;
   font-size: .8rem;
@@ -210,7 +242,7 @@ p code, li code {
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-text);
-  margin-left: .4rem;
+  margin-inline-start: .4rem;
   vertical-align: middle;
 }
 
