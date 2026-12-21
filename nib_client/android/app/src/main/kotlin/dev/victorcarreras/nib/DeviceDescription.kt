@@ -16,11 +16,17 @@ object DeviceDescription {
         return marketName.ifBlank { Build.MODEL }
     }
 
+    /**
+     * The start of the Wi-Fi fingerprint, as announced on the network. It lets the computer see
+     * that a cable and a Wi-Fi entry are one device; it is not what makes a device trusted.
+     */
+    fun id(): String = WifiIdentity.hex(WifiIdentity.fingerprint()).take(16)
+
     /** The hello frame: `key=value` lines read by the host's `parse_hello`. */
     fun hello(activity: Activity): String {
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION") activity.windowManager.defaultDisplay.getRealMetrics(metrics)
         val tablet = activity.resources.configuration.smallestScreenWidthDp >= 600
-        return "name=${name()}\ntablet=${if (tablet) 1 else 0}\nwidth=${metrics.widthPixels}\nheight=${metrics.heightPixels}\n"
+        return "name=${name()}\ntablet=${if (tablet) 1 else 0}\nwidth=${metrics.widthPixels}\nheight=${metrics.heightPixels}\nid=${id()}\n"
     }
 }

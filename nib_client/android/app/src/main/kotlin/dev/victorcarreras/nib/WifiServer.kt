@@ -134,7 +134,7 @@ class WifiServer(
             setPort(port)
             // Enough for a paired computer to recognise this device. The name is only shown
             // while the user is pairing, so the network doesn't learn it otherwise.
-            setAttribute("id", WifiIdentity.hex(WifiIdentity.fingerprint()).take(16))
+            setAttribute("id", DeviceDescription.id())
             if (windowOpen.get()) {
                 setAttribute("pair", "1")
                 setAttribute("name", DeviceDescription.name())
