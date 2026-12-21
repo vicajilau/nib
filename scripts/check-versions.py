@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Verify that the version is declared identically everywhere it appears.
 
-The version lives in two places that nothing keeps in step:
+The version lives in three places that nothing keeps in step:
 
   Cargo.toml     drives config::VERSION, which is what the About dialog shows, and the
                  version of the .deb package
   metainfo.xml   the newest <release>, which is what AppStream and software
                  centres display
+  pubspec.yaml   the version of the Android app (the number after the + is the build
+                 number, which Android requires to grow with every release, and is
+                 not compared here)
 
 If they drift, a release reports the wrong version in its About dialog, or AppStream
 lists no release for it.
@@ -31,6 +34,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CARGO_TOML = REPO_ROOT / "Cargo.toml"
 METAINFO = REPO_ROOT / "data" / "dev.victorcarreras.Nib.metainfo.xml"
+PUBSPEC = REPO_ROOT / "nib_client" / "pubspec.yaml"
 
 
 def version_key(version: str) -> tuple[int, ...]:
@@ -55,6 +59,13 @@ def metainfo_version() -> str:
     return max(versions, key=version_key)
 
 
+def pubspec_version() -> str:
+    match = re.search(r"^version:\s*([^\s+]+)", PUBSPEC.read_text(), re.MULTILINE)
+    if not match:
+        raise SystemExit(f"No version found in {PUBSPEC.name}")
+    return match.group(1)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -67,6 +78,7 @@ def main() -> int:
     found = {
         "Cargo.toml": cargo_version(),
         f"{METAINFO.name} (newest release)": metainfo_version(),
+        "pubspec.yaml": pubspec_version(),
     }
 
     if args.expect:
