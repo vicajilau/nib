@@ -16,4 +16,6 @@
 
 # Never commit a signing key
 *signing-key*
+*.jks
+*.keystore
 *.asc.secret

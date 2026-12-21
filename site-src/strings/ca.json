@@ -36,7 +36,7 @@
  "copy_button": "Copia",
  "prefer_a_file_download": "Preferiu un fitxer? Baixeu el <code>.deb</code> de l'<a href=\"https://github.com/vicajilau/nib/releases/latest\">última versió</a>.",
  "install_the_app_on": "Instal·leu l'app a la tauleta",
- "the_android_app_isn": "L'app d'Android encara no és en cap botiga. Mentre no es publiqui una versió signada, podeu compilar-la des del codi font: els passos són al <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
+ "the_android_app_isn": "Baixeu l'APK de l'<a href=\"https://github.com/vicajilau/nib/releases/latest\">última versió</a> i obriu-lo a la tauleta. Android us demanarà que permeteu instal·lacions des del navegador o el gestor de fitxers. També podeu compilar-lo des del codi font: els passos són al <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
  "connect_and_start": "Connecteu i comenceu",
  "plug_the_tablet_in": "Connecteu la tauleta, obriu l'app Nib, després obriu Nib al PC i premeu <strong>Inicia la transmissió</strong>. Després d'instal·lar, desconnecteu i torneu a connectar el cable una vegada perquè es reconegui.",
  "cable_or_wi_fi_your_choice": "Cable o Wi-Fi, a la vostra elecció",

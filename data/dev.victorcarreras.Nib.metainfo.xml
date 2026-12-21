@@ -158,6 +158,11 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.1.1" date="2026-12-21">
+      <description>
+        <p>The desktop program, the Android app and the website now speak Catalan, French, German, Brazilian Portuguese, Italian, Arabic, Simplified Chinese, Japanese, Russian and Korean. The Android app is now published, signed, with every release.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-21">
       <description>
         <p>Initial release.</p>

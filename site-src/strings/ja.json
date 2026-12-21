@@ -36,7 +36,7 @@
  "copy_button": "コピー",
  "prefer_a_file_download": "ファイルがよければ、<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新リリース</a>から <code>.deb</code> をダウンロードしてください。",
  "install_the_app_on": "タブレットにアプリをインストール",
- "the_android_app_isn": "Android アプリはまだストアにありません。署名付きビルドが公開されるまでは、ソースからビルドできます。手順は <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a> にあります。",
+ "the_android_app_isn": "<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新リリース</a>から APK をダウンロードし、タブレットで開いてください。Android からブラウザーやファイルマネージャーでのインストール許可を求められます。ソースからビルドすることもでき、手順は <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a> にあります。",
  "connect_and_start": "接続して開始",
  "plug_the_tablet_in": "タブレットをつないで Nib アプリを開き、PC で Nib を開いて<strong>配信を開始</strong>を押します。インストール後は、認識させるためにケーブルを一度抜いてつなぎ直してください。",
  "cable_or_wi_fi_your_choice": "ケーブルか Wi-Fi か、お好みで",

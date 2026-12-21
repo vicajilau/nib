@@ -179,6 +179,8 @@ flutter run
 flutter build apk --release
 ```
 
+Every release also carries a signed APK, so most people can just download it from the [latest release](https://github.com/vicajilau/nib/releases/latest) instead of building it. A local release build is signed with the debug key; the release workflow signs it with the project's key.
+
 ### Client app (iOS)
 
 The Flutter project builds for iOS, but there is no native video decoder yet — the app will connect but won't display video. If you'd like to help implement the `VideoToolbox`/`CVPixelBuffer` decoder plugin, see `nib_client/ios/Runner/AppDelegate.swift` and the Android equivalent in `nib_client/android/app/src/main/kotlin/dev/victorcarreras/nib/MainActivity.kt` for the platform-channel contract to match.
