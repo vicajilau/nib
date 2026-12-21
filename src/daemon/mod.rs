@@ -5,6 +5,7 @@ pub mod input_injector;
 pub mod screencast;
 pub mod usb_transport;
 pub mod virtual_monitor;
+pub mod wifi;
 
 use adb_transport::AdbTransportManager;
 pub use error::DaemonError;
