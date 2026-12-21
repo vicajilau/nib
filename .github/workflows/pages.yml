@@ -11,6 +11,7 @@ on:
       - 'site-src/**'
       - 'scripts/build-site.py'
       - 'scripts/build-apt-repo.sh'
+      - 'scripts/build-fdroid-repo.sh'
       - 'scripts/apt-index.html'
       - '.github/workflows/pages.yml'
   workflow_call:
@@ -84,6 +85,34 @@ jobs:
         run: |
           ./scripts/build-apt-repo.sh debs public/apt
           cp scripts/apt-index.html public/apt/index.html
+
+      # The Android apps get their own repository for F-Droid and its clients. Its index is signed
+      # with the same key as the apps, kept in the repository secrets.
+      - name: Fetch the Android apps of every release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apks
+          for tag in $(gh release list --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --pattern '*.apk' --dir apks --skip-existing || true
+          done
+          ls -l apks
+
+      - name: Build the F-Droid repository
+        if: hashFiles('apks/*.apk') != ''
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          FDROID_KEY_STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid-venv"
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --quiet fdroidserver
+          export PATH="$RUNNER_TEMP/fdroid-venv/bin:$PATH"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nib-release.jks"
+          export FDROID_KEYSTORE="$RUNNER_TEMP/nib-release.jks"
+          ./scripts/build-fdroid-repo.sh apks public/fdroid
+          rm -f "$RUNNER_TEMP/nib-release.jks"
 
       - uses: actions/upload-pages-artifact@v5
         with:

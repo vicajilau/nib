@@ -226,6 +226,7 @@ section.alt { background: var(--surface-2); }
 .code button:hover { background: #ffffff40; }
 code { font-family: "JetBrains Mono", "Source Code Pro", ui-monospace, monospace; }
 p code, li code {
+  overflow-wrap: anywhere;
   background: var(--surface-2);
   padding: .1rem .35rem;
   border-radius: 6px;

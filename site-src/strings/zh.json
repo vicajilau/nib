@@ -81,5 +81,6 @@
  "open_an_issue_on": "请在 <a href=\"https://github.com/vicajilau/nib/issues\">GitHub 上提交 issue</a>。欢迎贡献。",
  "nib_is_free_software": "Nib 是自由软件，GPL-3.0-or-later。",
  "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">源码</a> · <a href=\"https://github.com/vicajilau/nib/releases\">发行版</a> · <a href=\"https://github.com/vicajilau/nib/issues\">问题</a>",
- "download_apk": "下载 Android 应用"
+ "download_apk": "下载 Android 应用",
+ "app_updates": "想自动获得更新？在 F-Droid（或 Droid-ify）中添加此软件源：<code>https://vicajilau.github.io/nib/fdroid/repo</code>。或用 <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a> 跟踪发行版。"
 }

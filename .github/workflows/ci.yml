@@ -149,3 +149,32 @@ jobs:
           name: nib-deb
           path: target/debian/*.deb
           if-no-files-found: error
+
+  # Builds the F-Droid repository from the app of the newest release, with a throwaway key, so
+  # a change to the script is checked before it reaches the website.
+  fdroid:
+    name: F-Droid repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install fdroidserver
+        run: |
+          python3 -m venv "$RUNNER_TEMP/fdroid-venv"
+          "$RUNNER_TEMP/fdroid-venv/bin/pip" install --quiet fdroidserver
+
+      - name: Build the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export PATH="$RUNNER_TEMP/fdroid-venv/bin:$PATH"
+          mkdir -p apks
+          tag=$(gh release view --json tagName --jq .tagName)
+          gh release download "$tag" --pattern '*.apk' --dir apks
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testpass1 -keypass testpass1 \
+            -alias test -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI test"
+          export FDROID_KEYSTORE="$RUNNER_TEMP/test.jks" FDROID_KEY_ALIAS=test \
+            FDROID_KEY_STORE_PASS=testpass1 FDROID_KEY_PASS=testpass1
+          ./scripts/build-fdroid-repo.sh apks out
+          test -s out/repo/index-v1.json
+          grep -q '"dev.victorcarreras.nib"' out/repo/index-v1.json

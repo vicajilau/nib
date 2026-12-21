@@ -81,5 +81,6 @@
  "open_an_issue_on": "<a href=\"https://github.com/vicajilau/nib/issues\">GitHub에 이슈</a>를 열어 주세요. 기여를 환영합니다.",
  "nib_is_free_software": "Nib는 자유 소프트웨어(GPL-3.0-or-later)입니다.",
  "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">소스</a> · <a href=\"https://github.com/vicajilau/nib/releases\">릴리스</a> · <a href=\"https://github.com/vicajilau/nib/issues\">이슈</a>",
- "download_apk": "Android 앱 내려받기"
+ "download_apk": "Android 앱 내려받기",
+ "app_updates": "업데이트를 자동으로 받고 싶나요? F-Droid(또는 Droid-ify)에서 이 저장소를 추가하세요: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. 또는 <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>로 릴리스를 추적할 수 있습니다."
 }

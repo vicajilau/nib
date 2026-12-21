@@ -81,5 +81,6 @@
  "open_an_issue_on": "Apri una <a href=\"https://github.com/vicajilau/nib/issues\">issue su GitHub</a>. I contributi sono benvenuti.",
  "nib_is_free_software": "Nib è software libero, GPL-3.0-or-later.",
  "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Sorgente</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versioni</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issue</a>",
- "download_apk": "Scarica l'app per Android"
+ "download_apk": "Scarica l'app per Android",
+ "app_updates": "Vuoi gli aggiornamenti senza fare nulla? In F-Droid (o Droid-ify) aggiungi questo repository: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. Oppure segui le versioni con <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>."
 }
