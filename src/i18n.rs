@@ -86,6 +86,13 @@ pub fn tr(key: &str) -> &'static str {
                 "Cancel"
             }
         }
+        "medium_recommended" => {
+            if spanish {
+                "Recomendado"
+            } else {
+                "Recommended"
+            }
+        }
         "wifi_waiting_pair" => {
             if spanish {
                 "Esperando a ser emparejado • Pulsa Emparejar"

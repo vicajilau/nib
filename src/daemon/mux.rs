@@ -104,6 +104,10 @@ pub struct DeviceHello {
     pub is_tablet: bool,
     pub width: u32,
     pub height: u32,
+    /// The start of the device's Wi-Fi fingerprint, the same `id` it announces on the network,
+    /// so the computer can tell that a cable and a Wi-Fi entry are one device. Only for grouping
+    /// entries: it is never what makes a device trusted. Absent from older apps.
+    pub id: Option<String>,
 }
 
 pub fn parse_hello(payload: &[u8]) -> Option<DeviceHello> {
@@ -122,6 +126,9 @@ pub fn parse_hello(payload: &[u8]) -> Option<DeviceHello> {
         is_tablet: value("tablet") == Some("1"),
         width,
         height,
+        id: value("id")
+            .filter(|id| id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+            .map(str::to_ascii_lowercase),
     })
 }
 
@@ -344,9 +351,23 @@ mod tests {
                 is_tablet: true,
                 width: 2560,
                 height: 1600,
+                id: None,
             })
         );
         assert_eq!(parse_hello(b"name=Phone\n"), None);
+    }
+
+    #[test]
+    fn hello_carries_the_device_id_only_if_well_formed() {
+        let with = |id: &str| {
+            parse_hello(format!("name=P\nwidth=1\nheight=2\nid={id}\n").as_bytes())
+                .unwrap()
+                .id
+        };
+        assert_eq!(with("0123456789ABCDEF"), Some("0123456789abcdef".into()));
+        assert_eq!(with("0123"), None);
+        assert_eq!(with("zzzzzzzzzzzzzzzz"), None);
+        assert_eq!(with(""), None);
     }
 
     use std::net::TcpListener;

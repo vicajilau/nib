@@ -1,6 +1,7 @@
 pub mod adb_transport;
 pub mod eis;
 pub mod error;
+pub mod grouping;
 pub mod input_injector;
 pub mod mux;
 pub mod screencast;
@@ -46,6 +47,18 @@ pub fn list_devices() -> Vec<String> {
     }
     devices.extend(wifi_service::keys());
     devices
+}
+
+/// `list_devices`, with the entries of one physical device put together: the cable, Nib's Wi-Fi
+/// and ADB for the same tablet are one group, the way to reach it by default first.
+#[allow(
+    dead_code,
+    reason = "the device list switches to groups in the next step"
+)]
+pub fn list_device_groups() -> Vec<grouping::Group> {
+    grouping::group(&list_devices(), |key| {
+        grouping::id_of(key, crate::settings::load_device_id)
+    })
 }
 
 /// How a device from `list_devices` is reached, for showing the user: the medium first, then the
@@ -253,6 +266,7 @@ impl NibDaemon {
         // over Wi-Fi, instead of through ADB. The app then reports the size of its screen itself.
         let serial_key = self.config.device_serial.clone().unwrap_or_default();
         let over_usb = serial_key.starts_with(usb_transport::SERIAL_PREFIX);
+        let serial_key_for_learning = serial_key.clone();
         let over_wifi = wifi_service::is_paired_key(&serial_key);
         let without_adb = over_usb || over_wifi;
         let ports = HashMap::from([
@@ -267,6 +281,12 @@ impl NibDaemon {
                     .await
                     .map_err(|e| DaemonError::other(e.to_string()))??;
             self.link = Some(Link::Usb(bridge));
+            if let (Some(serial), Some(id)) = (
+                serial_key_for_learning.strip_prefix(usb_transport::SERIAL_PREFIX),
+                hello.id.as_deref(),
+            ) {
+                crate::settings::save_device_id(serial, id);
+            }
             adb_transport::landscape_even(hello.width, hello.height)
         } else if over_wifi {
             let (bridge, hello) =

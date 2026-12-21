@@ -122,6 +122,14 @@ How it is protected:
 
 A pairing lets the computer use the device as a screen and receive its touch and stylus input. Anything beyond that, such as typing from the device, will be granted separately.
 
+### One row per device
+
+A device that can be reached in more than one way (the USB cable, Wi-Fi, ADB) appears as a single row. The row always shows how it is connected, and when there is more than one way, that label is a menu: pick another and Nib remembers the choice for that device. If a stream is running, it restarts over the way you picked.
+
+Without a choice, Nib suggests the first way that is ready, in this order: USB cable, Wi-Fi, ADB. The suggestion is marked **Recommended** in the menu.
+
+To tell that a cable and a Wi-Fi entry are the same device, Nib learns it the first time you stream to the device over the cable. Until then the device shows up once for each way.
+
 ---
 
 ## Building & Running

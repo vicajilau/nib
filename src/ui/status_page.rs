@@ -98,7 +98,10 @@ mod imp {
         /// Cache of resolved (display name, is_tablet) per serial, to avoid repeated ADB queries.
         pub cached_details: Rc<RefCell<HashMap<String, (String, bool)>>>,
         /// Last rendered device info list, used to skip UI rebuilds when nothing changed.
-        pub cached_device_infos: Rc<RefCell<Vec<DeviceInfo>>>,
+        pub cached_device_infos: Rc<RefCell<Vec<GroupView>>>,
+        /// The way of reaching each device the user chose this run, by group id; what was chosen
+        /// in earlier runs is read from the settings.
+        pub chosen_medium: Rc<RefCell<HashMap<String, String>>>,
     }
 
     #[glib::object_subclass]
@@ -478,7 +481,7 @@ impl ConnectionStatusPage {
             let self_weak_async = page.downgrade();
             glib::MainContext::default().spawn_local(async move {
                 let devices = TOKIO_RT
-                    .spawn_blocking(crate::daemon::list_devices)
+                    .spawn_blocking(crate::daemon::list_device_groups)
                     .await
                     .unwrap_or_default();
 
@@ -494,8 +497,9 @@ impl ConnectionStatusPage {
     /// Reconciles the latest device list against known state: stops streams for unplugged
     /// devices, resolves display names/form factor for new devices, and rebuilds the device
     /// rows and tray indicator only if the device set actually changed.
-    async fn handle_device_update(&self, mut devices: Vec<String>) {
+    async fn handle_device_update(&self, groups: Vec<crate::daemon::grouping::Group>) {
         let imp = self.imp();
+        let mut devices: Vec<String> = groups.iter().flat_map(|g| g.keys.clone()).collect();
         devices.sort();
 
         // Detect streams whose portal session was closed externally - most notably GNOME
@@ -614,143 +618,358 @@ impl ConnectionStatusPage {
             });
         }
 
-        if *imp.cached_device_infos.borrow() != device_infos {
-            *imp.cached_device_infos.borrow_mut() = device_infos.clone();
+        let views: Vec<GroupView> = groups
+            .iter()
+            .map(|g| GroupView {
+                id: g.id.clone(),
+                members: g
+                    .keys
+                    .iter()
+                    .filter_map(|k| device_infos.iter().find(|i| &i.serial == k).cloned())
+                    .collect(),
+            })
+            .filter(|v| !v.members.is_empty())
+            .collect();
 
-            // Remove previous Libadwaita ActionRows
-            for row in imp.device_rows.borrow_mut().drain(..) {
-                imp.devices_group.remove(&row);
-            }
+        if *imp.cached_device_infos.borrow() != views {
+            *imp.cached_device_infos.borrow_mut() = views.clone();
+            self.render(&views);
+        }
+    }
 
-            if device_infos.is_empty() {
-                let row = adw::ActionRow::new();
-                row.set_title(i18n::tr("no_devices_title"));
-                row.set_subtitle(i18n::tr("no_devices_subtitle"));
-                row.add_prefix(&gtk4::Image::from_icon_name("display-symbolic"));
+    /// The way of reaching a device the user chose for it, if any: this run's choice, else the
+    /// one remembered from earlier runs.
+    fn preferred_medium(&self, group: &str) -> Option<String> {
+        self.imp()
+            .chosen_medium
+            .borrow()
+            .get(group)
+            .cloned()
+            .or_else(|| settings::load_preferred_medium(group))
+    }
+
+    /// Switches a device to another way of reaching it and remembers the choice. A stream that
+    /// is running is stopped first and started again over the new one.
+    fn choose_medium(&self, group: &str, from: &str, to: &str) {
+        self.imp()
+            .chosen_medium
+            .borrow_mut()
+            .insert(group.to_string(), to.to_string());
+        settings::save_preferred_medium(group, to);
+
+        let streaming = self
+            .imp()
+            .daemons
+            .borrow()
+            .get(from)
+            .is_some_and(|d| d.is_streaming);
+        if streaming && from != to {
+            let page = self.clone();
+            let (from, to) = (from.to_string(), to.to_string());
+            glib::MainContext::default().spawn_local(async move {
+                let _guard = TOKIO_RT.enter();
+                let daemon = page.imp().daemons.borrow_mut().remove(&from);
+                if let Some(mut daemon) = daemon {
+                    tracing::info!("Switching from {from} to {to}: stopping the stream");
+                    daemon.stop_stream().await;
+                }
+                page.toggle_stream_for_device(&to);
+            });
+        }
+        let views = self.imp().cached_device_infos.borrow().clone();
+        self.render(&views);
+    }
+
+    /// Rebuilds the rows and the tray from the devices as grouped: one row each, showing the
+    /// way of reaching it that is in use or would be used, and letting the user pick another.
+    fn render(&self, views: &[GroupView]) {
+        let imp = self.imp();
+        let actives: Vec<DeviceInfo> = views
+            .iter()
+            .map(|v| {
+                v.members[active_index(&v.members, self.preferred_medium(&v.id).as_deref())].clone()
+            })
+            .collect();
+
+        // Remove previous Libadwaita ActionRows
+        for row in imp.device_rows.borrow_mut().drain(..) {
+            imp.devices_group.remove(&row);
+        }
+
+        if views.is_empty() {
+            let row = adw::ActionRow::new();
+            row.set_title(i18n::tr("no_devices_title"));
+            row.set_subtitle(i18n::tr("no_devices_subtitle"));
+            row.add_prefix(&gtk4::Image::from_icon_name("display-symbolic"));
+            imp.devices_group.add(&row);
+            imp.device_rows.borrow_mut().push(row);
+        } else {
+            for (view, info) in views.iter().zip(&actives) {
+                let row = self.build_row(view, info);
                 imp.devices_group.add(&row);
                 imp.device_rows.borrow_mut().push(row);
-            } else {
-                for info in &device_infos {
-                    let row = adw::ActionRow::new();
-                    let icon_name = if info.is_tablet {
-                        "tablet-symbolic"
-                    } else {
-                        "phone-symbolic"
-                    };
-                    row.set_title(&info.name);
-                    let id_label = match info
-                        .serial
-                        .strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)
-                    {
-                        Some(id) => format!("USB: {}", id),
-                        None if crate::daemon::Connection::of(&info.serial)
-                            == crate::daemon::Connection::Wifi =>
-                        {
-                            format!(
-                                "Wi-Fi: {}",
-                                info.serial.chars().skip(5).take(8).collect::<String>()
-                            )
-                        }
-                        None => format!("ADB Serial: {}", info.serial),
-                    };
-                    row.set_subtitle(&if info.pairing {
-                        i18n::tr("wifi_waiting_pair").to_string()
-                    } else if !info.available && !info.is_streaming {
-                        i18n::tr("wifi_offline").to_string()
-                    } else {
-                        match self.ports_for_serial(&info.serial) {
-                            Some((v_port, i_port)) => {
-                                format!("{} • Ports: Video {} / Input {}", id_label, v_port, i_port)
-                            }
-                            None => format!("{} • {}", id_label, i18n::tr("no_free_ports")),
-                        }
-                    });
-                    row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
-
-                    let conn = Connection::of(&info.serial);
-                    let conn_box = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-                    conn_box.set_valign(gtk4::Align::Center);
-                    conn_box.set_tooltip_text(Some(i18n::tr(conn.tip_key())));
-                    conn_box.add_css_class("dim-label");
-                    conn_box.append(&gtk4::Image::from_icon_name(conn.icon_name()));
-                    let conn_text = gtk4::Label::new(Some(i18n::tr(conn.label_key())));
-                    conn_text.add_css_class("caption");
-                    conn_box.append(&conn_text);
-                    row.add_suffix(&conn_box);
-
-                    let btn = gtk4::Button::new();
-                    if info.pairing {
-                        btn.set_label(i18n::tr("pair_device"));
-                        btn.add_css_class("suggested-action");
-                    } else if info.is_streaming {
-                        btn.set_label(i18n::tr("stop_stream"));
-                        btn.add_css_class("destructive-action");
-                    } else {
-                        btn.set_label(i18n::tr("start_stream"));
-                        btn.add_css_class("suggested-action");
-                        btn.set_sensitive(info.available);
-                    }
-                    btn.add_css_class("pill");
-                    btn.set_valign(gtk4::Align::Center);
-
-                    let self_clone = self.clone();
-                    let serial_clone = info.serial.clone();
-                    let pairing = info.pairing;
-                    btn.connect_clicked(move |_| {
-                        if pairing {
-                            self_clone.pair_device(&serial_clone);
-                        } else {
-                            self_clone.toggle_stream_for_device(&serial_clone);
-                        }
-                    });
-
-                    // A paired Wi-Fi device can be forgotten, which refuses it from then on.
-                    if crate::daemon::is_paired_wifi(&info.serial) && !info.is_streaming {
-                        let forget = gtk4::Button::with_label(i18n::tr("forget_device"));
-                        forget.add_css_class("flat");
-                        forget.set_valign(gtk4::Align::Center);
-                        let serial = info.serial.clone();
-                        let name = row.title().to_string();
-                        let page = self.clone();
-                        forget.connect_clicked(move |_| {
-                            let serial = serial.clone();
-                            let name = name.clone();
-                            let page = page.clone();
-                            glib::spawn_future_local(async move {
-                                if page.confirm_forget(&name).await {
-                                    crate::daemon::forget_device(&serial);
-                                }
-                            });
-                        });
-                        row.add_suffix(&forget);
-                    }
-
-                    row.add_suffix(&btn);
-                    imp.devices_group.add(&row);
-                    imp.device_rows.borrow_mut().push(row);
-                }
             }
+        }
 
-            // Update Top Bar Indicator
-            if let Some(app) = gio::Application::default() {
-                if let Ok(nib_app) = app.downcast::<crate::application::NibApplication>() {
-                    if let Some(indicator) = nib_app.indicator() {
-                        indicator.update_devices(
-                            device_infos
-                                .into_iter()
-                                .filter(|d| d.available && !d.pairing)
-                                .collect(),
-                        );
-                    }
+        // Update Top Bar Indicator
+        if let Some(app) = gio::Application::default() {
+            if let Ok(nib_app) = app.downcast::<crate::application::NibApplication>() {
+                if let Some(indicator) = nib_app.indicator() {
+                    indicator.update_devices(
+                        actives
+                            .into_iter()
+                            .filter(|d| d.available && !d.pairing)
+                            .collect(),
+                    );
                 }
             }
         }
     }
+
+    /// One row: the device, the way it is reached (a menu when there are several), and the
+    /// button to start or stop it.
+    fn build_row(&self, view: &GroupView, info: &DeviceInfo) -> adw::ActionRow {
+        let row = adw::ActionRow::new();
+        let icon_name = if info.is_tablet {
+            "tablet-symbolic"
+        } else {
+            "phone-symbolic"
+        };
+        row.set_title(&info.name);
+        let id_label = match info
+            .serial
+            .strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)
+        {
+            Some(id) => format!("USB: {}", id),
+            None if crate::daemon::Connection::of(&info.serial)
+                == crate::daemon::Connection::Wifi =>
+            {
+                format!(
+                    "Wi-Fi: {}",
+                    info.serial.chars().skip(5).take(8).collect::<String>()
+                )
+            }
+            None => format!("ADB Serial: {}", info.serial),
+        };
+        row.set_subtitle(&if info.pairing {
+            i18n::tr("wifi_waiting_pair").to_string()
+        } else if !info.available && !info.is_streaming {
+            i18n::tr("wifi_offline").to_string()
+        } else {
+            match self.ports_for_serial(&info.serial) {
+                Some((v_port, i_port)) => {
+                    format!("{} • Ports: Video {} / Input {}", id_label, v_port, i_port)
+                }
+                None => format!("{} • {}", id_label, i18n::tr("no_free_ports")),
+            }
+        });
+        row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
+
+        row.add_suffix(&self.medium_widget(view, info));
+
+        let btn = gtk4::Button::new();
+        if info.pairing {
+            btn.set_label(i18n::tr("pair_device"));
+            btn.add_css_class("suggested-action");
+        } else if info.is_streaming {
+            btn.set_label(i18n::tr("stop_stream"));
+            btn.add_css_class("destructive-action");
+        } else {
+            btn.set_label(i18n::tr("start_stream"));
+            btn.add_css_class("suggested-action");
+            btn.set_sensitive(info.available);
+        }
+        btn.add_css_class("pill");
+        btn.set_valign(gtk4::Align::Center);
+
+        let self_clone = self.clone();
+        let serial_clone = info.serial.clone();
+        let pairing = info.pairing;
+        btn.connect_clicked(move |_| {
+            if pairing {
+                self_clone.pair_device(&serial_clone);
+            } else {
+                self_clone.toggle_stream_for_device(&serial_clone);
+            }
+        });
+
+        // A paired Wi-Fi device that has no other way of reaching it can be forgotten from here;
+        // one with several has that in its connection menu.
+        if view.members.len() == 1
+            && crate::daemon::is_paired_wifi(&info.serial)
+            && !info.is_streaming
+        {
+            row.add_suffix(&self.forget_button(&info.serial, &info.name));
+        }
+
+        row.add_suffix(&btn);
+        row
+    }
+
+    fn forget_button(&self, serial: &str, name: &str) -> gtk4::Button {
+        let forget = gtk4::Button::with_label(i18n::tr("forget_device"));
+        forget.add_css_class("flat");
+        forget.set_valign(gtk4::Align::Center);
+        let serial = serial.to_string();
+        let name = name.to_string();
+        let page = self.clone();
+        forget.connect_clicked(move |_| {
+            let serial = serial.clone();
+            let name = name.clone();
+            let page = page.clone();
+            glib::spawn_future_local(async move {
+                if page.confirm_forget(&name).await {
+                    crate::daemon::forget_device(&serial);
+                }
+            });
+        });
+        forget
+    }
+
+    /// Shows how the device is reached. With only one way it is a label; with several it is a
+    /// menu to pick another, which marks the one the app suggests.
+    fn medium_widget(&self, view: &GroupView, info: &DeviceInfo) -> gtk4::Widget {
+        let conn = Connection::of(&info.serial);
+        let content = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+        content.append(&gtk4::Image::from_icon_name(conn.icon_name()));
+        let text = gtk4::Label::new(Some(i18n::tr(conn.label_key())));
+        text.add_css_class("caption");
+        content.append(&text);
+
+        if view.members.len() < 2 {
+            content.set_valign(gtk4::Align::Center);
+            content.set_tooltip_text(Some(i18n::tr(conn.tip_key())));
+            content.add_css_class("dim-label");
+            return content.upcast();
+        }
+
+        content.append(&gtk4::Image::from_icon_name("pan-down-symbolic"));
+        let menu = gtk4::MenuButton::new();
+        menu.set_child(Some(&content));
+        menu.add_css_class("flat");
+        menu.set_valign(gtk4::Align::Center);
+        menu.set_tooltip_text(Some(i18n::tr(conn.tip_key())));
+
+        let list = gtk4::Box::new(gtk4::Orientation::Vertical, 2);
+        let recommended = recommended_index(&view.members);
+        let popover = gtk4::Popover::new();
+        for (at, member) in view.members.iter().enumerate() {
+            let medium = Connection::of(&member.serial);
+            let item = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+
+            let button = gtk4::Button::new();
+            button.add_css_class("flat");
+            button.set_hexpand(true);
+            let lines = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+            lines.set_halign(gtk4::Align::Start);
+            let title = if Some(at) == recommended {
+                format!(
+                    "{} • {}",
+                    i18n::tr(medium.label_key()),
+                    i18n::tr("medium_recommended")
+                )
+            } else {
+                i18n::tr(medium.label_key()).to_string()
+            };
+            let title = gtk4::Label::new(Some(&title));
+            title.set_halign(gtk4::Align::Start);
+            lines.append(&title);
+            let note = gtk4::Label::new(Some(if member.available {
+                i18n::tr(medium.tip_key())
+            } else {
+                i18n::tr("wifi_offline")
+            }));
+            note.set_halign(gtk4::Align::Start);
+            note.add_css_class("caption");
+            note.add_css_class("dim-label");
+            lines.append(&note);
+            button.set_child(Some(&lines));
+            button.set_sensitive(member.available);
+
+            let page = self.clone();
+            let (group, from, to) = (view.id.clone(), info.serial.clone(), member.serial.clone());
+            let popover_weak = popover.downgrade();
+            button.connect_clicked(move |_| {
+                if let Some(popover) = popover_weak.upgrade() {
+                    popover.popdown();
+                }
+                page.choose_medium(&group, &from, &to);
+            });
+            item.append(&button);
+
+            if member.serial == info.serial {
+                item.append(&gtk4::Image::from_icon_name("object-select-symbolic"));
+            }
+            if crate::daemon::is_paired_wifi(&member.serial) && !info.is_streaming {
+                let forget = self.forget_button(&member.serial, &member.name);
+                item.append(&forget);
+            }
+            list.append(&item);
+        }
+        popover.set_child(Some(&list));
+        menu.set_popover(Some(&popover));
+        menu.upcast()
+    }
+}
+
+/// One physical device and every way it can be reached right now.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GroupView {
+    pub id: String,
+    pub members: Vec<DeviceInfo>,
+}
+
+/// Which way of reaching the device to show: the one already streaming, else the one the user
+/// chose if it is still listed, else the first that can be used.
+fn active_index(members: &[DeviceInfo], preferred: Option<&str>) -> usize {
+    members
+        .iter()
+        .position(|m| m.is_streaming)
+        .or_else(|| preferred.and_then(|p| members.iter().position(|m| m.serial == p)))
+        .or_else(|| recommended_index(members))
+        .unwrap_or(0)
+}
+
+/// The way the app suggests: the first, in order of preference, that is ready to be used.
+fn recommended_index(members: &[DeviceInfo]) -> Option<usize> {
+    members.iter().position(|m| m.available && !m.pairing)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn member(serial: &str, available: bool, streaming: bool) -> DeviceInfo {
+        DeviceInfo {
+            serial: serial.into(),
+            name: "Tablet".into(),
+            is_tablet: true,
+            is_streaming: streaming,
+            available,
+            pairing: false,
+        }
+    }
+
+    #[test]
+    fn the_first_usable_way_is_suggested() {
+        let members = [member("usb:a", false, false), member("wifi:b", true, false)];
+        assert_eq!(recommended_index(&members), Some(1));
+        assert_eq!(active_index(&members, None), 1);
+    }
+
+    #[test]
+    fn what_the_user_chose_wins_over_the_suggestion_while_it_is_listed() {
+        let members = [member("usb:a", true, false), member("wifi:b", true, false)];
+        assert_eq!(active_index(&members, Some("wifi:b")), 1);
+        // A choice that is no longer listed (the cable was unplugged) falls back to a default.
+        assert_eq!(active_index(&members[..1], Some("wifi:b")), 0);
+    }
+
+    #[test]
+    fn the_way_that_is_streaming_is_always_the_one_shown() {
+        let members = [member("usb:a", true, false), member("wifi:b", true, true)];
+        assert_eq!(active_index(&members, Some("usb:a")), 1);
+    }
 
     #[test]
     fn slot_maps_to_its_port_pair() {

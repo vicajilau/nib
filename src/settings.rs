@@ -7,6 +7,10 @@ use std::path::{Path, PathBuf};
 
 const GROUP: &str = "stream";
 const MODE_KEY: &str = "display-mode";
+/// Which device id each USB serial turned out to be, learned when a stream is opened over the
+/// cable. It lets the list show a cable entry and a Wi-Fi entry as one device.
+const MEDIUM_GROUP: &str = "preferred-connection";
+const DEVICES_GROUP: &str = "device-ids";
 
 fn path() -> PathBuf {
     glib::user_config_dir().join("nib").join("settings.ini")
@@ -35,18 +39,73 @@ fn load_from(path: &Path) -> DisplayMode {
     }
 }
 
-fn save_to(path: &Path, mode: DisplayMode) -> Result<(), Box<dyn std::error::Error>> {
+/// The way of reaching a device the user chose for it, by the key `list_devices` gives it.
+pub fn load_preferred_medium(group: &str) -> Option<String> {
     let file = glib::KeyFile::new();
-    let value = match mode {
-        DisplayMode::Extend => "extend",
-        DisplayMode::Mirror => "mirror",
-    };
-    file.set_string(GROUP, MODE_KEY, value);
+    file.load_from_file(path(), glib::KeyFileFlags::NONE).ok()?;
+    file.string(MEDIUM_GROUP, group).ok().map(Into::into)
+}
+
+/// Remembers the way of reaching a device the user chose for it.
+pub fn save_preferred_medium(group: &str, key: &str) {
+    let path = path();
+    let file = existing(&path);
+    file.set_string(MEDIUM_GROUP, group, key);
+    if let Err(e) = write(&path, &file) {
+        tracing::warn!("Couldn't remember the chosen connection: {e}");
+    }
+}
+
+/// The device id learned for a USB serial, if any.
+pub fn load_device_id(serial: &str) -> Option<String> {
+    let file = glib::KeyFile::new();
+    file.load_from_file(path(), glib::KeyFileFlags::NONE).ok()?;
+    file.string(DEVICES_GROUP, serial).ok().map(Into::into)
+}
+
+/// Remembers the device id of a USB serial. Failing to is only worth a warning.
+pub fn save_device_id(serial: &str, id: &str) {
+    if load_device_id(serial).as_deref() == Some(id) {
+        return;
+    }
+    if let Err(e) = save_device_id_to(&path(), serial, id) {
+        tracing::warn!("Couldn't remember which device {serial} is: {e}");
+    }
+}
+
+fn save_device_id_to(
+    path: &Path,
+    serial: &str,
+    id: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let file = existing(path);
+    file.set_string(DEVICES_GROUP, serial, id);
+    write(path, &file)
+}
+
+/// The settings already saved, or an empty set. Saving one choice must not drop the others.
+fn existing(path: &Path) -> glib::KeyFile {
+    let file = glib::KeyFile::new();
+    let _ = file.load_from_file(path, glib::KeyFileFlags::NONE);
+    file
+}
+
+fn write(path: &Path, file: &glib::KeyFile) -> Result<(), Box<dyn std::error::Error>> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
     file.save_to_file(path)?;
     Ok(())
+}
+
+fn save_to(path: &Path, mode: DisplayMode) -> Result<(), Box<dyn std::error::Error>> {
+    let file = existing(path);
+    let value = match mode {
+        DisplayMode::Extend => "extend",
+        DisplayMode::Mirror => "mirror",
+    };
+    file.set_string(GROUP, MODE_KEY, value);
+    write(path, &file)
 }
 
 #[cfg(test)]
@@ -60,6 +119,21 @@ mod tests {
         assert_eq!(load_from(&path), DisplayMode::Extend);
         save_to(&path, DisplayMode::Mirror).unwrap();
         assert_eq!(load_from(&path), DisplayMode::Mirror);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn saving_one_choice_keeps_the_others() {
+        let dir = std::env::temp_dir().join(format!("nib-settings-keep-{}", std::process::id()));
+        let path = dir.join("settings.ini");
+        save_device_id_to(&path, "c10dd0800e5c", "0123456789abcdef").unwrap();
+        save_to(&path, DisplayMode::Mirror).unwrap();
+        assert_eq!(load_from(&path), DisplayMode::Mirror);
+        let file = existing(&path);
+        assert_eq!(
+            file.string(DEVICES_GROUP, "c10dd0800e5c").unwrap().as_str(),
+            "0123456789abcdef"
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
