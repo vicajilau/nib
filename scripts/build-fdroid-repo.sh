@@ -42,6 +42,7 @@ repo_description: The Nib app for Android, to use a tablet or phone as a second 
 repo_keyalias: ${FDROID_KEY_ALIAS}
 keystore: $(realpath "${FDROID_KEYSTORE}")
 archive_older: 0
+repo_icon: icon.png
 EOF
 chmod 600 "$work/config.yml"
 # JSON strings are valid YAML, so any character in a password is quoted safely.
@@ -68,6 +69,7 @@ Description: |-
   This app is the companion of the Nib program for GNOME, which you install on the computer.
 EOF
 
+ls -l "$work/repo/icons"
 (cd "$work" && fdroid update --create-metadata)
 
 mkdir -p "$out"
