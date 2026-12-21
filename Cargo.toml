@@ -29,8 +29,8 @@ libc = "0.2"
 
 # Wi-Fi transport: pinned-certificate TLS 1.3 (no TLS 1.2, no web PKI)
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
-rcgen = "0.13"
-sha2 = "0.10"
+rcgen = "0.14"
+sha2 = "0.11"
 mdns-sd = "0.23"
 
 # Logging & Diagnostics
