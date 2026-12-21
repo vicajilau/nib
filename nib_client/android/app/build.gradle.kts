@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Release builds are signed with the key whose location and passwords come from the
+// environment (the release workflow sets them from repository secrets). Without them, such as
+// on a developer machine, the debug key is used so `flutter run --release` still works.
+val releaseKeystore: String? = System.getenv("NIB_KEYSTORE_FILE")
+
 android {
     namespace = "dev.victorcarreras.nib"
     compileSdk = flutter.compileSdkVersion
@@ -25,11 +30,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("NIB_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("NIB_KEY_ALIAS")
+                keyPassword = System.getenv("NIB_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(
+                if (releaseKeystore != null) "release" else "debug"
+            )
         }
     }
 }
