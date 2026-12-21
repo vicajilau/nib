@@ -65,6 +65,27 @@ pub fn tr(key: &str) -> &'static str {
                 "Forget"
             }
         }
+        "forget_title" => {
+            if spanish {
+                "¿Olvidar {}?"
+            } else {
+                "Forget {}?"
+            }
+        }
+        "forget_body" => {
+            if spanish {
+                "Dejarán de reconocerse y habrá que emparejarlos de nuevo para volver a usarlos."
+            } else {
+                "They will stop recognising each other and will need to be paired again to be used."
+            }
+        }
+        "forget_cancel" => {
+            if spanish {
+                "Cancelar"
+            } else {
+                "Cancel"
+            }
+        }
         "wifi_waiting_pair" => {
             if spanish {
                 "Esperando a ser emparejado • Pulsa Emparejar"

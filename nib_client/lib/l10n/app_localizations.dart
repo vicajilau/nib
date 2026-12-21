@@ -227,6 +227,18 @@ abstract class AppLocalizations {
   /// **'Forget'**
   String get wifiForget;
 
+  /// No description provided for @wifiForgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {name}?'**
+  String wifiForgetTitle(String name);
+
+  /// No description provided for @wifiForgetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to pair them again to use this computer.'**
+  String get wifiForgetBody;
+
   /// A paired computer, named by the start of its fingerprint
   ///
   /// In en, this message translates to:

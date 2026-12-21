@@ -77,6 +77,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get wifiForget => 'Olvidar';
 
   @override
+  String wifiForgetTitle(String name) {
+    return '¿Olvidar $name?';
+  }
+
+  @override
+  String get wifiForgetBody =>
+      'Tendrás que emparejarlos de nuevo para usar este equipo.';
+
+  @override
   String wifiComputerName(String id) {
     return 'Equipo $id';
   }

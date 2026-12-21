@@ -52,6 +52,15 @@
   "wifiPairedComputers": "Paired computers",
   "wifiNoComputers": "No computers paired yet",
   "wifiForget": "Forget",
+  "wifiForgetTitle": "Forget {name}?",
+  "@wifiForgetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiForgetBody": "You will need to pair them again to use this computer.",
   "wifiComputerName": "Computer {id}",
   "@wifiComputerName": {
     "description": "A paired computer, named by the start of its fingerprint",

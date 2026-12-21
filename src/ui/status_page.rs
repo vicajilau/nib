@@ -373,6 +373,22 @@ impl ConnectionStatusPage {
         });
     }
 
+    /// Asks whether to forget a paired device; forgetting makes it necessary to pair again.
+    async fn confirm_forget(&self, name: &str) -> bool {
+        let dialog = adw::AlertDialog::new(
+            Some(&i18n::tr("forget_title").replace("{}", name)),
+            Some(i18n::tr("forget_body")),
+        );
+        dialog.add_responses(&[
+            ("cancel", i18n::tr("forget_cancel")),
+            ("forget", i18n::tr("forget_device")),
+        ]);
+        dialog.set_response_appearance("forget", adw::ResponseAppearance::Destructive);
+        dialog.set_default_response(Some("cancel"));
+        dialog.set_close_response("cancel");
+        dialog.choose_future(Some(self)).await == "forget"
+    }
+
     /// Shows the pairing code and returns whether the user says it matches the device's.
     async fn ask_pairing_code(&self, code: &str) -> bool {
         let dialog = adw::AlertDialog::new(
@@ -694,8 +710,17 @@ impl ConnectionStatusPage {
                         forget.add_css_class("flat");
                         forget.set_valign(gtk4::Align::Center);
                         let serial = info.serial.clone();
+                        let name = row.title().to_string();
+                        let page = self.clone();
                         forget.connect_clicked(move |_| {
-                            crate::daemon::forget_device(&serial);
+                            let serial = serial.clone();
+                            let name = name.clone();
+                            let page = page.clone();
+                            glib::spawn_future_local(async move {
+                                if page.confirm_forget(&name).await {
+                                    crate::daemon::forget_device(&serial);
+                                }
+                            });
                         });
                         row.add_suffix(&forget);
                     }

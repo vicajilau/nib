@@ -118,7 +118,16 @@ class _WifiPanel extends StatelessWidget {
                       ),
                     ),
                     TextButton(
-                      onPressed: () => wifi.forget(computer.fingerprint),
+                      onPressed: () async {
+                        final name =
+                            computer.name ??
+                            l10n.wifiComputerName(
+                              computer.fingerprint.substring(0, 8),
+                            );
+                        if (await _confirmForget(context, name)) {
+                          await wifi.forget(computer.fingerprint);
+                        }
+                      },
                       child: Text(l10n.wifiForget),
                     ),
                   ],
@@ -194,4 +203,27 @@ Future<void> showPairingCode(BuildContext context, WifiPairing wifi) {
       );
     },
   );
+}
+
+/// Asks whether to forget a paired computer; it would have to be paired again to be used.
+Future<bool> _confirmForget(BuildContext context, String name) async {
+  final l10n = AppLocalizations.of(context)!;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.wifiForgetTitle(name)),
+      content: Text(l10n.wifiForgetBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.wifiPairCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.wifiForget),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
 }

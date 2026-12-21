@@ -76,4 +76,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Connect over Wi-Fi'), findsNothing);
   });
+
+  testWidgets('forgetting asks first and only forgets once confirmed', (
+    tester,
+  ) async {
+    final forgotten = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'available') return true;
+          if (call.method == 'paired') {
+            return [
+              {'fingerprint': 'a' * 64, 'name': 'Study PC'},
+            ];
+          }
+          if (call.method == 'forget') forgotten.add('x');
+          return null;
+        });
+    await open(tester);
+
+    await tester.tap(find.text('Forget'));
+    await tester.pumpAndSettle();
+    expect(find.text('Forget Study PC?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(forgotten, isEmpty);
+
+    await tester.tap(find.text('Forget'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forget').last);
+    await tester.pumpAndSettle();
+    expect(forgotten, hasLength(1));
+  });
 }

@@ -22,6 +22,8 @@
   "wifiPairedComputers": "Equipos emparejados",
   "wifiNoComputers": "Aún no hay equipos emparejados",
   "wifiForget": "Olvidar",
+  "wifiForgetTitle": "¿Olvidar {name}?",
+  "wifiForgetBody": "Tendrás que emparejarlos de nuevo para usar este equipo.",
   "wifiComputerName": "Equipo {id}",
   "wifiPaired": "Equipo emparejado",
   "wifiPairFailed": "No se completó el emparejamiento",
