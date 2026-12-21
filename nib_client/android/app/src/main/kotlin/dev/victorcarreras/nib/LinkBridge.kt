@@ -28,6 +28,9 @@ import kotlin.concurrent.thread
 /** The link that is up, if any. */
 private val active = AtomicReference<LinkBridge?>()
 
+/** Whether a link is up, which leaves no room for another. */
+fun linkIsUp(): Boolean = active.get() != null
+
 class LinkBridge(
     private val input: InputStream,
     private val output: OutputStream,

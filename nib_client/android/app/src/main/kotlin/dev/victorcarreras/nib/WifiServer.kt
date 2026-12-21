@@ -57,13 +57,16 @@ class WifiServer(
     private var registration: NsdManager.RegistrationListener? = null
     @Volatile private var advertising = false
 
-    /** Accepts anyone who is trusted, or any one computer while the pairing window is open. */
+    /**
+     * Lets any computer finish the TLS handshake. The handshake still proves that it holds the
+     * key of the certificate it presented, but whether to trust that certificate is decided right
+     * after, from the first byte it sends, and answered with an explicit status. That way a
+     * computer that isn't trusted gets a clear "no" instead of a connection that just breaks, and
+     * nothing is read from it before the answer.
+     */
     private val trustManager = object : X509TrustManager {
         override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {
-            val fingerprint = chain.singleOrNull()?.let { WifiIdentity.hex(WifiIdentity.fingerprintOf(it)) }
-            if (fingerprint == null || !(windowOpen.get() || trusted.contains(fingerprint))) {
-                throw CertificateException("unknown computer")
-            }
+            if (chain.size != 1) throw CertificateException("expected a single certificate")
         }
 
         override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) =
@@ -185,15 +188,29 @@ class WifiServer(
             PURPOSE_STREAM -> stream(socket, peerHex)
             PURPOSE_PAIR -> pair(socket, peer, peerHex, input)
             PURPOSE_FORGET -> forgetPeer(socket, peerHex)
+            PURPOSE_PROBE -> probe(socket, peerHex)
             else -> socket.close()
         }
     }
 
+    /** Tells the computer whether it may go on. Anything but [ACCEPTED] ends the connection. */
+    private fun answer(socket: SSLSocket, status: Int): Boolean {
+        socket.outputStream.write(status)
+        socket.outputStream.flush()
+        if (status != ACCEPTED) runCatching { socket.close() }
+        return status == ACCEPTED
+    }
+
     private fun stream(socket: SSLSocket, peerHex: String) {
         if (!trusted.contains(peerHex)) {
-            socket.close()
+            answer(socket, REFUSED)
             return
         }
+        if (linkIsUp()) {
+            answer(socket, BUSY)
+            return
+        }
+        answer(socket, ACCEPTED)
         socket.soTimeout = 0
         val bridge = LinkBridge(
             input = socket.inputStream,
@@ -208,6 +225,12 @@ class WifiServer(
         }
     }
 
+    /** The computer asks whether it is still paired with this device; nothing else happens. */
+    private fun probe(socket: SSLSocket, peerHex: String) {
+        answer(socket, if (trusted.contains(peerHex)) ACCEPTED else REFUSED)
+        runCatching { socket.close() }
+    }
+
     /**
      * A computer we trust says it forgot us, so forget it too. It can only name itself: the
      * handshake already proved who is asking, and nobody else's entry is touched.
@@ -216,17 +239,21 @@ class WifiServer(
         if (trusted.contains(peerHex)) {
             trusted.remove(peerHex)
             listener.onPairedChanged()
+            answer(socket, ACCEPTED)
+        } else {
+            answer(socket, REFUSED)
         }
-        socket.close()
+        runCatching { socket.close() }
     }
 
     private fun pair(socket: SSLSocket, peer: X509Certificate, peerHex: String, input: DataInputStream) {
         // One attempt per window: whoever gets here first uses it up.
         if (!windowOpen.compareAndSet(true, false)) {
-            socket.close()
+            answer(socket, REFUSED)
             return
         }
         refreshAdvertisement()
+        answer(socket, ACCEPTED)
         var success = false
         try {
             socket.soTimeout = PAIRING_TIMEOUT_MS
@@ -254,6 +281,10 @@ class WifiServer(
         const val PURPOSE_STREAM = 1
         const val PURPOSE_PAIR = 2
         const val PURPOSE_FORGET = 3
+        const val PURPOSE_PROBE = 4
+        const val REFUSED = 0
+        const val ACCEPTED = 1
+        const val BUSY = 2
         const val MAX_PENDING = 4
         const val HANDSHAKE_TIMEOUT_MS = 10_000
         const val PAIRING_TIMEOUT_MS = 150_000

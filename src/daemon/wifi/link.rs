@@ -4,7 +4,7 @@
 //! that is only ever held for the time it takes to encrypt or decrypt a piece: the thread that
 //! waits for bytes from the network waits on the raw socket, outside the lock.
 
-use rustls::{AlertDescription, ClientConnection, Error, ProtocolVersion};
+use rustls::{ClientConnection, ProtocolVersion};
 use std::io::{self, Cursor, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,29 +16,18 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// How often a waiting reader looks at the stop flag.
 const POLL: Duration = Duration::from_millis(200);
 
-/// Whether the device turned this computer's certificate down. Only a peer whose own certificate
-/// already matched the pin can say this, so it is the device itself speaking.
-pub fn is_rejection(error: &Error) -> bool {
-    matches!(
-        error,
-        Error::AlertReceived(
-            AlertDescription::BadCertificate
-                | AlertDescription::UnsupportedCertificate
-                | AlertDescription::CertificateRevoked
-                | AlertDescription::CertificateExpired
-                | AlertDescription::CertificateUnknown
-                | AlertDescription::UnknownCA
-                | AlertDescription::AccessDenied
-                | AlertDescription::CertificateRequired
-        )
-    )
-}
-
-fn rejection_in(error: &io::Error) -> bool {
-    error
-        .get_ref()
-        .and_then(|inner| inner.downcast_ref::<Error>())
-        .is_some_and(is_rejection)
+/// Everything the connection has decrypted and not yet handed over.
+fn take_plaintext(conn: &mut ClientConnection, scratch: &mut [u8]) -> io::Result<Vec<u8>> {
+    let mut taken = Vec::new();
+    loop {
+        match conn.reader().read(scratch) {
+            Ok(0) => break,
+            Ok(n) => taken.extend_from_slice(&scratch[..n]),
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(taken)
 }
 
 struct Inner {
@@ -48,8 +37,6 @@ struct Inner {
 
 pub struct TlsLink {
     inner: Mutex<Inner>,
-    /// Set when the device refused this computer's certificate after the handshake.
-    rejected: AtomicBool,
     /// Second handle to the socket, for waiting on bytes without holding the lock.
     incoming: Mutex<TcpStream>,
 }
@@ -63,16 +50,7 @@ impl TlsLink {
         tcp.set_read_timeout(Some(HANDSHAKE_TIMEOUT))?;
         tcp.set_write_timeout(Some(HANDSHAKE_TIMEOUT))?;
         while conn.is_handshaking() {
-            if let Err(e) = conn.complete_io(&mut tcp) {
-                return Err(if rejection_in(&e) {
-                    io::Error::new(
-                        io::ErrorKind::PermissionDenied,
-                        "the device refused this computer",
-                    )
-                } else {
-                    e
-                });
-            }
+            conn.complete_io(&mut tcp)?;
         }
         if conn.protocol_version() != Some(ProtocolVersion::TLSv1_3) {
             return Err(io::Error::other("the device did not negotiate TLS 1.3"));
@@ -83,7 +61,6 @@ impl TlsLink {
         tcp.set_write_timeout(None)?;
         Ok(TlsLink {
             inner: Mutex::new(Inner { conn, tcp }),
-            rejected: AtomicBool::new(false),
             incoming: Mutex::new(incoming),
         })
     }
@@ -92,11 +69,12 @@ impl TlsLink {
     /// purpose byte, pairing) that happen before the multiplexer takes over.
     pub fn with_stream<T>(
         &self,
+        timeout: Duration,
         f: impl FnOnce(&mut rustls::Stream<'_, ClientConnection, TcpStream>) -> T,
     ) -> T {
         let mut inner = self.inner.lock().unwrap();
         let Inner { conn, tcp } = &mut *inner;
-        let _ = tcp.set_read_timeout(Some(Duration::from_secs(150)));
+        let _ = tcp.set_read_timeout(Some(timeout));
         let mut stream = rustls::Stream::new(conn, tcp);
         let result = f(&mut stream);
         let _ = tcp.set_read_timeout(None);
@@ -118,6 +96,13 @@ impl TlsLink {
         let mut incoming = self.incoming.lock().unwrap();
         let mut cipher = vec![0u8; 32 * 1024];
         let mut plain = vec![0u8; 32 * 1024];
+        // Whatever the exchange before the stream already decrypted, which can include the
+        // first frames if the device sent them right behind its answer. The socket has nothing
+        // more to say about those bytes, so waiting on it would leave them stuck.
+        let buffered = take_plaintext(&mut self.inner.lock().unwrap().conn, &mut plain)?;
+        if !buffered.is_empty() {
+            on_data(&buffered);
+        }
         while !stop.load(Ordering::Relaxed) {
             let n = match incoming.read(&mut cipher) {
                 Ok(0) => return Ok(()),
@@ -139,20 +124,8 @@ impl TlsLink {
                 let mut input = Cursor::new(&cipher[..n]);
                 while (input.position() as usize) < n {
                     conn.read_tls(&mut input)?;
-                    if let Err(e) = conn.process_new_packets() {
-                        if is_rejection(&e) {
-                            self.rejected.store(true, Ordering::Relaxed);
-                        }
-                        return Err(io::Error::other(e));
-                    }
-                    loop {
-                        match conn.reader().read(&mut plain) {
-                            Ok(0) => break,
-                            Ok(m) => received.extend_from_slice(&plain[..m]),
-                            Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-                            Err(e) => return Err(e),
-                        }
-                    }
+                    conn.process_new_packets().map_err(io::Error::other)?;
+                    received.extend(take_plaintext(conn, &mut plain)?);
                 }
                 while conn.wants_write() {
                     conn.write_tls(tcp)?;
@@ -163,11 +136,6 @@ impl TlsLink {
             }
         }
         Ok(())
-    }
-
-    /// Whether the device refused this computer's certificate.
-    pub fn was_rejected(&self) -> bool {
-        self.rejected.load(Ordering::Relaxed)
     }
 
     /// Tells the device the session is over and closes the socket.
