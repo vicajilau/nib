@@ -5,5 +5,6 @@
 #![allow(dead_code)]
 
 pub mod identity;
+pub mod pairing;
 pub mod tls;
 pub mod trust;
