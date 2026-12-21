@@ -31,6 +31,7 @@ import kotlin.concurrent.thread
  */
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "dev.victorcarreras.nib/decoder"
+    private val WIFI_CHANNEL = "dev.victorcarreras.nib/wifi"
 
     private var textureEntry: TextureRegistry.SurfaceTextureEntry? = null
     private var surface: Surface? = null
@@ -40,6 +41,7 @@ class MainActivity : FlutterActivity() {
     private var socket: Socket? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
+    private var wifiChannel: MethodChannel? = null
     private var usbBridge: LinkBridge? = null
     private var wifiServer: WifiServer? = null
     /** Answers the pairing question the user is looking at, if there is one. */
@@ -71,16 +73,16 @@ class MainActivity : FlutterActivity() {
         wifiServer = WifiServer(this, { DeviceDescription.hello(this) }, object : WifiServer.Listener {
             override fun onPairingCode(code: String, decide: (Boolean) -> Unit) {
                 pairingDecision = decide
-                mainHandler.post { channel?.invokeMethod("onPairingCode", mapOf("code" to code)) }
+                mainHandler.post { wifiChannel?.invokeMethod("onPairingCode", mapOf("code" to code)) }
             }
 
             override fun onPairingEnded(success: Boolean) {
                 pairingDecision = null
-                mainHandler.post { channel?.invokeMethod("onPairingEnded", mapOf("success" to success)) }
+                mainHandler.post { wifiChannel?.invokeMethod("onPairingEnded", mapOf("success" to success)) }
             }
 
             override fun onLinkChanged(connected: Boolean) {
-                mainHandler.post { channel?.invokeMethod("onLinkChanged", mapOf("connected" to connected)) }
+                mainHandler.post { wifiChannel?.invokeMethod("onLinkChanged", mapOf("connected" to connected)) }
             }
         }).also { runCatching { it.start() }.onFailure { e -> Log.w(TAG, "Wi-Fi is unavailable: ${e.message}") } }
     }
@@ -156,22 +158,29 @@ class MainActivity : FlutterActivity() {
                     stopDecodingInternal()
                     result.success(null)
                 }
-                "wifiAvailable" -> result.success(wifiServer != null)
-                "wifiStartPairing" -> {
+                else -> result.notImplemented()
+            }
+        }
+
+        wifiChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIFI_CHANNEL)
+        wifiChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "available" -> result.success(wifiServer != null)
+                "startPairing" -> {
                     wifiServer?.openPairingWindow()
                     result.success(null)
                 }
-                "wifiCancelPairing" -> {
+                "cancelPairing" -> {
                     wifiServer?.closePairingWindow()
                     result.success(null)
                 }
-                "wifiConfirmPairing" -> {
+                "confirmPairing" -> {
                     pairingDecision?.invoke(call.argument<Boolean>("accepted") == true)
                     pairingDecision = null
                     result.success(null)
                 }
-                "wifiPaired" -> result.success(wifiServer?.pairedComputers()?.toList() ?: emptyList<String>())
-                "wifiForget" -> {
+                "paired" -> result.success(wifiServer?.pairedComputers()?.toList() ?: emptyList<String>())
+                "forget" -> {
                     call.argument<String>("fingerprint")?.let { wifiServer?.forget(it) }
                     result.success(null)
                 }

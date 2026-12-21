@@ -38,4 +38,55 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get touchSubtitle =>
       'Funciona como pantalla táctil de GNOME: tocar, arrastrar, pulsación larga';
+
+  @override
+  String get wifiButton => 'Wi-Fi';
+
+  @override
+  String get wifiPanelTitle => 'Conectar por Wi-Fi';
+
+  @override
+  String get wifiPairInstructions =>
+      'Para emparejar un equipo, pulsa el botón de abajo, abre Nib en el equipo y elige este dispositivo. Aquí aparecerá un código para comparar.';
+
+  @override
+  String get wifiPairStart => 'Emparejar un equipo';
+
+  @override
+  String get wifiPairCancel => 'Cancelar';
+
+  @override
+  String get wifiWaitingForComputer => 'Esperando al equipo…';
+
+  @override
+  String get wifiCodeTitle => '¿El equipo muestra este código?';
+
+  @override
+  String get wifiCodeMatch => 'Coinciden';
+
+  @override
+  String get wifiCodeDiffer => 'Son distintos';
+
+  @override
+  String get wifiPairedComputers => 'Equipos emparejados';
+
+  @override
+  String get wifiNoComputers => 'Aún no hay equipos emparejados';
+
+  @override
+  String get wifiForget => 'Olvidar';
+
+  @override
+  String wifiComputerName(String id) {
+    return 'Equipo $id';
+  }
+
+  @override
+  String get wifiPaired => 'Equipo emparejado';
+
+  @override
+  String get wifiPairFailed => 'No se completó el emparejamiento';
+
+  @override
+  String get wifiClose => 'Cerrar';
 }

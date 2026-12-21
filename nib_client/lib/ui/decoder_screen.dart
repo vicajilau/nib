@@ -3,6 +3,8 @@ import '../input/stylus_input_handler.dart';
 import '../l10n/app_localizations.dart';
 import '../network/input_socket_client.dart';
 import '../network/media_decoder_engine.dart';
+import '../network/wifi_pairing.dart';
+import 'wifi_panel.dart';
 
 /// Full-screen video decoder view rendering the host's streamed desktop and forwarding
 /// touch and stylus input back to it.
@@ -17,6 +19,10 @@ class _DecoderScreenState extends State<DecoderScreen> {
   late final MediaDecoderEngine _decoderEngine;
   late final InputSocketClient _inputSocket;
   late final StylusInputHandler _stylusHandler;
+  late final WifiPairing _wifi;
+
+  /// Whether the dialog with the pairing code is on screen.
+  bool _codeDialogOpen = false;
 
   /// Whether the floating status HUD pill is currently visible.
   bool _showHud = true;
@@ -35,6 +41,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
     _stylusHandler = StylusInputHandler(_inputSocket);
 
     _decoderEngine.addListener(_onDecoderStateChanged);
+    _wifi = WifiPairing()..addListener(_onWifiChanged);
+    _wifi.refresh();
   }
 
   @override
@@ -85,8 +93,37 @@ class _DecoderScreenState extends State<DecoderScreen> {
     }
   }
 
+  /// Shows the pairing code when a computer asks to pair, and says how pairing ended.
+  void _onWifiChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_wifi.code != null && !_codeDialogOpen) {
+      _codeDialogOpen = true;
+      showPairingCode(
+        context,
+        _wifi,
+      ).whenComplete(() => _codeDialogOpen = false);
+    }
+    final result = _wifi.result;
+    if (result != null && !_wifi.waiting && _wifi.code == null) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result == PairingResult.paired
+                ? l10n.wifiPaired
+                : l10n.wifiPairFailed,
+          ),
+        ),
+      );
+      _wifi.result = null;
+    }
+  }
+
   @override
   void dispose() {
+    _wifi.removeListener(_onWifiChanged);
+    _wifi.dispose();
     _decoderEngine.removeListener(_onDecoderStateChanged);
     _decoderEngine.stopDecoding();
     _inputSocket.disconnect();
@@ -146,6 +183,15 @@ class _DecoderScreenState extends State<DecoderScreen> {
                                         fontSize: 16,
                                       ),
                                     ),
+                                    if (_wifi.available) ...[
+                                      const SizedBox(height: 24),
+                                      OutlinedButton.icon(
+                                        onPressed: () =>
+                                            showWifiPanel(context, _wifi),
+                                        icon: const Icon(Icons.wifi),
+                                        label: Text(l10n.wifiButton),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),

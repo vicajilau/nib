@@ -1,0 +1,124 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nib_client/network/wifi_pairing.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const channel = MethodChannel('test/wifi');
+  final calls = <MethodCall>[];
+  var available = true;
+  var paired = <String>['a' * 64];
+
+  setUp(() {
+    calls.clear();
+    available = true;
+    paired = ['a' * 64];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          switch (call.method) {
+            case 'available':
+              return available;
+            case 'paired':
+              return paired;
+          }
+          return null;
+        });
+  });
+
+  /// Delivers a call from the native side, as the platform would.
+  Future<void> fromNative(String method, Map<String, Object?> arguments) {
+    return TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(MethodCall(method, arguments)),
+          (_) {},
+        );
+  }
+
+  test('refresh reads availability and the trusted computers', () async {
+    final wifi = WifiPairing(channel: channel);
+    await wifi.refresh();
+    expect(wifi.available, isTrue);
+    expect(wifi.computers, ['a' * 64]);
+  });
+
+  test('a device without Wi-Fi support says so', () async {
+    available = false;
+    final wifi = WifiPairing(channel: channel);
+    await wifi.refresh();
+    expect(wifi.available, isFalse);
+  });
+
+  test('refresh survives a platform without the channel', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+    final wifi = WifiPairing(channel: channel);
+    await wifi.refresh();
+    expect(wifi.available, isFalse);
+  });
+
+  test(
+    'pairing opens the window, shows the code and reports the result',
+    () async {
+      final wifi = WifiPairing(channel: channel);
+      await wifi.startPairing();
+      expect(wifi.waiting, isTrue);
+      expect(calls.last.method, 'startPairing');
+
+      await fromNative('onPairingCode', {'code': '108806'});
+      expect(wifi.code, '108806');
+
+      paired = ['a' * 64, 'b' * 64];
+      await fromNative('onPairingEnded', {'success': true});
+      expect(wifi.waiting, isFalse);
+      expect(wifi.code, isNull);
+      expect(wifi.result, PairingResult.paired);
+      expect(wifi.computers.length, 2);
+    },
+  );
+
+  test('a failed pairing is reported as failed', () async {
+    final wifi = WifiPairing(channel: channel);
+    await wifi.startPairing();
+    await fromNative('onPairingEnded', {'success': false});
+    expect(wifi.result, PairingResult.failed);
+  });
+
+  test('the answer is sent to the device', () async {
+    final wifi = WifiPairing(channel: channel);
+    await wifi.confirm(true);
+    expect(calls.last.method, 'confirmPairing');
+    expect(calls.last.arguments, {'accepted': true});
+    await wifi.confirm(false);
+    expect(calls.last.arguments, {'accepted': false});
+  });
+
+  test('forgetting a computer asks the device and reloads the list', () async {
+    final wifi = WifiPairing(channel: channel);
+    paired = [];
+    await wifi.forget('a' * 64);
+    expect(
+      calls.map((c) => c.method),
+      containsAllInOrder(['forget', 'paired']),
+    );
+    expect(calls.firstWhere((c) => c.method == 'forget').arguments, {
+      'fingerprint': 'a' * 64,
+    });
+    expect(wifi.computers, isEmpty);
+  });
+
+  test('cancelling closes the window', () async {
+    final wifi = WifiPairing(channel: channel);
+    await wifi.startPairing();
+    await wifi.cancelPairing();
+    expect(wifi.waiting, isFalse);
+    expect(calls.last.method, 'cancelPairing');
+  });
+
+  test('the code is shown in two groups of three', () {
+    expect(WifiPairing.formatCode('108806'), '108 806');
+    expect(WifiPairing.formatCode('12'), '12');
+  });
+}

@@ -38,4 +38,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get touchSubtitle =>
       'Works as a GNOME touchscreen: tap, drag, long press';
+
+  @override
+  String get wifiButton => 'Wi-Fi';
+
+  @override
+  String get wifiPanelTitle => 'Connect over Wi-Fi';
+
+  @override
+  String get wifiPairInstructions =>
+      'To pair a computer, press the button below, then open Nib on the computer and choose this device. A code will appear here to compare.';
+
+  @override
+  String get wifiPairStart => 'Pair a computer';
+
+  @override
+  String get wifiPairCancel => 'Cancel';
+
+  @override
+  String get wifiWaitingForComputer => 'Waiting for the computer…';
+
+  @override
+  String get wifiCodeTitle => 'Does the computer show this code?';
+
+  @override
+  String get wifiCodeMatch => 'They match';
+
+  @override
+  String get wifiCodeDiffer => 'They\'re different';
+
+  @override
+  String get wifiPairedComputers => 'Paired computers';
+
+  @override
+  String get wifiNoComputers => 'No computers paired yet';
+
+  @override
+  String get wifiForget => 'Forget';
+
+  @override
+  String wifiComputerName(String id) {
+    return 'Computer $id';
+  }
+
+  @override
+  String get wifiPaired => 'Computer paired';
+
+  @override
+  String get wifiPairFailed => 'Pairing was not completed';
+
+  @override
+  String get wifiClose => 'Close';
 }
