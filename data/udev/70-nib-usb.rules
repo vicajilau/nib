@@ -1,0 +1,16 @@
+# Lets the person using the computer talk to an Android device over USB, which Nib needs to
+# reach it without USB debugging. "uaccess" grants access only to the user logged in at the
+# machine, and only while they are.
+#
+# Install with:
+#   sudo cp 70-nib-usb.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload
+#   sudo udevadm trigger --subsystem-match=usb
+# and unplug and replug the device.
+
+# A device in Android Open Accessory mode.
+SUBSYSTEM=="usb", ATTR{idVendor}=="18d1", ATTR{idProduct}=="2d0[0145]", TAG+="uaccess"
+
+# Android devices before they switch to it, by vendor.
+SUBSYSTEM=="usb", ATTR{idVendor}=="18d1|04e8|2717|22b8|12d1|0bb4|1004|0fce|2a70|22d9|2d95|05c6|19d2", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="0502|0b05|17ef|1bbb|1949|054c|0489|413c|1782|2ae5|2916|0e8d|1ebf|0471", TAG+="uaccess"

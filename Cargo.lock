@@ -838,6 +838,7 @@ dependencies = [
  "gtk4",
  "ksni",
  "libadwaita",
+ "libc",
  "reis",
  "thiserror",
  "tokio",

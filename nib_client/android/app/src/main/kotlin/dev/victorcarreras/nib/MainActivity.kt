@@ -1,10 +1,15 @@
 package dev.victorcarreras.nib
 
+import android.content.Intent
+import android.hardware.usb.UsbAccessory
+import android.hardware.usb.UsbManager
 import android.media.MediaCodec
 import android.media.MediaFormat
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Surface
 import android.view.WindowManager
@@ -34,11 +39,59 @@ class MainActivity : FlutterActivity() {
     private var socket: Socket? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
+    private var usbBridge: UsbAccessoryBridge? = null
 
     /** A second display must not time out, whether it is streaming or waiting for the host. */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        openAccessory(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openAccessory(intent)
+    }
+
+    override fun onDestroy() {
+        usbBridge?.close()
+        super.onDestroy()
+    }
+
+    /**
+     * When the computer connected as a USB accessory instead of through ADB, serves the video
+     * and input ports over that link.
+     */
+    private fun openAccessory(intent: Intent?) {
+        if (intent?.action != UsbManager.ACTION_USB_ACCESSORY_ATTACHED) return
+        val accessory: UsbAccessory? = if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(UsbManager.EXTRA_ACCESSORY, UsbAccessory::class.java)
+        } else {
+            @Suppress("DEPRECATION") intent.getParcelableExtra(UsbManager.EXTRA_ACCESSORY)
+        }
+        val descriptor = accessory?.let {
+            (getSystemService(USB_SERVICE) as UsbManager).openAccessory(it)
+        }
+        if (descriptor == null) {
+            Log.w(TAG, "The USB accessory couldn't be opened")
+            return
+        }
+        usbBridge?.close()
+        usbBridge = UsbAccessoryBridge(descriptor, describeDevice()) { usbBridge = null }.also { it.start() }
+    }
+
+    /** What the computer needs to know about this device, as `key=value` lines. */
+    private fun describeDevice(): String {
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealMetrics(metrics)
+        val marketName = runCatching {
+            Class.forName("android.os.SystemProperties")
+                .getMethod("get", String::class.java)
+                .invoke(null, "ro.product.marketname") as String
+        }.getOrDefault("")
+        val name = marketName.ifBlank { Build.MODEL }
+        val tablet = resources.configuration.smallestScreenWidthDp >= 600
+        return "name=$name\ntablet=${if (tablet) 1 else 0}\nwidth=${metrics.widthPixels}\nheight=${metrics.heightPixels}\n"
     }
 
     /** Registers the `dev.victorcarreras.nib/decoder` method channel handling `startDecoding`/`stopDecoding` calls from Dart. */
