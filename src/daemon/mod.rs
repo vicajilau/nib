@@ -109,9 +109,15 @@ pub fn is_available(serial: &str) -> bool {
     !wifi_service::is_paired_key(serial) || wifi_service::details(serial).1
 }
 
-/// Whether a listed entry is a device waiting to be paired rather than one to stream to.
+/// Whether a listed entry is waiting to be paired rather than ready to stream to: a new device,
+/// or a paired one that opened its pairing window again.
 pub fn is_pairing_candidate(serial: &str) -> bool {
-    wifi_service::is_pair_key(serial)
+    wifi_service::is_pairing(serial)
+}
+
+/// Whether the entry is a Wi-Fi device this computer is paired with.
+pub fn is_paired_wifi(serial: &str) -> bool {
+    wifi_service::is_paired_key(serial)
 }
 
 /// Pairs with a device that is waiting to be, asking `confirm` whether the six digits it gets

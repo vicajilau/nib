@@ -65,6 +65,20 @@ fn seen() -> Vec<Found> {
     discovery().map(Discovery::snapshot).unwrap_or_default()
 }
 
+/// The devices on the network waiting to be paired that aren't one we already know. A known
+/// device that opens its pairing window is the same device, so it keeps its single entry instead
+/// of showing up a second time.
+fn new_candidates<'a>(seen: &'a [Found], trusted_hex: &[String]) -> Vec<&'a Found> {
+    seen.iter()
+        .filter(|f| f.pairing && !trusted_hex.iter().any(|h| f.claims(h)))
+        .collect()
+}
+
+/// Whether the device with this fingerprint is on the network waiting to be paired.
+fn waiting_to_pair(seen: &[Found], fingerprint_hex: &str) -> bool {
+    seen.iter().any(|f| f.pairing && f.claims(fingerprint_hex))
+}
+
 pub fn key_for(fingerprint: &Fingerprint) -> String {
     format!("{KEY_PREFIX}{}", fingerprint.to_hex())
 }
@@ -76,20 +90,30 @@ fn fingerprint_of(key: &str) -> Option<Fingerprint> {
 /// Every Wi-Fi entry to list: each paired device, whether or not it is on the network right
 /// now, and each device on the network that is waiting to be paired.
 pub fn keys() -> Vec<String> {
-    let mut keys: Vec<String> = TRUST
+    let trusted: Vec<Fingerprint> = TRUST
         .lock()
         .unwrap()
         .devices()
         .iter()
-        .map(|d| key_for(&d.fingerprint))
+        .map(|d| d.fingerprint)
         .collect();
+    let trusted_hex: Vec<String> = trusted.iter().map(|f| f.to_hex()).collect();
+    let mut keys: Vec<String> = trusted.iter().map(key_for).collect();
     keys.extend(
-        seen()
+        new_candidates(&seen(), &trusted_hex)
             .into_iter()
-            .filter(|f| f.pairing)
             .map(|f| format!("{PAIR_PREFIX}{}", f.fullname)),
     );
     keys
+}
+
+/// Whether an entry is waiting to be paired: a new device doing so, or a paired one that has
+/// opened its pairing window again (typically because it forgot this computer).
+pub fn is_pairing(key: &str) -> bool {
+    match fingerprint_of(key) {
+        Some(fingerprint) => waiting_to_pair(&seen(), &fingerprint.to_hex()),
+        None => is_pair_key(key),
+    }
 }
 
 /// Display name of a Wi-Fi entry, and whether it can be used right now.
@@ -173,13 +197,14 @@ pub fn pair_with(
     key: &str,
     confirm: impl FnOnce(&str) -> bool,
 ) -> Result<PairedDevice, PairingFailure> {
-    let fullname = key
-        .strip_prefix(PAIR_PREFIX)
-        .ok_or_else(|| DaemonError::other("This device isn't waiting to be paired"))?;
-    let found = seen()
-        .into_iter()
-        .find(|f| f.fullname == fullname && f.pairing)
-        .ok_or_else(|| DaemonError::other("The device is no longer waiting to be paired"))?;
+    let all = seen();
+    let found = if let Some(fullname) = key.strip_prefix(PAIR_PREFIX) {
+        all.iter().find(|f| f.fullname == fullname && f.pairing)
+    } else {
+        let hex = fingerprint_of(key).map(|f| f.to_hex());
+        hex.and_then(|hex| all.iter().find(|f| f.pairing && f.claims(&hex)))
+    }
+    .ok_or_else(|| DaemonError::other("The device is no longer waiting to be paired"))?;
     let paired = pair(found.addr, &*identity()?, &glib::host_name(), confirm)?;
     TRUST
         .lock()
@@ -191,4 +216,56 @@ pub fn pair_with(
         })
         .map_err(DaemonError::from)?;
     Ok(paired)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::SocketAddr;
+
+    fn found(id: &str, pairing: bool) -> Found {
+        Found {
+            fullname: format!("Nib-{id}"),
+            id: id.to_string(),
+            pairing,
+            name: None,
+            addr: SocketAddr::from(([192, 168, 1, 2], 4000)),
+        }
+    }
+
+    const KNOWN: &str = "0123456789abcdef";
+    const OTHER: &str = "fedcba9876543210";
+
+    fn known_hex() -> Vec<String> {
+        vec![format!("{KNOWN}{}", "0".repeat(48))]
+    }
+
+    #[test]
+    fn a_new_device_waiting_to_pair_is_offered() {
+        let seen = [found(OTHER, true)];
+        assert_eq!(new_candidates(&seen, &known_hex()).len(), 1);
+    }
+
+    #[test]
+    fn a_known_device_that_opens_its_window_is_not_listed_twice() {
+        let seen = [found(KNOWN, true), found(OTHER, true)];
+        let candidates = new_candidates(&seen, &known_hex());
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].id, OTHER);
+    }
+
+    #[test]
+    fn devices_not_waiting_to_pair_are_not_offered() {
+        let seen = [found(OTHER, false)];
+        assert!(new_candidates(&seen, &known_hex()).is_empty());
+    }
+
+    #[test]
+    fn a_known_device_is_waiting_to_pair_only_while_it_says_so() {
+        let hex = &known_hex()[0];
+        assert!(waiting_to_pair(&[found(KNOWN, true)], hex));
+        assert!(!waiting_to_pair(&[found(KNOWN, false)], hex));
+        assert!(!waiting_to_pair(&[found(OTHER, true)], hex));
+        assert!(!waiting_to_pair(&[], hex));
+    }
 }

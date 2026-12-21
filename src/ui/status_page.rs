@@ -689,11 +689,7 @@ impl ConnectionStatusPage {
                     });
 
                     // A paired Wi-Fi device can be forgotten, which refuses it from then on.
-                    if crate::daemon::Connection::of(&info.serial)
-                        == crate::daemon::Connection::Wifi
-                        && !info.pairing
-                        && !info.is_streaming
-                    {
+                    if crate::daemon::is_paired_wifi(&info.serial) && !info.is_streaming {
                         let forget = gtk4::Button::with_label(i18n::tr("forget_device"));
                         forget.add_css_class("flat");
                         forget.set_valign(gtk4::Align::Center);
