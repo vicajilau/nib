@@ -270,5 +270,5 @@ footer.site a { color: var(--muted); }
 
 @media (max-width: 560px) {
   .step { grid-template-columns: 1fr; }
-  nav.main a:not(.lang) { display: none; }
+  nav.main > a { display: none; }
 }
