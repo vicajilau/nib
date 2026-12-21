@@ -40,3 +40,29 @@ thiserror = "2.0"
 
 # System Tray / StatusNotifierItem
 ksni = { version = "0.3", features = ["blocking"] }
+
+# The .deb package, built with `cargo deb` (see .github/workflows/release.yml).
+[package.metadata.deb]
+maintainer = "Victor C. <34163765+vicajilau@users.noreply.github.com>"
+section = "gnome"
+priority = "optional"
+extended-description = """\
+Nib turns an Android tablet or phone into a low-latency external display for GNOME, \
+with multitouch and stylus input, over a USB cable or over an encrypted Wi-Fi connection. \
+The package installs the udev rule that lets the person at the computer reach a device \
+over the cable without USB debugging."""
+# The libraries the binary links against are found automatically; these are the GStreamer
+# plugins it uses by name, which no link-time dependency would pull in.
+depends = "$auto, gstreamer1.0-plugins-base, gstreamer1.0-plugins-bad, gstreamer1.0-pipewire"
+# x264enc is the software encoder, used when there is no hardware one. The portal backend is
+# what shows the screen-sharing prompt.
+recommends = "gstreamer1.0-plugins-ugly, xdg-desktop-portal-gnome"
+maintainer-scripts = "data/debian"
+assets = [
+    ["target/release/nib", "usr/bin/", "755"],
+    ["data/dev.victorcarreras.Nib.desktop", "usr/share/applications/", "644"],
+    ["data/dev.victorcarreras.Nib.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["data/icons/hicolor/scalable/apps/dev.victorcarreras.Nib.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["data/udev/70-nib-usb.rules", "usr/lib/udev/rules.d/", "644"],
+    ["README.md", "usr/share/doc/nib/README.md", "644"],
+]

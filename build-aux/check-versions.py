@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """Verify that the version is declared identically everywhere it appears.
 
-The version lives in three places that nothing keeps in step:
+The version lives in two places that nothing keeps in step:
 
-  Cargo.toml     drives config::VERSION, which is what the About dialog shows
-  meson.build    the version the installed build reports
+  Cargo.toml     drives config::VERSION, which is what the About dialog shows, and the
+                 version of the .deb package
   metainfo.xml   the newest <release>, which is what AppStream and software
                  centres display
 
-They drifted before: v0.1.1 and v0.1.2 were both tagged while Cargo.toml still said
-0.1.0, so the released app reported the wrong version in its About dialog and the
-metainfo listed no release for either tag.
+If they drift, a release reports the wrong version in its About dialog, or AppStream
+lists no release for it.
 
-Checking the three against each other catches a partial bump. It does not catch the
+Checking the two against each other catches a partial bump. It does not catch the
 failure that actually happened, where nothing was bumped at all, so --expect takes the
 version a release is claiming to be (the tag, without its leading v) and requires the
 declarations to match it. CI passes that on tag pushes.
@@ -31,7 +30,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CARGO_TOML = REPO_ROOT / "Cargo.toml"
-MESON_BUILD = REPO_ROOT / "meson.build"
 METAINFO = REPO_ROOT / "data" / "dev.victorcarreras.Nib.metainfo.xml"
 
 
@@ -46,14 +44,6 @@ def version_key(version: str) -> tuple[int, ...]:
 def cargo_version() -> str:
     with CARGO_TOML.open("rb") as f:
         return tomllib.load(f)["package"]["version"]
-
-
-def meson_version() -> str:
-    # The project() call spans several lines, so match the version key rather than parse it.
-    match = re.search(r"^\s*version:\s*'([^']+)'", MESON_BUILD.read_text(), re.M)
-    if not match:
-        raise SystemExit(f"No version: found in {MESON_BUILD.name}")
-    return match.group(1)
 
 
 def metainfo_version() -> str:
@@ -76,7 +66,6 @@ def main() -> int:
 
     found = {
         "Cargo.toml": cargo_version(),
-        "meson.build": meson_version(),
         f"{METAINFO.name} (newest release)": metainfo_version(),
     }
 

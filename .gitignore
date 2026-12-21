@@ -2,8 +2,7 @@
 /target/
 **/*.rs.bk
 
-# Meson build artifacts
-/_build/
+# Build artifacts
 /build/
 
 # Editor & IDE temporary files

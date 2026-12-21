@@ -1,0 +1,11 @@
+#!/bin/sh
+# Applies the udev rule right away, so a device plugged in after installing works without
+# rebooting. Devices already plugged in need to be unplugged and plugged in again.
+set -e
+
+if [ "$1" = "configure" ] && command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload || true
+    udevadm trigger --subsystem-match=usb --action=add || true
+fi
+
+exit 0

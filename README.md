@@ -78,7 +78,15 @@ graph TD
 
 ## Distribution & Packaging
 
-Nib is meant to be installed from a `.deb` package through an apt repository. That package will also install the udev rule the USB cable needs. It isn't published yet, so for now Nib is built from source (see [Building & Running](#building--running)).
+Nib is installed from a `.deb` package, which also installs the udev rule the USB cable needs. An apt repository to install and update it from is planned and isn't published yet. Until then, build the package yourself:
+
+```bash
+cargo install cargo-deb --locked
+cargo deb
+sudo apt install ./target/debian/nib_*.deb
+```
+
+Unplug and replug the device after installing, so the udev rule applies to it. You can also run Nib from source (see [Building & Running](#building--running)).
 
 ---
 
@@ -90,7 +98,7 @@ Nib reaches your Android device over a USB cable or over your Wi-Fi network. Ins
 2. Open the Nib app on the device (or accept the prompt Android shows when it is plugged in).
 3. Launch Nib on the desktop — the device should appear in the device list, ready to stream.
 
-No USB debugging is needed: Nib uses Android's own accessory mode. The one requirement is a udev rule that lets your user open the device while it is in that mode. The `.deb` package will install it for you; if you build from source, copy it once:
+No USB debugging is needed: Nib uses Android's own accessory mode. The one requirement is a udev rule that lets your user open the device while it is in that mode. The `.deb` package installs it for you; if you build from source, copy it once:
 
 ```bash
 sudo cp data/udev/70-nib-usb.rules /etc/udev/rules.d/
