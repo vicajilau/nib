@@ -36,7 +36,7 @@
  "copy_button": "Copy",
  "prefer_a_file_download": "Prefer a file? Download the <code>.deb</code> from the <a href=\"https://github.com/vicajilau/nib/releases/latest\">latest release</a>.",
  "install_the_app_on": "Install the app on the tablet",
- "the_android_app_isn": "Download the APK from the <a href=\"https://github.com/vicajilau/nib/releases/latest\">latest release</a> and open it on the tablet. Android will ask you to allow installs from your browser or file manager. You can also build it from source: the steps are in the <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
+ "the_android_app_isn": "Download the app and open the file on the tablet. Android will ask you to allow installs from your browser or file manager. You can also build it from source: the steps are in the <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
  "connect_and_start": "Connect and start",
  "plug_the_tablet_in": "Plug the tablet in, open the Nib app, then open Nib on your PC and press <strong>Start Stream</strong>. After installing, unplug and replug the cable once so it is recognised.",
  "cable_or_wi_fi_your_choice": "Cable or Wi-Fi, your choice",
@@ -80,5 +80,6 @@
  "i_found_a_bug": "I found a bug or I want a feature",
  "open_an_issue_on": "Open an <a href=\"https://github.com/vicajilau/nib/issues\">issue on GitHub</a>. Contributions are welcome.",
  "nib_is_free_software": "Nib is free software, GPL-3.0-or-later.",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Source</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Releases</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>"
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Source</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Releases</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>",
+ "download_apk": "Download the Android app"
 }

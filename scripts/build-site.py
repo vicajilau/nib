@@ -10,6 +10,7 @@ at the root and every other language under its own folder, e.g. /es/.
 """
 import html
 import json
+import os
 import re
 import shutil
 import sys
@@ -103,6 +104,18 @@ def detection_script():
     )
 
 
+def release_values():
+    """The download link of the newest Android app, passed in by the Pages workflow.
+
+    Without it (a local build, or a release that has no app) the button points to the page of
+    the latest release, which always works.
+    """
+    url = os.environ.get("NIB_APK_URL") or "https://github.com/vicajilau/nib/releases/latest"
+    version = os.environ.get("NIB_APK_VERSION", "")
+    label = f" · {html.escape(version)}" if version else ""
+    return {"apk_url": html.escape(url, quote=True), "apk_version_label": label}
+
+
 def render(template, code, tag, direction, strings):
     values = dict(strings)
     values.update(
@@ -113,6 +126,7 @@ def render(template, code, tag, direction, strings):
         hreflangs=hreflangs(),
         switcher=switcher(code),
         head_script=detection_script() if code == "en" else "",
+        **release_values(),
     )
     # Attribute values are escaped; body texts are trusted markup written in the JSON files.
     for key in ("title", "description", "og_description", "hero_alt", "copied", "nav_label"):

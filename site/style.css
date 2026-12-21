@@ -142,6 +142,7 @@ nav.main details.langs {
   background: var(--surface);
   color: var(--text);
 }
+.step .buttons { justify-content: flex-start; margin-top: .9rem; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .btn:hover { filter: brightness(1.05); }
 .note { color: var(--muted); font-size: .95rem; }

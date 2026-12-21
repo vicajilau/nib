@@ -38,8 +38,22 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The download button points straight at the newest app, so people do not have to open the
+      # release page. The file name carries the version, so it is looked up here rather than
+      # written in the page. With no release yet, or none with an app, the page falls back to the
+      # release page.
       - name: Build the website
-        run: python3 scripts/build-site.py public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName || true)
+          if [ -n "$tag" ]; then
+            url=$(gh release view "$tag" --json assets --jq '[.assets[] | select(.name | endswith(".apk"))][0].url // empty')
+            if [ -n "$url" ]; then
+              export NIB_APK_URL="$url" NIB_APK_VERSION="$tag"
+            fi
+          fi
+          python3 scripts/build-site.py public
 
       # The repository is rebuilt from scratch every time, so it needs every version's package.
       # They are attached to their own releases.
@@ -71,10 +85,10 @@ jobs:
           ./scripts/build-apt-repo.sh debs public/apt
           cp scripts/apt-index.html public/apt/index.html
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
       - name: Publish to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

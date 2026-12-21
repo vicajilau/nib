@@ -36,7 +36,7 @@
  "copy_button": "Kopieren",
  "prefer_a_file_download": "Lieber eine Datei? Lade die <code>.deb</code> von der <a href=\"https://github.com/vicajilau/nib/releases/latest\">neuesten Version</a> herunter.",
  "install_the_app_on": "Die App auf dem Tablet installieren",
- "the_android_app_isn": "Lade die APK von der <a href=\"https://github.com/vicajilau/nib/releases/latest\">neuesten Version</a> herunter und öffne sie auf dem Tablet. Android bittet dich, Installationen aus deinem Browser oder Dateimanager zu erlauben. Du kannst sie auch aus dem Quellcode bauen: Die Schritte stehen in der <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
+ "the_android_app_isn": "Lade die App herunter und öffne die Datei auf dem Tablet. Android bittet dich, Installationen aus deinem Browser oder Dateimanager zu erlauben. Du kannst sie auch aus dem Quellcode bauen: Die Schritte stehen in der <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
  "connect_and_start": "Verbinden und starten",
  "plug_the_tablet_in": "Schließe das Tablet an, öffne die Nib-App, öffne dann Nib auf dem PC und drücke auf <strong>Übertragung starten</strong>. Ziehe nach der Installation das Kabel einmal ab und stecke es wieder an, damit es erkannt wird.",
  "cable_or_wi_fi_your_choice": "Kabel oder WLAN, du hast die Wahl",
@@ -80,5 +80,6 @@
  "i_found_a_bug": "Ich habe einen Fehler gefunden oder wünsche mir eine Funktion",
  "open_an_issue_on": "Eröffne ein <a href=\"https://github.com/vicajilau/nib/issues\">Issue auf GitHub</a>. Beiträge sind willkommen.",
  "nib_is_free_software": "Nib ist freie Software, GPL-3.0-or-later.",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Quellcode</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versionen</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>"
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Quellcode</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versionen</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>",
+ "download_apk": "Android-App herunterladen"
 }
