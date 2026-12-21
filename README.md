@@ -8,9 +8,28 @@
   <a href="https://github.com/vicajilau/nib/actions/workflows/ci.yml">
     <img src="https://github.com/vicajilau/nib/actions/workflows/ci.yml/badge.svg" alt="CI status">
   </a>
+  <a href="https://github.com/vicajilau/nib/actions/workflows/pages.yml">
+    <img src="https://github.com/vicajilau/nib/actions/workflows/pages.yml/badge.svg" alt="Website status">
+  </a>
+  <a href="https://github.com/vicajilau/nib/releases/latest">
+    <img src="https://img.shields.io/github/v/release/vicajilau/nib" alt="Latest release">
+  </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg" alt="License: GPL-3.0-or-later">
   </a>
+</p>
+
+<p align="center">
+  <a href="https://vicajilau.github.io/nib/">
+    <img src="https://img.shields.io/badge/website-vicajilau.github.io%2Fnib-e66100" alt="Website">
+  </a>
+  <a href="https://github.com/vicajilau/nib/releases/latest">
+    <img src="https://img.shields.io/badge/Android-app%20APK-3DDC84?logo=android&logoColor=white" alt="Android app">
+  </a>
+  <a href="https://vicajilau.github.io/nib/apt/">
+    <img src="https://img.shields.io/badge/Debian%20%2F%20Ubuntu-apt%20repository-A81D33?logo=debian&logoColor=white" alt="apt repository">
+  </a>
+  <img src="https://img.shields.io/badge/languages-12-blue" alt="12 languages">
 </p>
 
 **Nib** is an open-source desktop app for **GNOME**. It turns an **Android tablet or phone** into a low-latency external secondary display with multitouch and stylus support.
