@@ -1,7 +1,7 @@
 use ashpd::desktop::ResponseError;
 
 /// Unified error type for daemon-side failures: portal/D-Bus session setup, GStreamer pipeline
-/// construction, and ADB/socket I/O. Replaces ad-hoc `Result<_, String>` so callers can match on
+/// construction, and USB/socket I/O. Replaces ad-hoc `Result<_, String>` so callers can match on
 /// specific failure kinds (e.g. a user-cancelled portal request) instead of matching on
 /// human-readable message text.
 #[derive(Debug, thiserror::Error)]

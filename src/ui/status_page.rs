@@ -23,7 +23,7 @@ static TOKIO_RT: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
 });
 
 /// How many devices can hold a port pair at once. Bounds the port range Nib occupies to
-/// 6000..=6019, matching what the client's `adb reverse` mapping expects.
+/// 6000..=6019, matching what the client expects.
 const MAX_DEVICE_SLOTS: u16 = 10;
 
 /// Maps a slot index to its (video, input) TCP port pair.
@@ -86,7 +86,7 @@ mod imp {
         pub devices_group: adw::PreferencesGroup,
         /// Action rows currently displayed, kept in sync with `known_devices`.
         pub device_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
-        /// Active streaming daemons keyed by ADB device serial.
+        /// Active streaming daemons keyed by device key.
         pub daemons: Rc<RefCell<HashMap<String, NibDaemon>>>,
         /// Selects between extending the desktop and mirroring the primary display.
         pub mode_row: adw::ComboRow,
@@ -95,7 +95,7 @@ mod imp {
         /// Port slot reserved for each device serial, released when the device goes away with
         /// no daemon still attached to it. See `ConnectionStatusPage::ports_for_serial`.
         pub port_slots: Rc<RefCell<HashMap<String, u16>>>,
-        /// Cache of resolved (display name, is_tablet) per serial, to avoid repeated ADB queries.
+        /// Cache of resolved (display name, is_tablet) per key, to avoid repeated lookups.
         pub cached_details: Rc<RefCell<HashMap<String, (String, bool)>>>,
         /// Last rendered device info list, used to skip UI rebuilds when nothing changed.
         pub cached_device_infos: Rc<RefCell<Vec<GroupView>>>,
@@ -151,7 +151,7 @@ impl ConnectionStatusPage {
     /// later call. Returns `None` once all `MAX_DEVICE_SLOTS` slots are taken.
     ///
     /// Deriving the slot from a hash of the serial instead would be simpler, but two
-    /// simultaneously connected devices could then land on the same pair - ADB serials from
+    /// simultaneously connected devices could then land on the same pair - USB serials from
     /// one vendor share a prefix and differ in very few bytes - and the second stream's
     /// `TcpListener::bind` would fail after the session had already been set up. Handing out
     /// slots from a pool makes a collision impossible by construction.
@@ -178,7 +178,7 @@ impl ConnectionStatusPage {
 
     /// Releases the port slots of devices that are neither connected nor still owned by a
     /// daemon, so a long-running session doesn't exhaust the pool as devices come and go.
-    /// A device that merely blinks out of `adb devices` while a stream is running keeps its
+    /// A device that merely blinks out of the device list while a stream is running keeps its
     /// slot, since its daemon still holds the bound ports.
     fn release_unused_port_slots(&self, connected: &[String]) {
         let imp = self.imp();
@@ -468,7 +468,7 @@ impl ConnectionStatusPage {
         self.start_device_monitoring();
     }
 
-    /// Polls `adb devices` every 3 seconds on the Tokio runtime and applies updates on the
+    /// Polls the device list every 3 seconds on the Tokio runtime and applies updates on the
     /// GTK main thread.
     fn start_device_monitoring(&self) {
         let self_weak = self.downgrade();
@@ -749,7 +749,7 @@ impl ConnectionStatusPage {
                     info.serial.chars().skip(5).take(8).collect::<String>()
                 )
             }
-            None => format!("ADB Serial: {}", info.serial),
+            None => info.serial.clone(),
         };
         row.set_subtitle(&if info.pairing {
             i18n::tr("wifi_waiting_pair").to_string()
@@ -988,7 +988,7 @@ mod tests {
 
     #[test]
     fn distinct_serials_never_share_a_slot() {
-        // Two pairs of realistic ADB serials that each collide under the sum-of-bytes hash the
+        // Two pairs of realistic device serials that each collide under the sum-of-bytes hash the
         // old scheme derived slots from: transposing any two characters leaves the sum, and so
         // the slot, unchanged. Both pairs used to be handed the same port pair.
         let serials = ["R58N12ABCDE", "R58N12ABCED", "ZY22GHKLMN", "ZY22GHKLNM"];

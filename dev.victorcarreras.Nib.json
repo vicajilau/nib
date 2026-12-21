@@ -30,20 +30,6 @@
     ],
     "modules": [
         {
-            "name": "adb",
-            "buildsystem": "simple",
-            "sources": [
-                {
-                    "type": "archive",
-                    "url": "https://dl.google.com/android/repository/platform-tools_r37.0.0-linux.zip",
-                    "sha256": "198ae156ab285fa555987219af237b31102fefe8b9d2bc274708a8d4f2865a07"
-                }
-            ],
-            "build-commands": [
-                "install -D adb /app/bin/adb"
-            ]
-        },
-        {
             "name": "nib",
             "buildsystem": "meson",
             "config-opts": [

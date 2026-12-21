@@ -103,7 +103,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * When the computer connected as a USB accessory instead of through ADB, serves the video
+     * When the computer connected as a USB accessory, serves the video
      * and input ports over that link.
      */
     private fun openAccessory(intent: Intent?) {

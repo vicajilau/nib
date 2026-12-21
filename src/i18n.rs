@@ -41,8 +41,6 @@ pub fn tr(key: &str) -> &'static str {
             }
         }
         "conn_usb" => "USB",
-        "conn_adb_usb" => "USB (ADB)",
-        "conn_adb_wifi" => "Wi-Fi (ADB)",
         "conn_wifi" => "Wi-Fi",
         "conn_wifi_tip" => {
             if spanish {
@@ -154,20 +152,6 @@ pub fn tr(key: &str) -> &'static str {
                 "Conectado por cable USB, sin depuración USB"
             } else {
                 "Connected over the USB cable, without USB debugging"
-            }
-        }
-        "conn_adb_usb_tip" => {
-            if spanish {
-                "Conectado por cable USB mediante ADB, con la depuración USB activada"
-            } else {
-                "Connected over the USB cable through ADB, with USB debugging on"
-            }
-        }
-        "conn_adb_wifi_tip" => {
-            if spanish {
-                "Conectado por Wi-Fi mediante ADB"
-            } else {
-                "Connected over Wi-Fi through ADB"
             }
         }
         "gestures_group_title" => {

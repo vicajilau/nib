@@ -1,4 +1,3 @@
-pub mod adb_transport;
 pub mod eis;
 pub mod error;
 pub mod grouping;
@@ -9,7 +8,6 @@ pub mod usb_transport;
 pub mod virtual_monitor;
 pub mod wifi;
 
-use adb_transport::AdbTransportManager;
 pub use error::DaemonError;
 use input_injector::InputServer;
 use screencast::ScreencastPipeline;
@@ -19,27 +17,18 @@ use virtual_monitor::{DisplayMode, VirtualMonitorManager};
 use wifi::bridge::WifiBridge;
 use wifi::service as wifi_service;
 
-/// Android-side ports that `nib`'s companion app listens on; `adb reverse` maps these to the
-/// per-device local ports chosen in `StreamConfig`.
+/// Android-side ports that `nib`'s companion app uses; the link carries them to the per-device
+/// local ports chosen in `StreamConfig`.
 const DEVICE_VIDEO_PORT: u16 = 6000;
 const DEVICE_INPUT_PORT: u16 = 6001;
 
-/// Every device that can be streamed to: those ADB lists, plus Android devices on the USB bus that
-/// ADB doesn't see. Setting `NIB_TRANSPORT=usb` leaves ADB out, to exercise the USB link alone.
+/// Every device that can be streamed to: Android devices on the USB bus, those being switched
+/// to accessory mode, and the Wi-Fi ones, paired or waiting to be.
 pub fn list_devices() -> Vec<String> {
-    let adb_only_off = std::env::var("NIB_TRANSPORT").is_ok_and(|v| v == "usb");
-    let mut devices = if adb_only_off {
-        Vec::new()
-    } else {
-        AdbTransportManager::list_devices()
-    };
-    for device in usb_transport::list_devices() {
-        let key = device.key();
-        let seen_by_adb = devices.contains(&device.serial);
-        if !seen_by_adb && !devices.contains(&key) {
-            devices.push(key);
-        }
-    }
+    let mut devices: Vec<String> = usb_transport::list_devices()
+        .iter()
+        .map(|device| device.key())
+        .collect();
     for key in usb_transport::switching() {
         if !devices.contains(&key) {
             devices.push(key);
@@ -49,28 +38,24 @@ pub fn list_devices() -> Vec<String> {
     devices
 }
 
-/// `list_devices`, with the entries of one physical device put together: the cable, Nib's Wi-Fi
-/// and ADB for the same tablet are one group, the way to reach it by default first.
-#[allow(
-    dead_code,
-    reason = "the device list switches to groups in the next step"
-)]
+/// A screen size held in landscape, with even sides as H.264 requires.
+fn landscape_even(w: u32, h: u32) -> (u32, u32) {
+    (w.max(h) & !1, w.min(h) & !1)
+}
+
+/// `list_devices`, with the entries of one physical device put together: the cable and Nib's
+/// Wi-Fi for the same tablet are one group, the way to reach it by default first.
 pub fn list_device_groups() -> Vec<grouping::Group> {
     grouping::group(&list_devices(), |key| {
         grouping::id_of(key, crate::settings::load_device_id)
     })
 }
 
-/// How a device from `list_devices` is reached, for showing the user: the medium first, then the
-/// method when more than one runs over it.
+/// How a device from `list_devices` is reached, for showing the user.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Connection {
     /// Android Open Accessory over the USB cable; needs no USB debugging.
     Usb,
-    /// ADB over the USB cable, which needs USB debugging on the device.
-    AdbUsb,
-    /// ADB over the network (`ip:port` serial).
-    AdbWifi,
     /// Nib's own encrypted connection over the network.
     Wifi,
 }
@@ -79,12 +64,8 @@ impl Connection {
     pub fn of(serial: &str) -> Self {
         if serial.starts_with(usb_transport::SERIAL_PREFIX) {
             Connection::Usb
-        } else if wifi_service::is_paired_key(serial) || wifi_service::is_pair_key(serial) {
-            Connection::Wifi
-        } else if serial.contains(':') {
-            Connection::AdbWifi
         } else {
-            Connection::AdbUsb
+            Connection::Wifi
         }
     }
 
@@ -92,8 +73,6 @@ impl Connection {
     pub fn label_key(self) -> &'static str {
         match self {
             Connection::Usb => "conn_usb",
-            Connection::AdbUsb => "conn_adb_usb",
-            Connection::AdbWifi => "conn_adb_wifi",
             Connection::Wifi => "conn_wifi",
         }
     }
@@ -102,16 +81,14 @@ impl Connection {
     pub fn tip_key(self) -> &'static str {
         match self {
             Connection::Usb => "conn_usb_tip",
-            Connection::AdbUsb => "conn_adb_usb_tip",
-            Connection::AdbWifi => "conn_adb_wifi_tip",
             Connection::Wifi => "conn_wifi_tip",
         }
     }
 
     pub fn icon_name(self) -> &'static str {
         match self {
-            Connection::Usb | Connection::AdbUsb => "media-removable-symbolic",
-            Connection::AdbWifi | Connection::Wifi => "network-wireless-symbolic",
+            Connection::Usb => "media-removable-symbolic",
+            Connection::Wifi => "network-wireless-symbolic",
         }
     }
 }
@@ -160,7 +137,7 @@ pub fn device_details(serial: &str) -> (String, bool) {
         let lower = name.to_lowercase();
         return (name, !lower.contains("phone") && !lower.contains("pixel"));
     }
-    AdbTransportManager::get_device_details(Some(serial))
+    ("Android device".to_string(), true)
 }
 
 #[cfg(test)]
@@ -170,8 +147,6 @@ mod connection_tests {
     #[test]
     fn serial_prefix_picks_the_connection() {
         assert_eq!(Connection::of("usb:c10dd0800e5c"), Connection::Usb);
-        assert_eq!(Connection::of("c10dd0800e5c"), Connection::AdbUsb);
-        assert_eq!(Connection::of("192.168.1.5:5555"), Connection::AdbWifi);
         assert_eq!(
             Connection::of(&format!("wifi:{}", "a".repeat(64))),
             Connection::Wifi
@@ -266,9 +241,7 @@ impl NibDaemon {
         // over Wi-Fi, instead of through ADB. The app then reports the size of its screen itself.
         let serial_key = self.config.device_serial.clone().unwrap_or_default();
         let over_usb = serial_key.starts_with(usb_transport::SERIAL_PREFIX);
-        let serial_key_for_learning = serial_key.clone();
         let over_wifi = wifi_service::is_paired_key(&serial_key);
-        let without_adb = over_usb || over_wifi;
         let ports = HashMap::from([
             (DEVICE_VIDEO_PORT, video_port),
             (DEVICE_INPUT_PORT, input_port),
@@ -282,21 +255,24 @@ impl NibDaemon {
                     .map_err(|e| DaemonError::other(e.to_string()))??;
             self.link = Some(Link::Usb(bridge));
             if let (Some(serial), Some(id)) = (
-                serial_key_for_learning.strip_prefix(usb_transport::SERIAL_PREFIX),
+                self.config
+                    .device_serial
+                    .as_deref()
+                    .and_then(|k| k.strip_prefix(usb_transport::SERIAL_PREFIX)),
                 hello.id.as_deref(),
             ) {
                 crate::settings::save_device_id(serial, id);
             }
-            adb_transport::landscape_even(hello.width, hello.height)
+            landscape_even(hello.width, hello.height)
         } else if over_wifi {
             let (bridge, hello) =
                 tokio::task::spawn_blocking(move || wifi_service::connect(&serial_key, ports))
                     .await
                     .map_err(|e| DaemonError::other(e.to_string()))??;
             self.link = Some(Link::Wifi(bridge));
-            adb_transport::landscape_even(hello.width, hello.height)
+            landscape_even(hello.width, hello.height)
         } else {
-            AdbTransportManager::screen_size(self.config.device_serial.as_deref())?
+            return Err(DaemonError::other("Unknown device"));
         };
 
         tracing::info!(
@@ -309,36 +285,17 @@ impl NibDaemon {
             height
         );
 
-        // 1. ADB Port Forwarding: map the device's fixed video/input ports to this stream's
-        // unique local PC ports.
-        //
-        // Failing here is fatal to the stream: without the forwards the client can never reach
-        // either socket, so swallowing the error would leave the UI reporting an active stream
-        // that silently carries nothing (which is what an unauthorized device used to look
-        // like). If only the video forward went up, take it back down before returning, so a
-        // failed start doesn't leave half a mapping behind on the device.
-        let serial = self.config.device_serial.as_deref();
-        if !without_adb {
-            AdbTransportManager::setup_port_forwarding(serial, video_port, DEVICE_VIDEO_PORT)?;
-            if let Err(e) =
-                AdbTransportManager::setup_port_forwarding(serial, input_port, DEVICE_INPUT_PORT)
-            {
-                AdbTransportManager::remove_port_forwarding(serial, DEVICE_VIDEO_PORT);
-                return Err(e);
-            }
-        }
-
-        // 2. Portal display session
+        // 1. Portal display session
         let mut vm_mgr = VirtualMonitorManager::default();
         let display = vm_mgr.create_display(self.config.display_mode).await?;
         self.vm_manager = Some(vm_mgr);
         self.config.display_mode = display.mode;
 
-        // 3. Input server, feeding the libei connection
+        // 2. Input server, feeding the libei connection
         let events = eis::start(display.eis, display.mapping_id, (width, height)).await?;
         self.input_server = Some(InputServer::start(events, input_port)?);
 
-        // 4. GStreamer pipeline on the captured node
+        // 3. GStreamer pipeline on the captured node
         if display.mode == DisplayMode::Extend {
             screencast::warm_up(display.node_id, display.pipewire_fd, width, height).await?;
         }
@@ -372,15 +329,9 @@ impl NibDaemon {
         if let Some(mut pipeline) = self.pipeline.take() {
             pipeline.stop();
         }
-        // Retire the forwards only once nothing is listening on either socket. `adb reverse`
-        // mappings live on the device and survive the host process, so skipping this leaves a
-        // stale forward behind after every session.
+        // The link goes down only once nothing is listening on either socket.
         if let Some(mut link) = self.link.take() {
             link.stop();
-        } else {
-            let serial = self.config.device_serial.as_deref();
-            AdbTransportManager::remove_port_forwarding(serial, DEVICE_VIDEO_PORT);
-            AdbTransportManager::remove_port_forwarding(serial, DEVICE_INPUT_PORT);
         }
         if let Some(mut vm_mgr) = self.vm_manager.take() {
             vm_mgr.destroy_display().await;

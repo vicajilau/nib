@@ -1,8 +1,8 @@
 //! The multiplexer shared by every transport that reaches the Nib app over a single link.
 //!
 //! The app listens on loopback ports of its own and every connection it accepts becomes a
-//! channel on the link; this side dials the matching local port for each one. That is what
-//! `adb reverse` does, so the video and input servers work the same whatever carries the bytes.
+//! channel on the link; this side dials the matching local port for each one. The video and
+//! input servers therefore work the same whatever carries the bytes.
 //! Both the USB accessory pipe and the Wi-Fi TLS stream feed a [`Mux`].
 
 use std::collections::HashMap;

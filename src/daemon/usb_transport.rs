@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Key identifying a device reached over USB rather than ADB.
+/// Prefix of the key of a device reached over the USB cable.
 pub const SERIAL_PREFIX: &str = "usb:";
 
 /// Strings the host announces when switching a device to accessory mode. The app's accessory

@@ -26,7 +26,7 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 - **Low-latency video streaming**: Hardware-accelerated H.264 encoding on the host (VA-API / NVENC, with a software fallback) decoded via Android's `MediaCodec` on the device.
 - **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions, using deterministic port-pair allocation (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
 - **No display settings to get right**: the stream is always the size of the device's own screen; you only choose between extending the desktop and mirroring it.
-- **Automatic device classification**: Detects whether a connected Android device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) by querying its market name and physical aspect ratio over ADB.
+- **Automatic device classification**: Detects whether a connected Android device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) from the name and screen size the app reports when the device connects.
 - **Touch & stylus**: the tablet is a real multitouch screen to the desktop, so GNOME's own
   touch handling applies: tap, drag, long press. Multi-finger gestures depend on the device, since
   many Android tablets keep three-finger swipes for themselves. The stylus
@@ -40,14 +40,14 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 ```mermaid
 graph TD
     subgraph Host ["Nib Host (Linux Desktop)"]
-        A[GTK4 / Libadwaita UI - Rust] --> B[ADB Transport Manager]
+        A[GTK4 / Libadwaita UI - Rust] --> B[USB / Wi-Fi Transport]
         A --> C[XDG Desktop Portal - ScreenCast / RemoteDesktop]
         C --> D[GStreamer H.264 Encoder]
     end
 
-    subgraph Transport ["Low-Latency USB / TCP Protocol"]
-        B -->|ADB Reverse| E[Video Stream Socket: 6000+slot*2]
-        B -->|ADB Reverse| F[Input Socket: 6001+slot*2]
+    subgraph Transport ["Low-Latency USB accessory / Wi-Fi link"]
+        B -->|Multiplexed link| E[Video Stream Socket: 6000+slot*2]
+        B -->|Multiplexed link| F[Input Socket: 6001+slot*2]
     end
 
     subgraph Client ["Nib Client (Flutter)"]
@@ -76,11 +76,9 @@ graph TD
 
 ---
 
-## Distribution & Packaging (Flathub)
+## Distribution & Packaging
 
-To deliver a zero-setup, plug-and-play experience:
-
-- **Flatpak packaging** (`dev.victorcarreras.Nib.json`): bundles the `adb` binary directly inside the sandbox, so users can install Nib from **GNOME Software** without installing the Android SDK.
+Nib is meant to be installed from a `.deb` package, which also installs the udev rule the USB cable needs. The Flatpak manifest (`dev.victorcarreras.Nib.json`) is kept building, but the Flatpak sandbox can't install that rule, so it is only useful over Wi-Fi.
 
 ---
 
@@ -99,9 +97,7 @@ sudo cp data/udev/70-nib-usb.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
 ```
 
-The Flatpak sandbox can't install udev rules, so with Flatpak either install the rule the same way or fall back to ADB.
-
-**ADB fallback:** if you prefer ADB, enable **USB debugging** (Settings → About → tap **Build number** 7 times → Developer options) and accept the **"Allow USB debugging?"** prompt. Devices ADB can see are used through ADB.
+The Flatpak sandbox can't install udev rules, so with Flatpak use Wi-Fi, or install the rule on the host the same way.
 
 ### Over Wi-Fi
 
@@ -124,9 +120,9 @@ A pairing lets the computer use the device as a screen and receive its touch and
 
 ### One row per device
 
-A device that can be reached in more than one way (the USB cable, Wi-Fi, ADB) appears as a single row. The row always shows how it is connected, and when there is more than one way, that label is a menu: pick another and Nib remembers the choice for that device. If a stream is running, it restarts over the way you picked.
+A device that can be reached in more than one way (the USB cable and Wi-Fi) appears as a single row. The row always shows how it is connected, and when there is more than one way, that label is a menu: pick another and Nib remembers the choice for that device. If a stream is running, it restarts over the way you picked.
 
-Without a choice, Nib suggests the first way that is ready, in this order: USB cable, Wi-Fi, ADB. The suggestion is marked **Recommended** in the menu.
+Without a choice, Nib suggests the first way that is ready, in this order: USB cable, then Wi-Fi. The suggestion is marked **Recommended** in the menu.
 
 To tell that a cable and a Wi-Fi entry are the same device, Nib learns it the first time you stream to the device over the cable. Until then the device shows up once for each way.
 
@@ -139,10 +135,10 @@ To tell that a cable and a Wi-Fi entry are the same device, Nib learns it the fi
 #### Prerequisites
 ```bash
 # Ubuntu / Debian
-sudo apt install cargo rustc libgtk-4-dev libadwaita-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev adb
+sudo apt install cargo rustc libgtk-4-dev libadwaita-1-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev
 
 # Fedora
-sudo dnf install cargo rust-compiler gtk4-devel libadwaita-devel gstreamer1-devel gstreamer1-plugins-base-devel pipewire-devel android-tools
+sudo dnf install cargo rust-compiler gtk4-devel libadwaita-devel gstreamer1-devel gstreamer1-plugins-base-devel pipewire-devel
 ```
 
 #### Run host

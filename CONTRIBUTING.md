@@ -13,8 +13,8 @@ to run the host app (`cargo run`) and client app (`flutter run`).
 - `src/daemon/` — the streaming pipeline: portal session setup (`virtual_monitor.rs`), libei input
   injection (`eis.rs`),
   GStreamer pipeline construction (`screencast.rs`), the binary input protocol
-  (`input_injector.rs`) and ADB transport
-  (`adb_transport.rs`). `daemon/mod.rs` orchestrates all of these via `NibDaemon`.
+  (`input_injector.rs`), the USB accessory transport
+  (`usb_transport.rs`) and the Wi-Fi one (`wifi/`). `daemon/mod.rs` orchestrates all of these via `NibDaemon`.
 - `src/ui/` — GTK4/Libadwaita widgets (device list, display mode, touch and stylus help).
 - `src/i18n.rs` — the app's translation lookup (`tr(key)`); see its doc comment for why this
   exists instead of gettext.
