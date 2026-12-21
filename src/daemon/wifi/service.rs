@@ -1,0 +1,173 @@
+//! What the rest of the application sees of the Wi-Fi transport: the trusted devices, the ones
+//! found on the network, and connecting or pairing with them.
+//!
+//! Devices are named by keys, like the USB and ADB ones: `wifi:<fingerprint>` for a paired
+//! device and `wifipair:<mDNS name>` for one that is waiting to be paired.
+
+use super::bridge::{pair, PairedDevice, PairingFailure, WifiBridge};
+use super::discovery::{Discovery, Found};
+use super::identity::{Fingerprint, Identity};
+use super::trust::{TrustStore, TrustedDevice, CAP_POINTER};
+use crate::daemon::mux::DeviceHello;
+use crate::daemon::DaemonError;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
+
+pub const KEY_PREFIX: &str = "wifi:";
+pub const PAIR_PREFIX: &str = "wifipair:";
+
+pub fn is_paired_key(key: &str) -> bool {
+    key.starts_with(KEY_PREFIX)
+}
+
+pub fn is_pair_key(key: &str) -> bool {
+    key.starts_with(PAIR_PREFIX)
+}
+
+fn dir() -> PathBuf {
+    glib::user_data_dir().join("nib").join("wifi")
+}
+
+fn identity() -> Result<Arc<Identity>, DaemonError> {
+    static IDENTITY: OnceLock<Arc<Identity>> = OnceLock::new();
+    if let Some(identity) = IDENTITY.get() {
+        return Ok(identity.clone());
+    }
+    let identity = Identity::load_or_create(&dir(), "Nib").map_err(|e| {
+        DaemonError::other(format!("Couldn't set up this computer's identity: {e}"))
+    })?;
+    Ok(IDENTITY.get_or_init(|| Arc::new(identity)).clone())
+}
+
+static TRUST: LazyLock<Mutex<TrustStore>> = LazyLock::new(|| {
+    let path = dir().join("trusted");
+    Mutex::new(TrustStore::load(path.clone()).unwrap_or_else(|e| {
+        tracing::error!("Couldn't read the paired devices: {e}");
+        TrustStore::load(path.with_extension("none")).expect("an absent file is an empty store")
+    }))
+});
+
+fn discovery() -> Option<&'static Discovery> {
+    static DISCOVERY: OnceLock<Option<Discovery>> = OnceLock::new();
+    DISCOVERY
+        .get_or_init(|| match Discovery::start() {
+            Ok(discovery) => Some(discovery),
+            Err(e) => {
+                tracing::warn!("Wi-Fi discovery is unavailable: {e}");
+                None
+            }
+        })
+        .as_ref()
+}
+
+fn seen() -> Vec<Found> {
+    discovery().map(Discovery::snapshot).unwrap_or_default()
+}
+
+pub fn key_for(fingerprint: &Fingerprint) -> String {
+    format!("{KEY_PREFIX}{}", fingerprint.to_hex())
+}
+
+fn fingerprint_of(key: &str) -> Option<Fingerprint> {
+    Fingerprint::from_hex(key.strip_prefix(KEY_PREFIX)?)
+}
+
+/// Every Wi-Fi entry to list: each paired device, whether or not it is on the network right
+/// now, and each device on the network that is waiting to be paired.
+pub fn keys() -> Vec<String> {
+    let mut keys: Vec<String> = TRUST
+        .lock()
+        .unwrap()
+        .devices()
+        .iter()
+        .map(|d| key_for(&d.fingerprint))
+        .collect();
+    keys.extend(
+        seen()
+            .into_iter()
+            .filter(|f| f.pairing)
+            .map(|f| format!("{PAIR_PREFIX}{}", f.fullname)),
+    );
+    keys
+}
+
+/// Display name of a Wi-Fi entry, and whether it can be used right now.
+pub fn details(key: &str) -> (String, bool) {
+    if let Some(fullname) = key.strip_prefix(PAIR_PREFIX) {
+        let name = seen()
+            .into_iter()
+            .find(|f| f.fullname == fullname)
+            .and_then(|f| f.name)
+            .unwrap_or_else(|| "Android device".to_string());
+        return (name, true);
+    }
+    let Some(fingerprint) = fingerprint_of(key) else {
+        return ("Android device".to_string(), false);
+    };
+    let name = TRUST
+        .lock()
+        .unwrap()
+        .get(&fingerprint)
+        .map(|d| d.name.clone())
+        .unwrap_or_else(|| "Android device".to_string());
+    (name, address_of(&fingerprint).is_some())
+}
+
+fn address_of(fingerprint: &Fingerprint) -> Option<std::net::SocketAddr> {
+    let hex = fingerprint.to_hex();
+    seen().into_iter().find(|f| f.claims(&hex)).map(|f| f.addr)
+}
+
+/// Forgets a paired device: it is refused from the next connection on.
+pub fn forget(key: &str) {
+    if let Some(fingerprint) = fingerprint_of(key) {
+        if let Err(e) = TRUST.lock().unwrap().remove(&fingerprint) {
+            tracing::error!("Couldn't forget the device: {e}");
+        }
+    }
+}
+
+/// Connects to a paired device found on the network.
+pub fn connect(
+    key: &str,
+    ports: HashMap<u16, u16>,
+) -> Result<(WifiBridge, DeviceHello), DaemonError> {
+    let fingerprint = fingerprint_of(key)
+        .ok_or_else(|| DaemonError::other("This isn't a paired Wi-Fi device"))?;
+    if TRUST.lock().unwrap().get(&fingerprint).is_none() {
+        return Err(DaemonError::other("This device is no longer paired"));
+    }
+    let addr = address_of(&fingerprint).ok_or_else(|| {
+        DaemonError::other(
+            "The device isn't on the network. Open the Nib app on it, on the same Wi-Fi",
+        )
+    })?;
+    WifiBridge::connect(addr, &*identity()?, fingerprint, ports)
+}
+
+/// Pairs with a device that is waiting to be paired. `confirm` gets the six digits and says
+/// whether the user saw the same ones on the device. Pointer input is all a new device gets.
+pub fn pair_with(
+    key: &str,
+    confirm: impl FnOnce(&str) -> bool,
+) -> Result<PairedDevice, PairingFailure> {
+    let fullname = key
+        .strip_prefix(PAIR_PREFIX)
+        .ok_or_else(|| DaemonError::other("This device isn't waiting to be paired"))?;
+    let found = seen()
+        .into_iter()
+        .find(|f| f.fullname == fullname && f.pairing)
+        .ok_or_else(|| DaemonError::other("The device is no longer waiting to be paired"))?;
+    let paired = pair(found.addr, &*identity()?, confirm)?;
+    TRUST
+        .lock()
+        .unwrap()
+        .add(TrustedDevice {
+            fingerprint: paired.fingerprint,
+            capabilities: CAP_POINTER,
+            name: paired.name.clone(),
+        })
+        .map_err(DaemonError::from)?;
+    Ok(paired)
+}

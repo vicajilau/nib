@@ -5,8 +5,10 @@
 #![allow(dead_code)]
 
 pub mod bridge;
+pub mod discovery;
 pub mod identity;
 pub mod link;
 pub mod pairing;
+pub mod service;
 pub mod tls;
 pub mod trust;

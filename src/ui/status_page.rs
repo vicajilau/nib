@@ -321,6 +321,80 @@ impl ConnectionStatusPage {
         });
     }
 
+    /// Pairs with a device that is waiting to be paired. The six digits it produces are shown
+    /// here for the user to compare with the device's screen; the device is trusted only if the
+    /// user, and the device's own user, confirm they match.
+    pub fn pair_device(&self, key: &str) {
+        let key = key.to_string();
+        let self_weak = self.downgrade();
+        glib::MainContext::default().spawn_local(async move {
+            let _guard = TOKIO_RT.enter();
+            let Some(_pairing) = StartGuard::new(&key) else {
+                return;
+            };
+            let (code_tx, mut code_rx) =
+                tokio::sync::mpsc::unbounded_channel::<(String, std::sync::mpsc::Sender<bool>)>();
+            let key_for_worker = key.clone();
+            let mut worker = TOKIO_RT.spawn_blocking(move || {
+                crate::daemon::pair_device(&key_for_worker, move |code| {
+                    let (answer_tx, answer_rx) = std::sync::mpsc::channel();
+                    if code_tx.send((code.to_string(), answer_tx)).is_err() {
+                        return false;
+                    }
+                    answer_rx.recv().unwrap_or(false)
+                })
+            });
+            let result = loop {
+                tokio::select! {
+                    Some((code, answer)) = code_rx.recv() => {
+                        let accepted = match self_weak.upgrade() {
+                            Some(page) => page.ask_pairing_code(&code).await,
+                            None => false,
+                        };
+                        let _ = answer.send(accepted);
+                    }
+                    done = &mut worker => break done,
+                }
+            };
+            let Some(page) = self_weak.upgrade() else {
+                return;
+            };
+            match result {
+                Ok(Ok(())) => page.notify_user(i18n::tr("pair_done"), "pair-done"),
+                Ok(Err(e)) => {
+                    tracing::warn!("Pairing failed: {e}");
+                    page.notify_user(
+                        &format!("{}: {}", i18n::tr("pair_failed"), e),
+                        "pair-failed",
+                    );
+                }
+                Err(e) => tracing::error!("Pairing task failed: {e}"),
+            }
+        });
+    }
+
+    /// Shows the pairing code and returns whether the user says it matches the device's.
+    async fn ask_pairing_code(&self, code: &str) -> bool {
+        let dialog = adw::AlertDialog::new(
+            Some(i18n::tr("pair_code_title")),
+            Some(&format!(
+                "{}\n\n<span size=\"xx-large\" weight=\"bold\">{} {}</span>",
+                i18n::tr("pair_code_body"),
+                &code[..code.len() / 2],
+                &code[code.len() / 2..]
+            )),
+        );
+        dialog.set_body_use_markup(true);
+        dialog.add_responses(&[
+            ("differ", i18n::tr("pair_differ")),
+            ("match", i18n::tr("pair_match")),
+        ]);
+        dialog.set_response_appearance("match", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("differ"));
+        dialog.set_close_response("differ");
+        dialog.choose_future(Some(self)).await == "match"
+    }
+
     /// Builds the status page layout: device list, touch and stylus help rows, and starts device polling.
     fn setup_ui(&self) {
         let imp = self.imp();
@@ -519,6 +593,8 @@ impl ConnectionStatusPage {
                 name,
                 is_tablet,
                 is_streaming,
+                available: crate::daemon::is_available(serial),
+                pairing: crate::daemon::is_pairing_candidate(serial),
             });
         }
 
@@ -551,13 +627,27 @@ impl ConnectionStatusPage {
                         .strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)
                     {
                         Some(id) => format!("USB: {}", id),
+                        None if crate::daemon::Connection::of(&info.serial)
+                            == crate::daemon::Connection::Wifi =>
+                        {
+                            format!(
+                                "Wi-Fi: {}",
+                                info.serial.chars().skip(5).take(8).collect::<String>()
+                            )
+                        }
                         None => format!("ADB Serial: {}", info.serial),
                     };
-                    row.set_subtitle(&match self.ports_for_serial(&info.serial) {
-                        Some((v_port, i_port)) => {
-                            format!("{} • Ports: Video {} / Input {}", id_label, v_port, i_port)
+                    row.set_subtitle(&if info.pairing {
+                        i18n::tr("wifi_waiting_pair").to_string()
+                    } else if !info.available && !info.is_streaming {
+                        i18n::tr("wifi_offline").to_string()
+                    } else {
+                        match self.ports_for_serial(&info.serial) {
+                            Some((v_port, i_port)) => {
+                                format!("{} • Ports: Video {} / Input {}", id_label, v_port, i_port)
+                            }
+                            None => format!("{} • {}", id_label, i18n::tr("no_free_ports")),
                         }
-                        None => format!("{} • {}", id_label, i18n::tr("no_free_ports")),
                     });
                     row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
 
@@ -573,21 +663,46 @@ impl ConnectionStatusPage {
                     row.add_suffix(&conn_box);
 
                     let btn = gtk4::Button::new();
-                    if info.is_streaming {
+                    if info.pairing {
+                        btn.set_label(i18n::tr("pair_device"));
+                        btn.add_css_class("suggested-action");
+                    } else if info.is_streaming {
                         btn.set_label(i18n::tr("stop_stream"));
                         btn.add_css_class("destructive-action");
                     } else {
                         btn.set_label(i18n::tr("start_stream"));
                         btn.add_css_class("suggested-action");
+                        btn.set_sensitive(info.available);
                     }
                     btn.add_css_class("pill");
                     btn.set_valign(gtk4::Align::Center);
 
                     let self_clone = self.clone();
                     let serial_clone = info.serial.clone();
+                    let pairing = info.pairing;
                     btn.connect_clicked(move |_| {
-                        self_clone.toggle_stream_for_device(&serial_clone);
+                        if pairing {
+                            self_clone.pair_device(&serial_clone);
+                        } else {
+                            self_clone.toggle_stream_for_device(&serial_clone);
+                        }
                     });
+
+                    // A paired Wi-Fi device can be forgotten, which refuses it from then on.
+                    if crate::daemon::Connection::of(&info.serial)
+                        == crate::daemon::Connection::Wifi
+                        && !info.pairing
+                        && !info.is_streaming
+                    {
+                        let forget = gtk4::Button::with_label(i18n::tr("forget_device"));
+                        forget.add_css_class("flat");
+                        forget.set_valign(gtk4::Align::Center);
+                        let serial = info.serial.clone();
+                        forget.connect_clicked(move |_| {
+                            crate::daemon::forget_device(&serial);
+                        });
+                        row.add_suffix(&forget);
+                    }
 
                     row.add_suffix(&btn);
                     imp.devices_group.add(&row);
@@ -599,7 +714,12 @@ impl ConnectionStatusPage {
             if let Some(app) = gio::Application::default() {
                 if let Ok(nib_app) = app.downcast::<crate::application::NibApplication>() {
                     if let Some(indicator) = nib_app.indicator() {
-                        indicator.update_devices(device_infos);
+                        indicator.update_devices(
+                            device_infos
+                                .into_iter()
+                                .filter(|d| d.available && !d.pairing)
+                                .collect(),
+                        );
                     }
                 }
             }
