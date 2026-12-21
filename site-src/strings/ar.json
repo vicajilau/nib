@@ -36,7 +36,7 @@
  "copy_button": "نسخ",
  "prefer_a_file_download": "تفضّل ملفًا؟ نزّل ملف <code>.deb</code> من <a href=\"https://github.com/vicajilau/nib/releases/latest\">أحدث إصدار</a>.",
  "install_the_app_on": "ثبّت التطبيق على الجهاز اللوحي",
- "the_android_app_isn": "نزّل ملف APK من <a href=\"https://github.com/vicajilau/nib/releases/latest\">أحدث إصدار</a> وافتحه على الجهاز اللوحي. سيطلب منك Android السماح بالتثبيت من المتصفح أو من مدير الملفات. ويمكنك أيضًا بناؤه من الشيفرة المصدرية: الخطوات في <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
+ "the_android_app_isn": "نزّل التطبيق وافتح الملف على الجهاز اللوحي. سيطلب منك Android السماح بالتثبيت من المتصفح أو من مدير الملفات. ويمكنك أيضًا بناؤه من الشيفرة المصدرية: الخطوات في <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
  "connect_and_start": "اتصل وابدأ",
  "plug_the_tablet_in": "صِل الجهاز اللوحي، وافتح تطبيق Nib، ثم افتح Nib على حاسوبك واضغط <strong>بدء البثّ</strong>. بعد التثبيت، افصل الكابل وأعد توصيله مرة واحدة ليُتعرَّف عليه.",
  "cable_or_wi_fi_your_choice": "كابل أو Wi-Fi، الخيار لك",
@@ -80,5 +80,6 @@
  "i_found_a_bug": "وجدت خللًا أو أريد ميزة",
  "open_an_issue_on": "افتح <a href=\"https://github.com/vicajilau/nib/issues\">بلاغًا على GitHub</a>. المساهمات مرحّب بها.",
  "nib_is_free_software": "Nib برنامج حرّ، GPL-3.0-or-later.",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">الشيفرة المصدرية</a> · <a href=\"https://github.com/vicajilau/nib/releases\">الإصدارات</a> · <a href=\"https://github.com/vicajilau/nib/issues\">البلاغات</a>"
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">الشيفرة المصدرية</a> · <a href=\"https://github.com/vicajilau/nib/releases\">الإصدارات</a> · <a href=\"https://github.com/vicajilau/nib/issues\">البلاغات</a>",
+ "download_apk": "تنزيل تطبيق Android"
 }

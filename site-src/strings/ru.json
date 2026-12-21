@@ -36,7 +36,7 @@
  "copy_button": "Копировать",
  "prefer_a_file_download": "Предпочитаете файл? Скачайте <code>.deb</code> из <a href=\"https://github.com/vicajilau/nib/releases/latest\">последнего релиза</a>.",
  "install_the_app_on": "Установите приложение на планшет",
- "the_android_app_isn": "Скачайте APK из <a href=\"https://github.com/vicajilau/nib/releases/latest\">последнего релиза</a> и откройте его на планшете. Android попросит разрешить установку из браузера или файлового менеджера. Можно также собрать приложение из исходников: шаги описаны в <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
+ "the_android_app_isn": "Скачайте приложение и откройте файл на планшете. Android попросит разрешить установку из браузера или файлового менеджера. Можно также собрать приложение из исходников: шаги описаны в <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
  "connect_and_start": "Подключите и начните",
  "plug_the_tablet_in": "Подключите планшет, откройте приложение Nib, затем откройте Nib на ПК и нажмите <strong>Начать трансляцию</strong>. После установки один раз отключите и снова подключите кабель, чтобы устройство распознали.",
  "cable_or_wi_fi_your_choice": "Кабель или Wi-Fi — на ваш выбор",
@@ -80,5 +80,6 @@
  "i_found_a_bug": "Я нашёл ошибку или хочу новую функцию",
  "open_an_issue_on": "Создайте <a href=\"https://github.com/vicajilau/nib/issues\">issue на GitHub</a>. Вклад приветствуется.",
  "nib_is_free_software": "Nib — свободное ПО, GPL-3.0-or-later.",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Исходный код</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Релизы</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>"
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Исходный код</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Релизы</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>",
+ "download_apk": "Скачать приложение для Android"
 }
