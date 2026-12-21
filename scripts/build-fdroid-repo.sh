@@ -26,7 +26,9 @@ repo_url=${REPO_URL:-https://vicajilau.github.io/nib/fdroid/repo}
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/repo" "$work/metadata"
+mkdir -p "$work/repo/icons" "$work/metadata"
+# The icon F-Droid clients show for the repository itself.
+cp "$(dirname "$0")/../data/fdroid-icon.png" "$work/repo/icons/icon.png"
 
 # The newest versions by version number, not by name.
 ls "$apks"/*.apk | sort -V | tail -n "$keep" | while read -r apk; do
