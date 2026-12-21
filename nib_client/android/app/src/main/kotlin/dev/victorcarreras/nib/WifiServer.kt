@@ -13,7 +13,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
@@ -51,7 +50,7 @@ class WifiServer(
     private val trusted = TrustedComputers(appContext)
     private val nsd = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val windowOpen = AtomicBoolean(false)
-    private val pending = AtomicInteger(0)
+    private val handshakes = HandshakeLimiter(MAX_PENDING)
     private val timers = Executors.newSingleThreadScheduledExecutor()
     private var windowTimer: ScheduledFuture<*>? = null
     private var server: SSLServerSocket? = null
@@ -154,29 +153,35 @@ class WifiServer(
         while (!socket.isClosed) {
             val client = try { socket.accept() as SSLSocket } catch (_: IOException) { break }
             // A stalled handshake must not tie the device up: a few at a time, the rest refused.
-            if (pending.incrementAndGet() > MAX_PENDING) {
-                pending.decrementAndGet()
+            val ticket = handshakes.acquire()
+            if (ticket == null) {
                 runCatching { client.close() }
                 continue
             }
             thread(name = "NibWifiHandshake") {
                 try {
-                    handle(client)
+                    handle(client, ticket)
                 } catch (e: Exception) {
                     Log.i(TAG, "Connection ended: ${e.message}")
                     runCatching { client.close() }
+                } finally {
+                    ticket.release()
                 }
             }
         }
     }
 
-    private fun handle(socket: SSLSocket) {
+    private fun handle(socket: SSLSocket, ticket: HandshakeLimiter.Ticket) {
         socket.soTimeout = HANDSHAKE_TIMEOUT_MS
         socket.startHandshake()
         val peer = socket.session.peerCertificates.single() as X509Certificate
         val peerHex = WifiIdentity.hex(WifiIdentity.fingerprintOf(peer))
         val input = DataInputStream(socket.inputStream)
-        when (input.readUnsignedByte()) {
+        val purpose = input.readUnsignedByte()
+        // The handshake is over and the connection has said what it is for, so it no longer
+        // counts against the limit, however long a stream or a pairing then lasts.
+        ticket.release()
+        when (purpose) {
             PURPOSE_STREAM -> stream(socket, peerHex)
             PURPOSE_PAIR -> pair(socket, peer, peerHex, input)
             PURPOSE_FORGET -> forgetPeer(socket, peerHex)
