@@ -34,18 +34,13 @@ to run the host app (`cargo run`) and client app (`flutter run`).
   that truly can't recover, and in `#[cfg(test)]` code.
 - **Docs**: every `pub` item should have a `///` doc comment explaining *why*, not just *what* —
   run `RUSTFLAGS="-W missing_docs" cargo check` to catch gaps. Comments on tricky bits (portal
-  quirks, sandbox workarounds, GStreamer caps negotiation) should explain the constraint that
+  quirks, GStreamer caps negotiation) should explain the constraint that
   forced the code to look the way it does, since that context isn't visible from the diff alone.
-- **Sandboxing quirks**: this app has been bitten repeatedly by differences between running under
-  Flatpak confinement and running natively (`cargo run`). If you touch sandbox detection
-  (`ScreencastPipeline::is_running_confined`) or anything encoder/PipeWire-related, test both
-  paths if you can, and leave a comment explaining what broke and why if you're fixing a
-  regression — see the git history around `screencast.rs` for the level of detail expected.
 
 ## Before opening a PR
 
-CI checks formatting, lints, builds and tests both the host and the client, verifies that
-`cargo-sources.json` matches `Cargo.lock`, and builds the Flatpak. Run these locally first:
+CI checks formatting, lints, builds and tests both the host and the client, and that the version
+is declared the same everywhere. Run these locally first:
 
 ```bash
 cargo fmt
@@ -57,9 +52,6 @@ dart format .
 flutter analyze
 flutter test
 ```
-
-If you change dependencies in `Cargo.toml`, `cargo-sources.json` (used by the Flatpak build) needs
-to be regenerated to match the new `Cargo.lock`: run `build-aux/cargo-sources.py`.
 
 ## Code of Conduct
 

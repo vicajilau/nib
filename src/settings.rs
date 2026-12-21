@@ -1,5 +1,5 @@
 //! The few choices Nib remembers between runs, kept in a key file in the user's config
-//! directory (which is writable inside the Flatpak sandbox too).
+//! directory.
 
 use crate::daemon::virtual_monitor::DisplayMode;
 use gtk4::glib;

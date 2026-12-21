@@ -54,7 +54,7 @@ jobs:
 
       # Runs the desktop-file-validate and appstreamcli checks meson already declares, which
       # nothing executed before. --no-rebuild skips the cargo-build target: neither test needs
-      # the binary, and the release build the flatpak job already does would be duplicated here.
+      # the binary, which the cargo steps above already build.
       - name: Validate desktop entry and AppStream metadata
         run: |
           meson setup _build
@@ -99,23 +99,11 @@ jobs:
       - name: Test
         run: flutter test
 
-  flatpak:
-    name: Flatpak manifest
+  versions:
+    name: Version declarations
     runs-on: ubuntu-latest
-    # This image is built FROM ghcr.io/flathub/flatpak-builder-lint, so the linter
-    # binary is already on PATH here too - no separate container/job needed for it.
-    container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
-      options: --privileged
     steps:
       - uses: actions/checkout@v7
-
-      # cargo-sources.json is generated from Cargo.lock, and nothing regenerates it when a
-      # dependency moves, so every Dependabot bump silently desynchronises the two. Catching
-      # it here takes a second and names the crates; letting the build catch it costs minutes
-      # and surfaces as cargo's "perhaps a crate was updated and forgotten to be re-vendored?".
-      - name: Check cargo-sources.json is in sync with Cargo.lock
-        run: ./build-aux/cargo-sources.py --check
 
       # v0.1.1 and v0.1.2 were both tagged while Cargo.toml, meson.build and the metainfo all
       # still said 0.1.0, so the released app reported the wrong version in its About dialog
@@ -128,54 +116,3 @@ jobs:
           else
             ./build-aux/check-versions.py
           fi
-
-      - name: Lint manifest (same checks Flathub's own review bot runs)
-        run: flatpak-builder-lint manifest dev.victorcarreras.Nib.json
-
-      # The checked-in manifest pins the "nib" module to the last tagged release, so
-      # Flathub always builds something reproducible. For CI, point that same module
-      # at the commit actually being tested, so a build failure is caught before it's
-      # ever tagged. Uses python3, not jq, since it's guaranteed present here (the
-      # linter itself is written in Python).
-      - name: Point manifest at the commit under test
-        run: |
-          python3 -c "
-          import json
-          with open('dev.victorcarreras.Nib.json') as f:
-              manifest = json.load(f)
-          for module in manifest['modules']:
-              if module.get('name') == 'nib':
-                  module['sources'][0] = {
-                      'type': 'git',
-                      'url': 'https://github.com/${{ github.repository }}.git',
-                      'commit': '${{ github.sha }}',
-                  }
-          with open('dev.victorcarreras.Nib.ci.json', 'w') as f:
-              json.dump(manifest, f, indent=4)
-          "
-
-      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-        with:
-          manifest-path: dev.victorcarreras.Nib.ci.json
-          cache-key: flatpak-builder-${{ github.sha }}
-          bundle: nib.flatpak
-          build-bundle: false
-
-      # The manifest lint above only reads the manifest. What actually gates a Flathub
-      # submission is the linter run against the built app and the exported repo, and neither
-      # had ever run here - which is why nothing flagged that the metainfo had no screenshots,
-      # a hard blocker. flatpak_app and repo are the action's own default directories.
-      #
-      # The exceptions file covers three checks that cannot pass outside Flathub's own build
-      # pipeline, where the media actually gets mirrored to dl.flathub.org. It has no effect on
-      # Flathub's review, which uses its own exception list, and it does not blunt the useful
-      # signal: an unreachable screenshot URL reports appstream-missing-screenshots, which is
-      # deliberately not excepted.
-      - name: Lint the built app and the exported repo
-        run: |
-          flatpak-builder-lint \
-            --exceptions --user-exceptions build-aux/flathub-lint-exceptions.json \
-            builddir flatpak_app
-          flatpak-builder-lint \
-            --exceptions --user-exceptions build-aux/flathub-lint-exceptions.json \
-            repo repo

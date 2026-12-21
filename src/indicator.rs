@@ -180,9 +180,9 @@ impl IndicatorManager {
             quit_cb,
         };
 
-        // Avoid requesting the well-known `org.kde.StatusNotifierItem-*` D-Bus name: sandboxes
-        // like Flatpak either deny it outright or only grant narrow, explicit `--talk-name`
-        // permissions. The connection's own unique name works just as well for registration.
+        // Avoid requesting the well-known `org.kde.StatusNotifierItem-*` D-Bus name: the
+        // connection's own unique name works just as well for registration and needs no extra
+        // permission.
         match tray.disable_dbus_name(true).spawn() {
             Ok(handle) => Some(Self { handle }),
             Err(e) => {

@@ -51,7 +51,7 @@ impl ScreencastPipeline {
 
     /// Builds `key=value` property assignments for only the properties `element_name` actually
     /// exposes, so a hardcoded property list doesn't break against older/newer plugin builds
-    /// (e.g. bundled in a Flatpak runtime) that don't support every property.
+    /// that don't support every property.
     fn supported_properties(element_name: &str, desired: &[(&str, &str)]) -> String {
         let Ok(element) = gstreamer::ElementFactory::make(element_name).build() else {
             return String::new();
@@ -64,25 +64,11 @@ impl ScreencastPipeline {
             .join(" ")
     }
 
-    /// Whether *this* process is actually confined (Flatpak).
-    fn is_running_confined() -> bool {
-        std::path::Path::new("/.flatpak-info").exists()
-    }
-
     /// Auto-detects and returns configured H.264 encoder string with zero-latency parameters.
     ///
-    /// Hardware encoders are skipped when running sandboxed (Flatpak): under confinement the
-    /// app only gets Mesa/open-source GPU libraries, not the host's proprietary NVIDIA driver
-    /// that nvh264enc/vah264enc need, so the encoder element loads but silently produces no
-    /// output. Software encoding has no such dependency and always works.
+    /// A hardware encoder is preferred when GStreamer has one; x264 is the software fallback.
     fn detect_encoder_pipeline_string() -> String {
-        let sandboxed = Self::is_running_confined();
-        if sandboxed {
-            tracing::info!(
-                "Running sandboxed: skipping hardware encoders, which need proprietary GPU driver access that isn't reliably available under confinement"
-            );
-        }
-        if !sandboxed && gstreamer::ElementFactory::find("nvh264enc").is_some() {
+        if gstreamer::ElementFactory::find("nvh264enc").is_some() {
             tracing::info!("Selected NVIDIA NVENC Hardware Encoder (nvh264enc) [Zero Latency]");
             let props = Self::supported_properties(
                 "nvh264enc",
@@ -96,7 +82,7 @@ impl ScreencastPipeline {
                 ],
             );
             format!("nvh264enc {}", props)
-        } else if !sandboxed && gstreamer::ElementFactory::find("vah264enc").is_some() {
+        } else if gstreamer::ElementFactory::find("vah264enc").is_some() {
             tracing::info!("Selected VA-API Hardware Encoder (vah264enc)");
             let props = Self::supported_properties(
                 "vah264enc",
@@ -108,7 +94,7 @@ impl ScreencastPipeline {
                 ],
             );
             format!("vah264enc {}", props)
-        } else if !sandboxed && gstreamer::ElementFactory::find("vaapih264enc").is_some() {
+        } else if gstreamer::ElementFactory::find("vaapih264enc").is_some() {
             tracing::info!("Selected VA-API Hardware Encoder (vaapih264enc)");
             let props = Self::supported_properties(
                 "vaapih264enc",
@@ -149,14 +135,8 @@ impl ScreencastPipeline {
     pub fn build_pipeline_desc(&self, node_id: Option<u32>, fd: Option<i32>) -> String {
         let encoder_str = Self::detect_encoder_pipeline_string();
         // keepalive-time resends the last buffer periodically so a static (damage-driven,
-        // "on demand") screencast source doesn't stall the pipeline. Disabled (0) when
-        // sandboxed: the org.gnome.Platform-bundled pipewiresrc has a known bug where the
-        // *first* buffer is unreffed twice as soon as keepalive-time is nonzero
-        // (`gst_mini_object_unref: assertion 'mini_object != NULL' failed`), corrupting the
-        // only keyframe h264parse's config-interval=1 relies on and leaving the client with a
-        // permanently black decode target. The host's system pipewire (e.g. Ubuntu's
-        // gstreamer1.0-pipewire package) already carries the fix, so cargo run is unaffected.
-        let keepalive = if Self::is_running_confined() { 0 } else { 16 };
+        // "on demand") screencast source doesn't stall the pipeline.
+        let keepalive = 16;
         // provide-clock=false keeps the pipeline on the system clock. The clock pipewiresrc offers
         // stops and then lags behind when the stream renegotiates (a scale change of the virtual
         // monitor, for one). The source then holds every buffer back, the compositor runs out of
@@ -197,14 +177,13 @@ impl ScreencastPipeline {
         // wall-clock PTS on each buffer regardless of the nominal declared rate.
         //
         // The plain (no memory-feature) "video/x-raw" caps right after pipewiresrc rule out
-        // DMA-BUF for this negotiation, forcing system-memory buffers. Under sandboxing the
-        // Flatpak-bundled Mesa version doesn't match the host compositor's, and DMA-BUF
-        // modifier negotiation between the two silently produces black frames instead of an
-        // error. System memory has no such cross-version dependency, at the cost of an extra
-        // copy that videoconvert would need to do anyway.
+        // DMA-BUF for this negotiation, forcing system-memory buffers. DMA-BUF modifier
+        // negotiation between the compositor and this process can silently produce black frames
+        // instead of an error when their graphics stacks differ. System memory has no such
+        // dependency, at the cost of an extra copy that videoconvert would need to do anyway.
         // Different H.264 encoder elements default to different NAL framings: nvh264enc/
         // vah264enc emit Annex-B (start-code-delimited), but x264enc (the software fallback
-        // used whenever sandboxing forces us off hardware encoders) defaults to AVC
+        // used when there is no hardware encoder) defaults to AVC
         // (length-prefixed) instead. The Android client's MediaCodec decoder is fed this
         // stream directly and only understands Annex-B, so without forcing the format here,
         // switching encoders silently swaps the wire format and the client can't decode a
@@ -214,7 +193,7 @@ impl ScreencastPipeline {
         // videoconvert hands it, which can land on High 4:4:4 Predictive (profile_idc 244) -
         // a profile almost no Android hardware MediaCodec decoder implements. nvh264enc
         // defaults to Baseline (profile_idc 66, universally supported), so this only bites
-        // the sandboxed software-encoder fallback. Forcing baseline here costs negligible
+        // the software-encoder fallback. Forcing baseline here costs negligible
         // quality at this bitrate/resolution and guarantees the client can always decode it.
         format!(
             "{} ! video/x-raw ! queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream ! videoconvert n-threads=4 ! videoscale ! {} ! queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream ! {} ! video/x-h264,profile=baseline ! h264parse config-interval=1 ! video/x-h264,stream-format=byte-stream,alignment=au ! appsink name=sink sync=false max-buffers=1 drop=true",
@@ -406,14 +385,6 @@ mod tests {
             &[("foo", "bar")],
         );
         assert_eq!(props, "");
-    }
-
-    #[test]
-    fn is_running_confined_false_outside_flatpak() {
-        // The test/CI environment never has /.flatpak-info; this guards the sandbox-detection
-        // heuristic (see the git history for how many times it's been wrong) against silently
-        // flipping to "always sandboxed" or "always native".
-        assert!(!ScreencastPipeline::is_running_confined());
     }
 
     #[test]

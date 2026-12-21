@@ -72,42 +72,42 @@ graph TD
 * **Framework:** Flutter (Dart)
 * **Android:** Kotlin plugin using `MediaCodec` + `SurfaceTexture` — implemented and working
 * **iOS / iPadOS:** Swift plugin using `VideoToolbox` + `CVPixelBuffer` — planned, not yet implemented (contributions welcome)
-* **Protocol:** Low-overhead TCP binary protocol
+* **Protocol:** the video and input sockets are carried over one multiplexed link: the USB accessory pipe, or a TLS 1.3 connection over Wi-Fi
 
 ---
 
 ## Distribution & Packaging
 
-Nib is meant to be installed from a `.deb` package, which also installs the udev rule the USB cable needs. The Flatpak manifest (`dev.victorcarreras.Nib.json`) is kept building, but the Flatpak sandbox can't install that rule, so it is only useful over Wi-Fi.
+Nib is meant to be installed from a `.deb` package through an apt repository. That package will also install the udev rule the USB cable needs. It isn't published yet, so for now Nib is built from source (see [Building & Running](#building--running)).
 
 ---
 
 ## Getting Started
 
-Nib reaches your Android device over a USB cable or over your Wi-Fi network. Install the Nib app on the device first, then:
+Nib reaches your Android device over a USB cable or over your Wi-Fi network. Install the Nib app on the device first (see [Client app (Android)](#client-app-android)), then:
 
 1. Connect the device to your computer with a USB cable.
 2. Open the Nib app on the device (or accept the prompt Android shows when it is plugged in).
 3. Launch Nib on the desktop — the device should appear in the device list, ready to stream.
 
-No USB debugging is needed: Nib uses Android's own accessory mode. The one requirement is a udev rule that lets your user open the device while it is in that mode. Distribution packages install it for you; if you build from source, copy it once:
+No USB debugging is needed: Nib uses Android's own accessory mode. The one requirement is a udev rule that lets your user open the device while it is in that mode. The `.deb` package will install it for you; if you build from source, copy it once:
 
 ```bash
 sudo cp data/udev/70-nib-usb.rules /etc/udev/rules.d/
-sudo udevadm control --reload && sudo udevadm trigger
+sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=usb
 ```
 
-The Flatpak sandbox can't install udev rules, so with Flatpak use Wi-Fi, or install the rule on the host the same way.
+Then unplug and replug the device.
 
 ### Over Wi-Fi
 
-Wi-Fi needs no cable, no udev rule and no USB debugging, so it also works from a Flatpak. Both devices must be on the same network, and the network must let them see each other (some guest networks and public hotspots don't).
+Wi-Fi needs no cable, no udev rule and no USB debugging. Both devices must be on the same network, and the network must let them see each other (some guest networks and public hotspots don't).
 
-1. On the device, open Nib and choose **Connect over Wi-Fi**, then **Pair a computer**.
+1. On the device, open Nib, tap the **Wi-Fi** button and choose **Pair a computer**.
 2. On the desktop, choose **Pair** next to the device.
 3. Both screens show the same six-digit code. Confirm on each that the codes match.
 
-The device then appears in the list with the **Wi-Fi** label, ready to stream. Pairing happens once; to undo it, use **Forget** on either side, which removes the pairing on both.
+The device then appears in the list with the **Wi-Fi** label, ready to stream. Pairing happens once. To undo it, use **Forget** (asked to confirm first) on either side, which removes the pairing on both. If the other side is not reachable at that moment, it keeps the pairing until it is next in contact, or until you forget it there too.
 
 How it is protected:
 
@@ -117,6 +117,8 @@ How it is protected:
 - The device is only discoverable while Nib is open on its screen. Pairing needs the device's pairing window to be open, which lasts two minutes, and a code both people confirm.
 
 A pairing lets the computer use the device as a screen and receive its touch and stylus input. Anything beyond that, such as typing from the device, will be granted separately.
+
+What this does not cover: someone who holds a paired device that is unlocked can use it as paired, and a network that isolates its clients from each other (many guest networks) will keep the two from finding each other. In that case use the cable.
 
 ### One row per device
 
