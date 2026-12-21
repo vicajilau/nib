@@ -1,0 +1,101 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class AppLocalizationsAr extends AppLocalizations {
+  AppLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get appTitle => 'Nib';
+
+  @override
+  String get waitingForHost => 'في انتظار مضيف Nib...';
+
+  @override
+  String get nibActive => 'Nib يعمل';
+
+  @override
+  String get touchGuide => 'دليل اللمس';
+
+  @override
+  String get hideGuide => 'إخفاء الدليل';
+
+  @override
+  String get touchControls => 'عناصر التحكم باللمس والقلم';
+
+  @override
+  String get stylusTitle => 'القلم';
+
+  @override
+  String get stylusSubtitle => 'مؤشر دقيق';
+
+  @override
+  String get touchTitle => 'اللمس';
+
+  @override
+  String get touchSubtitle =>
+      'يعمل كشاشة لمس في GNOME: المس، اسحب، اضغط مطولًا';
+
+  @override
+  String get wifiButton => 'Wi-Fi';
+
+  @override
+  String get wifiPanelTitle => 'الاتصال عبر Wi-Fi';
+
+  @override
+  String get wifiPairInstructions =>
+      'لإقران حاسوب، اضغط الزر أدناه، ثم افتح Nib على الحاسوب واختر هذا الجهاز. سيظهر هنا رمز للمقارنة.';
+
+  @override
+  String get wifiPairStart => 'إقران حاسوب';
+
+  @override
+  String get wifiPairCancel => 'إلغاء';
+
+  @override
+  String get wifiWaitingForComputer => 'بانتظار الحاسوب…';
+
+  @override
+  String get wifiCodeTitle => 'هل يعرض الحاسوب هذا الرمز؟';
+
+  @override
+  String get wifiCodeMatch => 'متطابقان';
+
+  @override
+  String get wifiCodeDiffer => 'مختلفان';
+
+  @override
+  String get wifiPairedComputers => 'الحواسيب المقترنة';
+
+  @override
+  String get wifiNoComputers => 'لا توجد حواسيب مقترنة بعد';
+
+  @override
+  String get wifiForget => 'نسيان';
+
+  @override
+  String wifiForgetTitle(String name) {
+    return 'هل تريد نسيان $name؟';
+  }
+
+  @override
+  String get wifiForgetBody =>
+      'ستحتاج إلى إقرانهما من جديد لاستخدام هذا الحاسوب.';
+
+  @override
+  String wifiComputerName(String id) {
+    return 'الحاسوب $id';
+  }
+
+  @override
+  String get wifiPaired => 'تم إقران الحاسوب';
+
+  @override
+  String get wifiPairFailed => 'لم يكتمل الإقران';
+
+  @override
+  String get wifiClose => 'إغلاق';
+}
