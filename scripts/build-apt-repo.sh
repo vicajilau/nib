@@ -63,3 +63,14 @@ sign --armor --detach-sign --output "$dist/Release.gpg" "$dist/Release"
 # The public key, which people need to trust the repository, in both formats apt accepts.
 gpg --armor --export "$GPG_KEY_ID" > "$out/nib-archive-keyring.asc"
 gpg --export "$GPG_KEY_ID" > "$out/nib-archive-keyring.gpg"
+
+# One file that tells apt about the repository and carries the key, so that adding it is a
+# single download. In this format a blank line inside a field is written as a lone dot.
+{
+    echo "Types: deb"
+    echo "URIs: ${APT_URL:-https://vicajilau.github.io/nib/apt}"
+    echo "Suites: stable"
+    echo "Components: main"
+    echo "Signed-By:"
+    sed -e 's/^$/./' -e 's/^/ /' "$out/nib-archive-keyring.asc"
+} > "$out/nib.sources"

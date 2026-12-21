@@ -14,3 +14,6 @@
 # GResource compiled binaries
 *.gresource
 
+# Never commit a signing key
+*signing-key*
+*.asc.secret
