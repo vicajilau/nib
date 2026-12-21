@@ -86,13 +86,22 @@ To deliver a zero-setup, plug-and-play experience:
 
 ## Getting Started
 
-Nib talks to your Android device over ADB, so USB debugging has to be enabled once before the first connection:
+Nib reaches your Android device over a USB cable. Install the Nib app on the device first, then:
 
-1. On the Android device, open **Settings → About phone/tablet** and tap **Build number** 7 times to unlock Developer Options.
-2. Go to **Settings → System → Developer options** and enable **USB debugging**.
-3. Connect the device to your computer with a USB cable.
-4. Accept the **"Allow USB debugging?"** prompt that appears on the device (check **"Always allow from this computer"** to skip it next time).
-5. Launch Nib on the desktop — the device should appear in the device list, ready to stream.
+1. Connect the device to your computer with a USB cable.
+2. Open the Nib app on the device (or accept the prompt Android shows when it is plugged in).
+3. Launch Nib on the desktop — the device should appear in the device list, ready to stream.
+
+No USB debugging is needed: Nib uses Android's own accessory mode. The one requirement is a udev rule that lets your user open the device while it is in that mode. Distribution packages install it for you; if you build from source, copy it once:
+
+```bash
+sudo cp data/udev/70-nib-usb.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger
+```
+
+The Flatpak sandbox can't install udev rules, so with Flatpak either install the rule the same way or fall back to ADB.
+
+**ADB fallback:** if you prefer ADB, enable **USB debugging** (Settings → About → tap **Build number** 7 times → Developer options) and accept the **"Allow USB debugging?"** prompt. Devices ADB can see are used through ADB.
 
 ---
 
