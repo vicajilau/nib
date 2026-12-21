@@ -9,18 +9,16 @@
 //! The USB device is driven through usbfs directly, which keeps the transport free of extra
 //! dependencies. The app side of the pipe is `UsbAccessoryBridge.kt`.
 
+use crate::daemon::mux::{DeviceHello, Mux};
 use crate::daemon::DaemonError;
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Write};
-use std::net::{Shutdown, TcpStream};
 use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
-use std::thread::{self, JoinHandle};
+use std::thread;
 use std::time::{Duration, Instant};
 
 /// Key identifying a device reached over USB rather than ADB.
@@ -52,7 +50,6 @@ const ANDROID_VENDORS: [u16; 27] = [
 
 /// Largest transfer handed to usbfs in one go.
 const CHUNK: usize = 16 * 1024;
-const MAX_PAYLOAD: usize = 1 << 20;
 
 /// An Android device found on the USB bus.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -491,125 +488,14 @@ impl Accessory {
     }
 }
 
-// --- framing ------------------------------------------------------------------------------
-
-/// What one end tells the other, in order, on the single pipe all connections share.
-#[derive(Debug, PartialEq, Eq)]
-enum Frame {
-    /// Device to host, once: what the host needs to know about the device (`key=value` lines).
-    Hello(Vec<u8>),
-    /// Device to host: a connection was accepted on one of the app's ports.
-    Open {
-        channel: u32,
-        port: u16,
-    },
-    Data {
-        channel: u32,
-        payload: Vec<u8>,
-    },
-    Close {
-        channel: u32,
-    },
-}
-
-const HEADER: usize = 9;
-
-fn encode(frame: &Frame) -> Vec<u8> {
-    let (kind, channel, payload): (u8, u32, Vec<u8>) = match frame {
-        Frame::Hello(p) => (1, 0, p.clone()),
-        Frame::Open { channel, port } => (2, *channel, port.to_le_bytes().to_vec()),
-        Frame::Data { channel, payload } => (3, *channel, payload.clone()),
-        Frame::Close { channel } => (4, *channel, Vec::new()),
-    };
-    let mut out = Vec::with_capacity(HEADER + payload.len());
-    out.push(kind);
-    out.extend_from_slice(&channel.to_le_bytes());
-    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
-    out.extend_from_slice(&payload);
-    out
-}
-
-/// Reassembles frames from the arbitrary pieces a USB transfer delivers.
-#[derive(Default)]
-struct Decoder {
-    pending: Vec<u8>,
-}
-
-impl Decoder {
-    /// Adds received bytes and returns every frame now complete, or `None` if the stream is
-    /// malformed.
-    fn push(&mut self, bytes: &[u8]) -> Option<Vec<Frame>> {
-        self.pending.extend_from_slice(bytes);
-        let mut frames = Vec::new();
-        let mut at = 0;
-        while self.pending.len() - at >= HEADER {
-            let header = &self.pending[at..at + HEADER];
-            let channel = u32::from_le_bytes(header[1..5].try_into().ok()?);
-            let len = u32::from_le_bytes(header[5..9].try_into().ok()?) as usize;
-            if len > MAX_PAYLOAD {
-                return None;
-            }
-            if self.pending.len() - at < HEADER + len {
-                break;
-            }
-            let payload = self.pending[at + HEADER..at + HEADER + len].to_vec();
-            frames.push(match header[0] {
-                1 => Frame::Hello(payload),
-                2 => Frame::Open {
-                    channel,
-                    port: u16::from_le_bytes(payload.get(..2)?.try_into().ok()?),
-                },
-                3 => Frame::Data { channel, payload },
-                4 => Frame::Close { channel },
-                _ => return None,
-            });
-            at += HEADER + len;
-        }
-        self.pending.drain(..at);
-        Some(frames)
-    }
-}
-
-/// What the app reports about its device when the pipe opens.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DeviceHello {
-    pub name: String,
-    pub is_tablet: bool,
-    pub width: u32,
-    pub height: u32,
-}
-
-fn parse_hello(payload: &[u8]) -> Option<DeviceHello> {
-    let text = String::from_utf8_lossy(payload);
-    let value = |key: &str| {
-        text.lines()
-            .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
-            .map(str::trim)
-    };
-    let (width, height) = (
-        value("width")?.parse().ok()?,
-        value("height")?.parse().ok()?,
-    );
-    Some(DeviceHello {
-        name: value("name").unwrap_or_default().to_string(),
-        is_tablet: value("tablet") == Some("1"),
-        width,
-        height,
-    })
-}
-
 // --- bridge -------------------------------------------------------------------------------
-
-type Channels = Arc<Mutex<HashMap<u32, TcpStream>>>;
 
 /// Carries the app's loopback connections to this computer's own ports, for as long as the
 /// device stays plugged in.
 pub struct UsbBridge {
     /// Port the device is plugged into, to put it back in its normal mode when done.
     port: String,
-    stop: Arc<AtomicBool>,
-    channels: Channels,
-    threads: Vec<JoinHandle<()>>,
+    mux: Mux,
 }
 
 impl UsbBridge {
@@ -637,116 +523,13 @@ impl UsbBridge {
         let port = device.port.clone();
         let accessory = Arc::new(Accessory::open(&device)?);
 
-        let stop = Arc::new(AtomicBool::new(false));
-        let channels: Channels = Arc::default();
-        let (frames_tx, frames_rx) = mpsc::channel::<Vec<u8>>();
-        let (hello_tx, hello_rx) = mpsc::channel::<DeviceHello>();
-        let mut threads = Vec::new();
-
         let writer = accessory.clone();
-        let writer_stop = stop.clone();
-        threads.push(thread::spawn(move || {
-            for bytes in frames_rx {
-                if writer.write_all(&bytes).is_err() {
-                    writer_stop.store(true, Ordering::Relaxed);
-                    break;
-                }
-            }
-        }));
-
-        let reader = accessory;
-        let reader_stop = stop.clone();
-        let reader_channels = channels.clone();
-        threads.push(thread::spawn(move || {
-            let mut decoder = Decoder::default();
-            let mut readers: Vec<JoinHandle<()>> = Vec::new();
-            let result = reader.read_loop(&reader_stop, |bytes| {
-                let Some(frames) = decoder.push(bytes) else {
-                    tracing::error!("Malformed data from the device; closing the USB link");
-                    reader_stop.store(true, Ordering::Relaxed);
-                    return;
-                };
-                for frame in frames {
-                    match frame {
-                        Frame::Hello(payload) => {
-                            if let Some(hello) = parse_hello(&payload) {
-                                let _ = hello_tx.send(hello);
-                            }
-                        }
-                        Frame::Open { channel, port } => {
-                            let target = ports.get(&port).copied();
-                            let stream =
-                                target.and_then(|p| TcpStream::connect(("127.0.0.1", p)).ok());
-                            let Some(stream) = stream else {
-                                let _ = frames_tx.send(encode(&Frame::Close { channel }));
-                                continue;
-                            };
-                            let _ = stream.set_nodelay(true);
-                            let Ok(mut input) = stream.try_clone() else {
-                                continue;
-                            };
-                            reader_channels.lock().unwrap().insert(channel, stream);
-                            let tx = frames_tx.clone();
-                            let table = reader_channels.clone();
-                            readers.push(thread::spawn(move || {
-                                let mut buf = vec![0u8; CHUNK - HEADER];
-                                while let Ok(n) = input.read(&mut buf) {
-                                    if n == 0 {
-                                        break;
-                                    }
-                                    let data = Frame::Data {
-                                        channel,
-                                        payload: buf[..n].to_vec(),
-                                    };
-                                    if tx.send(encode(&data)).is_err() {
-                                        return;
-                                    }
-                                }
-                                if table.lock().unwrap().remove(&channel).is_some() {
-                                    let _ = tx.send(encode(&Frame::Close { channel }));
-                                }
-                            }));
-                        }
-                        Frame::Data { channel, payload } => {
-                            let stream = reader_channels
-                                .lock()
-                                .unwrap()
-                                .get(&channel)
-                                .and_then(|s| s.try_clone().ok());
-                            if let Some(mut stream) = stream {
-                                if stream.write_all(&payload).is_err() {
-                                    reader_channels.lock().unwrap().remove(&channel);
-                                    let _ = frames_tx.send(encode(&Frame::Close { channel }));
-                                }
-                            }
-                        }
-                        Frame::Close { channel } => {
-                            if let Some(stream) = reader_channels.lock().unwrap().remove(&channel) {
-                                let _ = stream.shutdown(Shutdown::Both);
-                            }
-                        }
-                    }
-                }
-            });
-            if let Err(e) = result {
-                tracing::info!("USB link closed: {e}");
-            }
-            reader_stop.store(true, Ordering::Relaxed);
-            for (_, stream) in reader_channels.lock().unwrap().drain() {
-                let _ = stream.shutdown(Shutdown::Both);
-            }
-            drop(frames_tx);
-            for handle in readers {
-                let _ = handle.join();
-            }
-        }));
-
-        let bridge = Self {
-            port,
-            stop,
-            channels,
-            threads,
-        };
+        let (mux, hello_rx) = Mux::start(
+            move |bytes| writer.write_all(bytes),
+            move |stop, on_data| accessory.read_loop(stop, on_data),
+            ports,
+        );
+        let bridge = Self { port, mux };
         match hello_rx.recv_timeout(Duration::from_secs(30)) {
             Ok(hello) => Ok((bridge, hello)),
             Err(_) => Err(DaemonError::other(
@@ -758,19 +541,12 @@ impl UsbBridge {
 
     /// Whether the link is still up.
     pub fn is_alive(&self) -> bool {
-        !self.stop.load(Ordering::Relaxed)
+        self.mux.is_alive()
     }
 
-    /// Closes every connection and the pipe.
+    /// Closes every connection and the pipe, and puts the device back in its normal mode.
     pub fn stop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        for (_, stream) in self.channels.lock().unwrap().drain() {
-            let _ = stream.shutdown(Shutdown::Both);
-        }
-        let was_running = !self.threads.is_empty();
-        for handle in self.threads.drain(..) {
-            let _ = handle.join();
-        }
+        let was_running = self.mux.stop();
         if was_running {
             if let Some(device) = list_devices()
                 .into_iter()
@@ -803,53 +579,6 @@ mod tests {
             assert_eq!(USBDEVFS_REAPURBNDELAY, 0x4008_550D);
             assert_eq!(USBDEVFS_CLAIMINTERFACE, 0x8004_550F);
         }
-    }
-
-    #[test]
-    fn frames_survive_being_split_anywhere() {
-        let frames = vec![
-            Frame::Hello(b"width=2560\nheight=1600\n".to_vec()),
-            Frame::Open {
-                channel: 7,
-                port: 6000,
-            },
-            Frame::Data {
-                channel: 7,
-                payload: vec![1, 2, 3, 4, 5],
-            },
-            Frame::Close { channel: 7 },
-        ];
-        let wire: Vec<u8> = frames.iter().flat_map(encode).collect();
-        for cut in 0..wire.len() {
-            let mut decoder = Decoder::default();
-            let mut got = decoder.push(&wire[..cut]).unwrap();
-            got.extend(decoder.push(&wire[cut..]).unwrap());
-            assert_eq!(got, frames, "split at {cut}");
-        }
-    }
-
-    #[test]
-    fn a_corrupt_stream_is_rejected() {
-        let mut decoder = Decoder::default();
-        assert!(decoder.push(&[9, 0, 0, 0, 0, 0, 0, 0, 0]).is_none());
-        let mut huge = vec![3, 0, 0, 0, 0];
-        huge.extend_from_slice(&(MAX_PAYLOAD as u32 + 1).to_le_bytes());
-        assert!(Decoder::default().push(&huge).is_none());
-    }
-
-    #[test]
-    fn hello_reads_the_device_details() {
-        let hello = parse_hello(b"name=Redmi Pad 2 Pro\ntablet=1\nwidth=2560\nheight=1600\n");
-        assert_eq!(
-            hello,
-            Some(DeviceHello {
-                name: "Redmi Pad 2 Pro".into(),
-                is_tablet: true,
-                width: 2560,
-                height: 1600,
-            })
-        );
-        assert_eq!(parse_hello(b"name=Phone\n"), None);
     }
 
     /// Configuration with the accessory interface and, after it, the ADB one.

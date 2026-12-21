@@ -1,0 +1,471 @@
+//! The multiplexer shared by every transport that reaches the Nib app over a single link.
+//!
+//! The app listens on loopback ports of its own and every connection it accepts becomes a
+//! channel on the link; this side dials the matching local port for each one. That is what
+//! `adb reverse` does, so the video and input servers work the same whatever carries the bytes.
+//! Both the USB accessory pipe and the Wi-Fi TLS stream feed a [`Mux`].
+
+use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+
+/// Largest transfer handed to the link in one go.
+pub const CHUNK: usize = 16 * 1024;
+pub const MAX_PAYLOAD: usize = 1 << 20;
+/// Connections the app may have open at once: video and input, with room for a reconnect. A
+/// device that opens more is misbehaving and would otherwise cost a thread each.
+pub const MAX_CHANNELS: usize = 8;
+
+/// What one end tells the other, in order, on the single pipe all connections share.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Frame {
+    /// Device to host, once: what the host needs to know about the device (`key=value` lines).
+    Hello(Vec<u8>),
+    /// Device to host: a connection was accepted on one of the app's ports.
+    Open {
+        channel: u32,
+        port: u16,
+    },
+    Data {
+        channel: u32,
+        payload: Vec<u8>,
+    },
+    Close {
+        channel: u32,
+    },
+}
+
+pub const HEADER: usize = 9;
+
+pub fn encode(frame: &Frame) -> Vec<u8> {
+    let (kind, channel, payload): (u8, u32, Vec<u8>) = match frame {
+        Frame::Hello(p) => (1, 0, p.clone()),
+        Frame::Open { channel, port } => (2, *channel, port.to_le_bytes().to_vec()),
+        Frame::Data { channel, payload } => (3, *channel, payload.clone()),
+        Frame::Close { channel } => (4, *channel, Vec::new()),
+    };
+    let mut out = Vec::with_capacity(HEADER + payload.len());
+    out.push(kind);
+    out.extend_from_slice(&channel.to_le_bytes());
+    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(&payload);
+    out
+}
+
+/// Reassembles frames from the arbitrary pieces a USB transfer delivers.
+#[derive(Default)]
+pub struct Decoder {
+    pending: Vec<u8>,
+}
+
+impl Decoder {
+    /// Adds received bytes and returns every frame now complete, or `None` if the stream is
+    /// malformed.
+    pub fn push(&mut self, bytes: &[u8]) -> Option<Vec<Frame>> {
+        self.pending.extend_from_slice(bytes);
+        let mut frames = Vec::new();
+        let mut at = 0;
+        while self.pending.len() - at >= HEADER {
+            let header = &self.pending[at..at + HEADER];
+            let channel = u32::from_le_bytes(header[1..5].try_into().ok()?);
+            let len = u32::from_le_bytes(header[5..9].try_into().ok()?) as usize;
+            if len > MAX_PAYLOAD {
+                return None;
+            }
+            if self.pending.len() - at < HEADER + len {
+                break;
+            }
+            let payload = self.pending[at + HEADER..at + HEADER + len].to_vec();
+            frames.push(match header[0] {
+                1 => Frame::Hello(payload),
+                2 => Frame::Open {
+                    channel,
+                    port: u16::from_le_bytes(payload.get(..2)?.try_into().ok()?),
+                },
+                3 => Frame::Data { channel, payload },
+                4 => Frame::Close { channel },
+                _ => return None,
+            });
+            at += HEADER + len;
+        }
+        self.pending.drain(..at);
+        Some(frames)
+    }
+}
+
+/// What the app reports about its device when the pipe opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeviceHello {
+    pub name: String,
+    pub is_tablet: bool,
+    pub width: u32,
+    pub height: u32,
+}
+
+pub fn parse_hello(payload: &[u8]) -> Option<DeviceHello> {
+    let text = String::from_utf8_lossy(payload);
+    let value = |key: &str| {
+        text.lines()
+            .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
+            .map(str::trim)
+    };
+    let (width, height) = (
+        value("width")?.parse().ok()?,
+        value("height")?.parse().ok()?,
+    );
+    Some(DeviceHello {
+        name: value("name").unwrap_or_default().to_string(),
+        is_tablet: value("tablet") == Some("1"),
+        width,
+        height,
+    })
+}
+
+// --- the multiplexer ----------------------------------------------------------------------
+
+type Channels = Arc<Mutex<HashMap<u32, TcpStream>>>;
+
+/// A running multiplexer: the threads that move bytes between the link and the local ports.
+pub struct Mux {
+    stop: Arc<AtomicBool>,
+    channels: Channels,
+    threads: Vec<JoinHandle<()>>,
+}
+
+impl Mux {
+    /// Starts moving bytes. `write` sends bytes down the link; `read_loop` feeds every piece
+    /// that arrives to the callback until the flag is set or the link ends. `ports` maps each of
+    /// the app's ports to the local one that serves it; anything else is refused. The receiver
+    /// yields the device's hello when it arrives.
+    pub fn start<W, R>(
+        write: W,
+        read_loop: R,
+        ports: HashMap<u16, u16>,
+    ) -> (Self, Receiver<DeviceHello>)
+    where
+        W: Fn(&[u8]) -> std::io::Result<()> + Send + 'static,
+        R: FnOnce(&AtomicBool, &mut dyn FnMut(&[u8])) -> std::io::Result<()> + Send + 'static,
+    {
+        let stop = Arc::new(AtomicBool::new(false));
+        let channels: Channels = Arc::default();
+        let (frames_tx, frames_rx) = mpsc::channel::<Vec<u8>>();
+        let (hello_tx, hello_rx) = mpsc::channel::<DeviceHello>();
+        let mut threads = Vec::new();
+
+        let writer_stop = stop.clone();
+        threads.push(thread::spawn(move || {
+            for bytes in frames_rx {
+                if write(&bytes).is_err() {
+                    writer_stop.store(true, Ordering::Relaxed);
+                    break;
+                }
+            }
+        }));
+
+        let reader_stop = stop.clone();
+        let reader_channels = channels.clone();
+        threads.push(thread::spawn(move || {
+            let mut decoder = Decoder::default();
+            let mut readers: Vec<JoinHandle<()>> = Vec::new();
+            let result = read_loop(&reader_stop, &mut |bytes| {
+                let Some(frames) = decoder.push(bytes) else {
+                    tracing::error!("Malformed data from the device; closing the link");
+                    reader_stop.store(true, Ordering::Relaxed);
+                    return;
+                };
+                for frame in frames {
+                    match frame {
+                        Frame::Hello(payload) => {
+                            if let Some(hello) = parse_hello(&payload) {
+                                let _ = hello_tx.send(hello);
+                            }
+                        }
+                        Frame::Open { channel, port } => {
+                            {
+                                let open = reader_channels.lock().unwrap();
+                                if open.contains_key(&channel) {
+                                    continue;
+                                }
+                                if open.len() >= MAX_CHANNELS {
+                                    tracing::warn!("Too many open connections; refusing one");
+                                    let _ = frames_tx.send(encode(&Frame::Close { channel }));
+                                    continue;
+                                }
+                            }
+                            let target = ports.get(&port).copied();
+                            let stream =
+                                target.and_then(|p| TcpStream::connect(("127.0.0.1", p)).ok());
+                            let Some(stream) = stream else {
+                                let _ = frames_tx.send(encode(&Frame::Close { channel }));
+                                continue;
+                            };
+                            let _ = stream.set_nodelay(true);
+                            let Ok(mut input) = stream.try_clone() else {
+                                continue;
+                            };
+                            reader_channels.lock().unwrap().insert(channel, stream);
+                            let tx = frames_tx.clone();
+                            let table = reader_channels.clone();
+                            readers.push(thread::spawn(move || {
+                                let mut buf = vec![0u8; CHUNK - HEADER];
+                                while let Ok(n) = input.read(&mut buf) {
+                                    if n == 0 {
+                                        break;
+                                    }
+                                    let data = Frame::Data {
+                                        channel,
+                                        payload: buf[..n].to_vec(),
+                                    };
+                                    if tx.send(encode(&data)).is_err() {
+                                        return;
+                                    }
+                                }
+                                if table.lock().unwrap().remove(&channel).is_some() {
+                                    let _ = tx.send(encode(&Frame::Close { channel }));
+                                }
+                            }));
+                        }
+                        Frame::Data { channel, payload } => {
+                            let stream = reader_channels
+                                .lock()
+                                .unwrap()
+                                .get(&channel)
+                                .and_then(|s| s.try_clone().ok());
+                            if let Some(mut stream) = stream {
+                                if stream.write_all(&payload).is_err() {
+                                    reader_channels.lock().unwrap().remove(&channel);
+                                    let _ = frames_tx.send(encode(&Frame::Close { channel }));
+                                }
+                            }
+                        }
+                        Frame::Close { channel } => {
+                            if let Some(stream) = reader_channels.lock().unwrap().remove(&channel) {
+                                let _ = stream.shutdown(Shutdown::Both);
+                            }
+                        }
+                    }
+                }
+            });
+            if let Err(e) = result {
+                tracing::info!("Link closed: {e}");
+            }
+            reader_stop.store(true, Ordering::Relaxed);
+            for (_, stream) in reader_channels.lock().unwrap().drain() {
+                let _ = stream.shutdown(Shutdown::Both);
+            }
+            drop(frames_tx);
+            for handle in readers {
+                let _ = handle.join();
+            }
+        }));
+
+        (
+            Mux {
+                stop,
+                channels,
+                threads,
+            },
+            hello_rx,
+        )
+    }
+
+    /// Whether the link is still up.
+    pub fn is_alive(&self) -> bool {
+        !self.stop.load(Ordering::Relaxed)
+    }
+
+    /// Closes every connection and joins the threads. Returns whether it was still running.
+    pub fn stop(&mut self) -> bool {
+        self.stop.store(true, Ordering::Relaxed);
+        for (_, stream) in self.channels.lock().unwrap().drain() {
+            let _ = stream.shutdown(Shutdown::Both);
+        }
+        let was_running = !self.threads.is_empty();
+        for handle in self.threads.drain(..) {
+            let _ = handle.join();
+        }
+        was_running
+    }
+}
+
+impl Drop for Mux {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frames_survive_being_split_anywhere() {
+        let frames = vec![
+            Frame::Hello(b"width=2560\nheight=1600\n".to_vec()),
+            Frame::Open {
+                channel: 7,
+                port: 6000,
+            },
+            Frame::Data {
+                channel: 7,
+                payload: vec![1, 2, 3, 4, 5],
+            },
+            Frame::Close { channel: 7 },
+        ];
+        let wire: Vec<u8> = frames.iter().flat_map(encode).collect();
+        for cut in 0..wire.len() {
+            let mut decoder = Decoder::default();
+            let mut got = decoder.push(&wire[..cut]).unwrap();
+            got.extend(decoder.push(&wire[cut..]).unwrap());
+            assert_eq!(got, frames, "split at {cut}");
+        }
+    }
+
+    #[test]
+    fn a_corrupt_stream_is_rejected() {
+        let mut decoder = Decoder::default();
+        assert!(decoder.push(&[9, 0, 0, 0, 0, 0, 0, 0, 0]).is_none());
+        let mut huge = vec![3, 0, 0, 0, 0];
+        huge.extend_from_slice(&(MAX_PAYLOAD as u32 + 1).to_le_bytes());
+        assert!(Decoder::default().push(&huge).is_none());
+    }
+
+    #[test]
+    fn hello_reads_the_device_details() {
+        let hello = parse_hello(b"name=Redmi Pad 2 Pro\ntablet=1\nwidth=2560\nheight=1600\n");
+        assert_eq!(
+            hello,
+            Some(DeviceHello {
+                name: "Redmi Pad 2 Pro".into(),
+                is_tablet: true,
+                width: 2560,
+                height: 1600,
+            })
+        );
+        assert_eq!(parse_hello(b"name=Phone\n"), None);
+    }
+
+    use std::net::TcpListener;
+    use std::time::Duration;
+
+    /// Runs a multiplexer whose link is the given frames in, and whatever it writes out.
+    fn run(frames: Vec<Frame>, ports: HashMap<u16, u16>) -> (Mux, Receiver<Vec<u8>>) {
+        let (out_tx, out_rx) = mpsc::channel::<Vec<u8>>();
+        let (mux, _hello) = Mux::start(
+            move |bytes: &[u8]| out_tx.send(bytes.to_vec()).map_err(std::io::Error::other),
+            move |stop, on_data| {
+                for frame in &frames {
+                    on_data(&encode(frame));
+                }
+                while !stop.load(Ordering::Relaxed) {
+                    thread::sleep(Duration::from_millis(5));
+                }
+                Ok(())
+            },
+            ports,
+        );
+        (mux, out_rx)
+    }
+
+    fn frames_written(rx: &Receiver<Vec<u8>>, count: usize) -> Vec<Frame> {
+        let mut decoder = Decoder::default();
+        let mut got = Vec::new();
+        while got.len() < count {
+            let bytes = rx
+                .recv_timeout(Duration::from_secs(2))
+                .expect("a frame was written");
+            got.extend(decoder.push(&bytes).unwrap());
+        }
+        got
+    }
+
+    #[test]
+    fn a_port_that_is_not_mapped_is_refused() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let local = listener.local_addr().unwrap().port();
+        let (mut mux, rx) = run(
+            vec![
+                Frame::Open {
+                    channel: 1,
+                    port: 7777,
+                },
+                Frame::Open {
+                    channel: 2,
+                    port: 6000,
+                },
+            ],
+            HashMap::from([(6000, local)]),
+        );
+        // The unknown port is closed straight away; the known one is dialled.
+        assert_eq!(frames_written(&rx, 1), vec![Frame::Close { channel: 1 }]);
+        assert!(listener.accept().is_ok());
+        mux.stop();
+    }
+
+    #[test]
+    fn more_connections_than_the_limit_are_refused() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let local = listener.local_addr().unwrap().port();
+        let opens = (0..=MAX_CHANNELS as u32)
+            .map(|channel| Frame::Open {
+                channel,
+                port: 6000,
+            })
+            .collect();
+        let (mut mux, rx) = run(opens, HashMap::from([(6000, local)]));
+        let mut held = Vec::new();
+        for _ in 0..MAX_CHANNELS {
+            held.push(listener.accept().unwrap());
+        }
+        assert_eq!(
+            frames_written(&rx, 1),
+            vec![Frame::Close {
+                channel: MAX_CHANNELS as u32
+            }]
+        );
+        mux.stop();
+    }
+
+    #[test]
+    fn opening_a_channel_twice_does_not_replace_the_first() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let local = listener.local_addr().unwrap().port();
+        let open = || Frame::Open {
+            channel: 5,
+            port: 6000,
+        };
+        let (mut mux, _rx) = run(vec![open(), open()], HashMap::from([(6000, local)]));
+        let _first = listener.accept().unwrap();
+        listener.set_nonblocking(true).unwrap();
+        thread::sleep(Duration::from_millis(200));
+        assert!(listener.accept().is_err(), "a second connection was made");
+        mux.stop();
+    }
+
+    #[test]
+    fn data_from_a_local_port_travels_back_on_its_channel() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let local = listener.local_addr().unwrap().port();
+        let (mut mux, rx) = run(
+            vec![Frame::Open {
+                channel: 3,
+                port: 6000,
+            }],
+            HashMap::from([(6000, local)]),
+        );
+        let (mut peer, _) = listener.accept().unwrap();
+        peer.write_all(b"hello").unwrap();
+        assert_eq!(
+            frames_written(&rx, 1),
+            vec![Frame::Data {
+                channel: 3,
+                payload: b"hello".to_vec()
+            }]
+        );
+        mux.stop();
+    }
+}

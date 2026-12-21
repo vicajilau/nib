@@ -2,6 +2,7 @@ pub mod adb_transport;
 pub mod eis;
 pub mod error;
 pub mod input_injector;
+pub mod mux;
 pub mod screencast;
 pub mod usb_transport;
 pub mod virtual_monitor;
