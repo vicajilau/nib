@@ -43,6 +43,55 @@ pub fn list_devices() -> Vec<String> {
     devices
 }
 
+/// How a device from `list_devices` is reached, for showing the user: the medium first, then the
+/// method when more than one runs over it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Connection {
+    /// Android Open Accessory over the USB cable; needs no USB debugging.
+    Usb,
+    /// ADB over the USB cable, which needs USB debugging on the device.
+    AdbUsb,
+    /// ADB over the network (`ip:port` serial).
+    AdbWifi,
+}
+
+impl Connection {
+    pub fn of(serial: &str) -> Self {
+        if serial.starts_with(usb_transport::SERIAL_PREFIX) {
+            Connection::Usb
+        } else if serial.contains(':') {
+            Connection::AdbWifi
+        } else {
+            Connection::AdbUsb
+        }
+    }
+
+    /// i18n key of the short label.
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Connection::Usb => "conn_usb",
+            Connection::AdbUsb => "conn_adb_usb",
+            Connection::AdbWifi => "conn_adb_wifi",
+        }
+    }
+
+    /// i18n key of the tooltip explaining the label.
+    pub fn tip_key(self) -> &'static str {
+        match self {
+            Connection::Usb => "conn_usb_tip",
+            Connection::AdbUsb => "conn_adb_usb_tip",
+            Connection::AdbWifi => "conn_adb_wifi_tip",
+        }
+    }
+
+    pub fn icon_name(self) -> &'static str {
+        match self {
+            Connection::Usb | Connection::AdbUsb => "media-removable-symbolic",
+            Connection::AdbWifi => "network-wireless-symbolic",
+        }
+    }
+}
+
 /// Display name and whether it is a tablet, for a device from `list_devices`.
 pub fn device_details(serial: &str) -> (String, bool) {
     if serial.starts_with(usb_transport::SERIAL_PREFIX) {
@@ -54,6 +103,18 @@ pub fn device_details(serial: &str) -> (String, bool) {
         return (name, !lower.contains("phone") && !lower.contains("pixel"));
     }
     AdbTransportManager::get_device_details(Some(serial))
+}
+
+#[cfg(test)]
+mod connection_tests {
+    use super::*;
+
+    #[test]
+    fn serial_prefix_picks_the_connection() {
+        assert_eq!(Connection::of("usb:c10dd0800e5c"), Connection::Usb);
+        assert_eq!(Connection::of("c10dd0800e5c"), Connection::AdbUsb);
+        assert_eq!(Connection::of("192.168.1.5:5555"), Connection::AdbWifi);
+    }
 }
 
 /// User-configurable parameters describing how a single device stream should be captured,
