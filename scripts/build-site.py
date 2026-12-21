@@ -79,6 +79,30 @@ def hreflangs():
     return "\n".join(lines)
 
 
+def detection_script():
+    """Sends a first-time visitor of the English root to the language of their browser.
+
+    It runs inline in the head so the page is replaced before it is drawn. A language chosen
+    by hand in the picker is remembered (see main.js) and wins over the browser's.
+    """
+    folders = {code: f"{code}/" for code, _, _, _ in LANGUAGES if code != "en"}
+    return (
+        "  <script>\n"
+        "  (function () {\n"
+        f"    var folders = {json.dumps(folders)};\n"
+        "    var wanted = [];\n"
+        "    try { wanted.push(localStorage.getItem('nib-lang')); } catch (e) {}\n"
+        "    if (!wanted[0]) wanted = navigator.languages || [navigator.language];\n"
+        "    for (var i = 0; i < wanted.length; i++) {\n"
+        "      var code = String(wanted[i] || '').toLowerCase().split('-')[0];\n"
+        "      if (code === 'en') return;\n"
+        "      if (folders[code]) { location.replace(folders[code] + location.hash); return; }\n"
+        "    }\n"
+        "  })();\n"
+        "  </script>"
+    )
+
+
 def render(template, code, tag, direction, strings):
     values = dict(strings)
     values.update(
@@ -88,6 +112,7 @@ def render(template, code, tag, direction, strings):
         canonical=url(code),
         hreflangs=hreflangs(),
         switcher=switcher(code),
+        head_script=detection_script() if code == "en" else "",
     )
     # Attribute values are escaped; body texts are trusted markup written in the JSON files.
     for key in ("title", "description", "og_description", "hero_alt", "copied", "nav_label"):
