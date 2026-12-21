@@ -36,7 +36,7 @@
  "copy_button": "복사",
  "prefer_a_file_download": "파일이 좋다면 <a href=\"https://github.com/vicajilau/nib/releases/latest\">최신 릴리스</a>에서 <code>.deb</code>를 내려받으세요.",
  "install_the_app_on": "태블릿에 앱 설치",
- "the_android_app_isn": "Android 앱은 아직 스토어에 없습니다. 서명된 빌드가 공개되기 전까지는 소스에서 빌드할 수 있으며, 단계는 <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>에 있습니다.",
+ "the_android_app_isn": "<a href=\"https://github.com/vicajilau/nib/releases/latest\">최신 릴리스</a>에서 APK를 내려받아 태블릿에서 여세요. Android가 브라우저나 파일 관리자에서의 설치를 허용할지 물어봅니다. 소스에서 직접 빌드할 수도 있으며, 단계는 <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>에 있습니다.",
  "connect_and_start": "연결하고 시작",
  "plug_the_tablet_in": "태블릿을 연결하고 Nib 앱을 연 다음, PC에서 Nib를 열어 <strong>스트리밍 시작</strong>을 누르세요. 설치 후에는 인식되도록 케이블을 한 번 뽑았다가 다시 꽂으세요.",
  "cable_or_wi_fi_your_choice": "케이블이냐 Wi-Fi냐, 선택은 자유",

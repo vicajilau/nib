@@ -36,7 +36,7 @@
  "copy_button": "Copiar",
  "prefer_a_file_download": "¿Prefieres un archivo? Descarga el <code>.deb</code> de la <a href=\"https://github.com/vicajilau/nib/releases/latest\">última versión</a>.",
  "install_the_app_on": "Instala la app en la tablet",
- "the_android_app_isn": "La app de Android todavía no está en ninguna tienda. Hasta que haya una versión firmada, puedes compilarla desde el código fuente: los pasos están en el <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
+ "the_android_app_isn": "Descarga el APK de la <a href=\"https://github.com/vicajilau/nib/releases/latest\">última versión</a> y ábrelo en la tablet. Android te pedirá permitir instalaciones desde tu navegador o gestor de archivos. También puedes compilarlo desde el código fuente: los pasos están en el <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>.",
  "connect_and_start": "Conecta y empieza",
  "plug_the_tablet_in": "Conecta la tablet, abre la app Nib, abre Nib en tu PC y pulsa <strong>Start Stream</strong>. Tras instalar, desconecta y vuelve a conectar el cable una vez para que se reconozca.",
  "cable_or_wi_fi_your_choice": "Cable o Wi-Fi, a tu elección",

@@ -36,7 +36,7 @@
  "copy_button": "复制",
  "prefer_a_file_download": "更想要文件？请从<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新版本</a>下载 <code>.deb</code>。",
  "install_the_app_on": "在平板上安装应用",
- "the_android_app_isn": "Android 应用尚未上架应用商店。在发布签名版本之前，你可以从源码构建：步骤见 <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>。",
+ "the_android_app_isn": "从<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新版本</a>下载 APK，并在平板上打开。Android 会请你允许从浏览器或文件管理器安装应用。你也可以从源码构建：步骤见 <a href=\"https://github.com/vicajilau/nib#client-app-android\">README</a>。",
  "connect_and_start": "连接并开始",
  "plug_the_tablet_in": "接上平板，打开 Nib 应用，然后在电脑上打开 Nib 并点按<strong>开始投屏</strong>。安装后，请将数据线拔下再插上一次，以便识别。",
  "cable_or_wi_fi_your_choice": "数据线还是 Wi-Fi，由你选择",
