@@ -5,24 +5,123 @@
   <project_license>GPL-3.0-or-later</project_license>
   <name>Nib</name>
   <summary>Use your Android tablet or phone as a second display</summary>
+  <summary xml:lang="es">Usa tu tablet o móvil Android como segunda pantalla</summary>
+  <summary xml:lang="ca">Useu la tauleta o el mòbil Android com a segona pantalla</summary>
+  <summary xml:lang="fr">Utilisez votre tablette ou téléphone Android comme second écran</summary>
+  <summary xml:lang="de">Verwende dein Android-Tablet oder -Smartphone als zweiten Bildschirm</summary>
+  <summary xml:lang="pt">Use seu tablet ou celular Android como segunda tela</summary>
+  <summary xml:lang="it">Usa il tuo tablet o telefono Android come secondo schermo</summary>
+  <summary xml:lang="ar">استخدم جهازك اللوحي أو هاتفك Android كشاشة ثانية</summary>
+  <summary xml:lang="zh-Hans">把 Android 平板或手机用作第二块屏幕</summary>
+  <summary xml:lang="ja">Android のタブレットやスマートフォンをサブディスプレイとして使う</summary>
+  <summary xml:lang="ru">Используйте планшет или телефон Android как второй экран</summary>
+  <summary xml:lang="ko">Android 태블릿이나 휴대폰을 보조 디스플레이로 사용하세요</summary>
   <description>
     <p>
       Nib turns your Android tablet or phone into a low-latency external display
       for GNOME, with multitouch and stylus input, over a USB cable or over Wi-Fi.
     </p>
+    <p xml:lang="es">Nib convierte tu tablet o móvil Android en una pantalla externa de baja latencia para GNOME, con entrada multitáctil y de lápiz, por cable USB o por Wi-Fi.</p>
+    <p xml:lang="ca">Nib converteix la tauleta o el mòbil Android en una pantalla externa de baixa latència per al GNOME, amb entrada multitàctil i de llapis, per cable USB o per Wi-Fi.</p>
+    <p xml:lang="fr">Nib transforme votre tablette ou téléphone Android en écran externe à faible latence pour GNOME, avec saisie multitouch et stylet, par câble USB ou en Wi-Fi.</p>
+    <p xml:lang="de">Nib macht dein Android-Tablet oder -Smartphone zu einem externen Bildschirm mit geringer Latenz für GNOME, mit Multitouch- und Stifteingabe, per USB-Kabel oder WLAN.</p>
+    <p xml:lang="pt">O Nib transforma seu tablet ou celular Android em uma tela externa de baixa latência para o GNOME, com entrada multitoque e de caneta, por cabo USB ou Wi-Fi.</p>
+    <p xml:lang="it">Nib trasforma il tuo tablet o telefono Android in uno schermo esterno a bassa latenza per GNOME, con input multitouch e a pennino, tramite cavo USB o Wi-Fi.</p>
+    <p xml:lang="ar">يحوّل Nib جهازك اللوحي أو هاتفك Android إلى شاشة خارجية منخفضة التأخير لسطح مكتب GNOME، مع دعم اللمس المتعدد والقلم، عبر كابل USB أو Wi-Fi.</p>
+    <p xml:lang="zh-Hans">Nib 可将 Android 平板或手机变成 GNOME 的低延迟外接显示器，支持多点触控和手写笔输入，可通过 USB 数据线或 Wi-Fi 连接。</p>
+    <p xml:lang="ja">Nib は、Android のタブレットやスマートフォンを GNOME 用の低遅延な外部ディスプレイに変えます。マルチタッチとペン入力に対応し、USB ケーブルまたは Wi-Fi で接続できます。</p>
+    <p xml:lang="ru">Nib превращает планшет или телефон Android во внешний дисплей с низкой задержкой для GNOME с мультитач-вводом и поддержкой стилуса — по USB-кабелю или по Wi-Fi.</p>
+    <p xml:lang="ko">Nib는 Android 태블릿이나 휴대폰을 GNOME용 저지연 외부 디스플레이로 바꿔 줍니다. 멀티터치와 펜 입력을 지원하며 USB 케이블 또는 Wi-Fi로 연결합니다.</p>
     <p>Features:</p>
+    <p xml:lang="es">Características:</p>
+    <p xml:lang="ca">Característiques:</p>
+    <p xml:lang="fr">Fonctionnalités :</p>
+    <p xml:lang="de">Funktionen:</p>
+    <p xml:lang="pt">Recursos:</p>
+    <p xml:lang="it">Caratteristiche:</p>
+    <p xml:lang="ar">الميزات:</p>
+    <p xml:lang="zh-Hans">功能特点：</p>
+    <p xml:lang="ja">主な機能：</p>
+    <p xml:lang="ru">Возможности:</p>
+    <p xml:lang="ko">기능:</p>
     <ul>
       <li>Hardware-accelerated, low-latency video streaming</li>
+      <li xml:lang="es">Transmisión de vídeo de baja latencia con aceleración por hardware</li>
+      <li xml:lang="ca">Transmissió de vídeo de baixa latència amb acceleració per maquinari</li>
+      <li xml:lang="fr">Diffusion vidéo à faible latence avec accélération matérielle</li>
+      <li xml:lang="de">Hardwarebeschleunigte Videoübertragung mit geringer Latenz</li>
+      <li xml:lang="pt">Transmissão de vídeo de baixa latência com aceleração por hardware</li>
+      <li xml:lang="it">Trasmissione video a bassa latenza con accelerazione hardware</li>
+      <li xml:lang="ar">بثّ فيديو منخفض التأخير بتسريع عتادي</li>
+      <li xml:lang="zh-Hans">硬件加速的低延迟视频串流</li>
+      <li xml:lang="ja">ハードウェアアクセラレーションによる低遅延のビデオ配信</li>
+      <li xml:lang="ru">Видеотрансляция с низкой задержкой и аппаратным ускорением</li>
+      <li xml:lang="ko">하드웨어 가속을 사용하는 저지연 비디오 스트리밍</li>
       <li>Extend your GNOME desktop or mirror your main display</li>
+      <li xml:lang="es">Extiende tu escritorio de GNOME o duplica tu pantalla principal</li>
+      <li xml:lang="ca">Esteneu l'escriptori del GNOME o dupliqueu la pantalla principal</li>
+      <li xml:lang="fr">Étendez votre bureau GNOME ou dupliquez votre écran principal</li>
+      <li xml:lang="de">Erweitere deinen GNOME-Desktop oder spiegle deinen Hauptbildschirm</li>
+      <li xml:lang="pt">Estenda sua área de trabalho do GNOME ou espelhe a tela principal</li>
+      <li xml:lang="it">Estendi il desktop GNOME o duplica lo schermo principale</li>
+      <li xml:lang="ar">وسّع سطح مكتب GNOME أو انسخ الشاشة الرئيسية</li>
+      <li xml:lang="zh-Hans">扩展 GNOME 桌面，或镜像主显示器</li>
+      <li xml:lang="ja">GNOME のデスクトップを拡張、またはメインディスプレイをミラーリング</li>
+      <li xml:lang="ru">Расширяйте рабочий стол GNOME или дублируйте основной экран</li>
+      <li xml:lang="ko">GNOME 데스크톱을 확장하거나 주 디스플레이를 미러링</li>
       <li>The tablet works as a real multitouch screen: tap, drag and long press</li>
+      <li xml:lang="es">La tablet funciona como una pantalla multitáctil real: toca, arrastra y mantén pulsado</li>
+      <li xml:lang="ca">La tauleta funciona com una pantalla multitàctil real: toqueu, arrossegueu i manteniu premut</li>
+      <li xml:lang="fr">La tablette fonctionne comme un véritable écran multitouch : toucher, glisser et appui long</li>
+      <li xml:lang="de">Das Tablet funktioniert als echter Multitouch-Bildschirm: tippen, ziehen und lange drücken</li>
+      <li xml:lang="pt">O tablet funciona como uma tela multitoque de verdade: toque, arraste e mantenha pressionado</li>
+      <li xml:lang="it">Il tablet funziona come un vero schermo multitouch: tocca, trascina e tieni premuto</li>
+      <li xml:lang="ar">يعمل الجهاز اللوحي كشاشة لمس متعددة حقيقية: المس واسحب واضغط مطولًا</li>
+      <li xml:lang="zh-Hans">平板可作为真正的多点触控屏幕：轻点、拖动和长按</li>
+      <li xml:lang="ja">タブレットが本物のマルチタッチ画面として動作：タップ、ドラッグ、長押し</li>
+      <li xml:lang="ru">Планшет работает как настоящий мультитач-экран: касание, перетаскивание и долгое нажатие</li>
+      <li xml:lang="ko">태블릿이 실제 멀티터치 화면처럼 동작: 탭, 드래그, 길게 누르기</li>
       <li>The stylus works as a precise pointer (without pressure or tilt)</li>
+      <li xml:lang="es">El lápiz funciona como un puntero de precisión (sin presión ni inclinación)</li>
+      <li xml:lang="ca">El llapis funciona com un punter de precisió (sense pressió ni inclinació)</li>
+      <li xml:lang="fr">Le stylet fonctionne comme un pointeur précis (sans pression ni inclinaison)</li>
+      <li xml:lang="de">Der Stift funktioniert als präziser Zeiger (ohne Druck- und Neigungserkennung)</li>
+      <li xml:lang="pt">A caneta funciona como um ponteiro de precisão (sem pressão nem inclinação)</li>
+      <li xml:lang="it">Il pennino funziona come puntatore di precisione (senza pressione né inclinazione)</li>
+      <li xml:lang="ar">يعمل القلم كمؤشر دقيق (دون ضغط أو إمالة)</li>
+      <li xml:lang="zh-Hans">手写笔可作为精确指针（不支持压感和倾斜）</li>
+      <li xml:lang="ja">ペンは高精度ポインターとして動作（筆圧と傾きは非対応）</li>
+      <li xml:lang="ru">Стилус работает как точный указатель (без учёта нажатия и наклона)</li>
+      <li xml:lang="ko">펜은 정밀 포인터로 동작(필압과 기울기 제외)</li>
       <li>Connect over a USB cable, without USB debugging, or over an encrypted Wi-Fi connection, with support for multiple devices at once</li>
+      <li xml:lang="es">Conéctate por cable USB, sin depuración USB, o por una conexión Wi-Fi cifrada, con varios dispositivos a la vez</li>
+      <li xml:lang="ca">Connecteu-vos per cable USB, sense depuració USB, o per una connexió Wi-Fi xifrada, amb diversos dispositius alhora</li>
+      <li xml:lang="fr">Connexion par câble USB, sans débogage USB, ou par Wi-Fi chiffré, avec plusieurs appareils à la fois</li>
+      <li xml:lang="de">Verbindung per USB-Kabel ohne USB-Debugging oder über verschlüsseltes WLAN, auch mit mehreren Geräten gleichzeitig</li>
+      <li xml:lang="pt">Conecte por cabo USB, sem depuração USB, ou por uma conexão Wi-Fi criptografada, com vários dispositivos ao mesmo tempo</li>
+      <li xml:lang="it">Connessione tramite cavo USB, senza debug USB, o tramite Wi-Fi cifrato, con più dispositivi contemporaneamente</li>
+      <li xml:lang="ar">اتصل عبر كابل USB دون تصحيح أخطاء USB، أو عبر Wi-Fi مشفّر، مع عدة أجهزة في وقت واحد</li>
+      <li xml:lang="zh-Hans">可通过 USB 数据线（无需 USB 调试）或加密的 Wi-Fi 连接，并支持同时连接多台设备</li>
+      <li xml:lang="ja">USB デバッグ不要の USB ケーブル、または暗号化された Wi-Fi で接続し、複数のデバイスを同時に利用可能</li>
+      <li xml:lang="ru">Подключение по USB-кабелю без отладки по USB или по зашифрованному Wi-Fi, сразу с несколькими устройствами</li>
+      <li xml:lang="ko">USB 디버깅 없이 USB 케이블로, 또는 암호화된 Wi-Fi로 연결하며 여러 기기를 동시에 사용 가능</li>
     </ul>
   </description>
   <launchable type="desktop-id">dev.victorcarreras.Nib.desktop</launchable>
   <screenshots>
     <screenshot type="default">
       <caption>Connected tablets, ready to start streaming</caption>
+      <caption xml:lang="es">Tablets conectadas, listas para transmitir</caption>
+      <caption xml:lang="ca">Tauletes connectades, a punt per transmetre</caption>
+      <caption xml:lang="fr">Tablettes connectées, prêtes à diffuser</caption>
+      <caption xml:lang="de">Verbundene Tablets, bereit zur Übertragung</caption>
+      <caption xml:lang="pt">Tablets conectados, prontos para transmitir</caption>
+      <caption xml:lang="it">Tablet connessi, pronti per la trasmissione</caption>
+      <caption xml:lang="ar">أجهزة لوحية متصلة وجاهزة للبثّ</caption>
+      <caption xml:lang="zh-Hans">已连接的平板，随时可以开始投屏</caption>
+      <caption xml:lang="ja">接続済みのタブレット、配信の準備完了</caption>
+      <caption xml:lang="ru">Подключённые планшеты готовы к трансляции</caption>
+      <caption xml:lang="ko">연결된 태블릿, 스트리밍 준비 완료</caption>
       <image>https://raw.githubusercontent.com/vicajilau/nib/main/data/screenshots/connection.png</image>
     </screenshot>
   </screenshots>
