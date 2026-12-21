@@ -12,9 +12,6 @@ They drifted before: v0.1.1 and v0.1.2 were both tagged while Cargo.toml still s
 0.1.0, so the released app reported the wrong version in its About dialog and the
 metainfo listed no release for either tag.
 
-The Flatpak manifest is deliberately not checked. Its "tag"/"commit" pin points at the
-last released tag and is expected to lag main between releases.
-
 Checking the three against each other catches a partial bump. It does not catch the
 failure that actually happened, where nothing was bumped at all, so --expect takes the
 version a release is claiming to be (the tag, without its leading v) and requires the

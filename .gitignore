@@ -2,10 +2,9 @@
 /target/
 **/*.rs.bk
 
-# Meson & Flatpak build artifacts
+# Meson build artifacts
 /_build/
 /build/
-.flatpak-builder/
 
 # Editor & IDE temporary files
 .vscode/

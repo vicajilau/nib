@@ -80,8 +80,6 @@ graph TD
 
 Nib is meant to be installed from a `.deb` package through an apt repository. That package will also install the udev rule the USB cable needs. It isn't published yet, so for now Nib is built from source (see [Building & Running](#building--running)).
 
-The Flatpak manifest (`dev.victorcarreras.Nib.json`) is kept building, but it is not a supported way to install Nib: the Flatpak sandbox can't install the udev rule the cable needs, and Wi-Fi from inside the sandbox has not been tested.
-
 ---
 
 ## Getting Started
