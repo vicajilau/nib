@@ -9,8 +9,10 @@
 # The index is signed with the key whose keystore and passwords come from the environment:
 #   FDROID_KEYSTORE        path of the keystore
 #   FDROID_KEY_ALIAS       alias of the key in it
-#   FDROID_KEY_STORE_PASS  password of the keystore (read by fdroid itself)
-#   FDROID_KEY_PASS        password of the key (read by fdroid itself)
+#   FDROID_KEY_STORE_PASS  password of the keystore
+#   FDROID_KEY_PASS        password of the key
+# fdroid only reads the passwords from its config file, so they are written to a temporary one
+# that is private to the user and removed when the script ends.
 # The apps keep their own signature; this key only signs the index.
 #
 # Only the newest KEEP versions are published: each app is about 45 MB, and every release is
@@ -40,6 +42,13 @@ keystore: $(realpath "${FDROID_KEYSTORE}")
 archive_older: 0
 EOF
 chmod 600 "$work/config.yml"
+# JSON strings are valid YAML, so any character in a password is quoted safely.
+python3 - "$work/config.yml" <<'PY'
+import json, os, sys
+with open(sys.argv[1], "a") as config:
+    config.write(f"keystorepass: {json.dumps(os.environ['FDROID_KEY_STORE_PASS'])}\n")
+    config.write(f"keypass: {json.dumps(os.environ['FDROID_KEY_PASS'])}\n")
+PY
 
 cat > "$work/metadata/dev.victorcarreras.nib.yml" <<'EOF'
 Categories:
