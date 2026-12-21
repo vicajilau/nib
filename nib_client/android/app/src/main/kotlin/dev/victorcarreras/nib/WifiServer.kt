@@ -42,6 +42,9 @@ class WifiServer(
         fun onPairingCode(code: String, decide: (Boolean) -> Unit)
         fun onPairingEnded(success: Boolean)
         fun onLinkChanged(connected: Boolean)
+
+        /** The list of paired computers changed without the user doing it here. */
+        fun onPairedChanged()
     }
 
     private val appContext = context.applicationContext
@@ -176,6 +179,7 @@ class WifiServer(
         when (input.readUnsignedByte()) {
             PURPOSE_STREAM -> stream(socket, peerHex)
             PURPOSE_PAIR -> pair(socket, peer, peerHex, input)
+            PURPOSE_FORGET -> forgetPeer(socket, peerHex)
             else -> socket.close()
         }
     }
@@ -197,6 +201,18 @@ class WifiServer(
             LinkBridgeHolder.wifi = bridge
             listener.onLinkChanged(true)
         }
+    }
+
+    /**
+     * A computer we trust says it forgot us, so forget it too. It can only name itself: the
+     * handshake already proved who is asking, and nobody else's entry is touched.
+     */
+    private fun forgetPeer(socket: SSLSocket, peerHex: String) {
+        if (trusted.contains(peerHex)) {
+            trusted.remove(peerHex)
+            listener.onPairedChanged()
+        }
+        socket.close()
     }
 
     private fun pair(socket: SSLSocket, peer: X509Certificate, peerHex: String, input: DataInputStream) {
@@ -232,6 +248,7 @@ class WifiServer(
         const val TAG = "NibWifi"
         const val PURPOSE_STREAM = 1
         const val PURPOSE_PAIR = 2
+        const val PURPOSE_FORGET = 3
         const val MAX_PENDING = 4
         const val HANDSHAKE_TIMEOUT_MS = 10_000
         const val PAIRING_TIMEOUT_MS = 150_000

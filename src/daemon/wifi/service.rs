@@ -119,12 +119,23 @@ fn address_of(fingerprint: &Fingerprint) -> Option<std::net::SocketAddr> {
     seen().into_iter().find(|f| f.claims(&hex)).map(|f| f.addr)
 }
 
-/// Forgets a paired device: it is refused from the next connection on.
+/// Forgets a paired device: it is refused from the next connection on. If it is on the network
+/// right now it is told to forget this computer too; otherwise it keeps its entry until the
+/// two next meet, and this computer simply never connects to it again.
 pub fn forget(key: &str) {
-    if let Some(fingerprint) = fingerprint_of(key) {
-        if let Err(e) = TRUST.lock().unwrap().remove(&fingerprint) {
-            tracing::error!("Couldn't forget the device: {e}");
-        }
+    let Some(fingerprint) = fingerprint_of(key) else {
+        return;
+    };
+    let reachable = address_of(&fingerprint);
+    if let Err(e) = TRUST.lock().unwrap().remove(&fingerprint) {
+        tracing::error!("Couldn't forget the device: {e}");
+    }
+    if let (Some(addr), Ok(identity)) = (reachable, identity()) {
+        std::thread::spawn(move || {
+            if let Err(e) = super::bridge::forget(addr, &identity, fingerprint) {
+                tracing::info!("The device couldn't be told to forget this computer: {e}");
+            }
+        });
     }
 }
 
@@ -143,7 +154,17 @@ pub fn connect(
             "The device isn't on the network. Open the Nib app on it, on the same Wi-Fi",
         )
     })?;
-    WifiBridge::connect(addr, &*identity()?, fingerprint, ports)
+    match WifiBridge::connect(addr, &*identity()?, fingerprint, ports) {
+        // The device said it doesn't know this computer any more, so it was forgotten there.
+        // Keeping the entry would only list a device that can't be used.
+        Err(DaemonError::Unpaired) => {
+            if let Err(e) = TRUST.lock().unwrap().remove(&fingerprint) {
+                tracing::error!("Couldn't forget the device: {e}");
+            }
+            Err(DaemonError::Unpaired)
+        }
+        other => other,
+    }
 }
 
 /// Pairs with a device that is waiting to be paired. `confirm` gets the six digits and says

@@ -81,6 +81,10 @@ class MainActivity : FlutterActivity() {
                 mainHandler.post { wifiChannel?.invokeMethod("onPairingEnded", mapOf("success" to success)) }
             }
 
+            override fun onPairedChanged() {
+                mainHandler.post { wifiChannel?.invokeMethod("onPairedChanged", null) }
+            }
+
             override fun onLinkChanged(connected: Boolean) {
                 mainHandler.post { wifiChannel?.invokeMethod("onLinkChanged", mapOf("connected" to connected)) }
             }

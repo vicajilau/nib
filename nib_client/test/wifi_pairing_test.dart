@@ -87,6 +87,15 @@ void main() {
     },
   );
 
+  test('the list is reloaded when a computer asks to be forgotten', () async {
+    final wifi = WifiPairing(channel: channel);
+    await wifi.refresh();
+    expect(wifi.computers.length, 1);
+    paired = [];
+    await fromNative('onPairedChanged', {});
+    expect(wifi.computers, isEmpty);
+  });
+
   test('a failed pairing is reported as failed', () async {
     final wifi = WifiPairing(channel: channel);
     await wifi.startPairing();

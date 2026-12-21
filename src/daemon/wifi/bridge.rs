@@ -17,6 +17,7 @@ use std::time::Duration;
 /// device only honours `PURPOSE_PAIR` while the user has opened its pairing window.
 const PURPOSE_STREAM: u8 = 1;
 const PURPOSE_PAIR: u8 = 2;
+const PURPOSE_FORGET: u8 = 3;
 
 fn open(
     addr: SocketAddr,
@@ -63,6 +64,9 @@ impl WifiBridge {
         let bridge = Self { link, mux };
         match hello_rx.recv_timeout(Duration::from_secs(10)) {
             Ok(hello) => Ok((bridge, hello)),
+            // With TLS 1.3 the device's verdict on this computer's certificate arrives after
+            // the handshake, as the first thing read.
+            Err(_) if bridge.link.was_rejected() => Err(DaemonError::Unpaired),
             Err(_) => Err(DaemonError::other(
                 "The Nib app on the device didn't answer. Open it and try again",
             )),
@@ -84,6 +88,18 @@ impl Drop for WifiBridge {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// Tells a paired device to forget this computer, so both sides stop trusting each other. The
+/// device only honours it from a computer it trusts, and only for that computer.
+pub fn forget(
+    addr: SocketAddr,
+    identity: &Identity,
+    device: Fingerprint,
+) -> Result<(), DaemonError> {
+    let (link, _) = open(addr, identity, Expect::Known(device), PURPOSE_FORGET)?;
+    link.close();
+    Ok(())
 }
 
 /// A device that completed pairing.
@@ -336,5 +352,46 @@ mod tests {
         let result = pair(addr, &pc, "pc", |_| true);
         tablet_thread.join().unwrap();
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn a_device_that_forgot_this_computer_is_reported_as_unpaired() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let someone_else = Identity::generate("other").unwrap();
+        // The tablet only trusts someone else, so it turns this computer's certificate down.
+        let (addr, tablet_thread) = tablet(&device, Some(someone_else.fingerprint()), |tls| {
+            // Reading is what drives the handshake, as it does on a real device.
+            let _ = tls.read(&mut [0u8; 1]);
+        });
+        let result = WifiBridge::connect(addr, &pc, device.fingerprint(), HashMap::new());
+        tablet_thread.join().unwrap();
+        assert!(
+            matches!(result, Err(DaemonError::Unpaired)),
+            "{:?}",
+            result.err()
+        );
+    }
+
+    #[test]
+    fn forgetting_tells_the_device_why_it_was_called() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (addr, tablet_thread) = tablet(&device, Some(pc.fingerprint()), move |tls| {
+            tx.send(purpose(tls)).unwrap();
+        });
+        forget(addr, &pc, device.fingerprint()).unwrap();
+        tablet_thread.join().unwrap();
+        assert_eq!(rx.recv().unwrap(), PURPOSE_FORGET);
+    }
+
+    #[test]
+    fn forgetting_does_not_reach_an_impostor() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let impostor = Identity::generate("tablet").unwrap();
+        let (addr, _t) = tablet(&impostor, None, |_| {});
+        assert!(forget(addr, &pc, device.fingerprint()).is_err());
     }
 }

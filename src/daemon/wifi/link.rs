@@ -4,7 +4,7 @@
 //! that is only ever held for the time it takes to encrypt or decrypt a piece: the thread that
 //! waits for bytes from the network waits on the raw socket, outside the lock.
 
-use rustls::{ClientConnection, ProtocolVersion};
+use rustls::{AlertDescription, ClientConnection, Error, ProtocolVersion};
 use std::io::{self, Cursor, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,6 +16,31 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// How often a waiting reader looks at the stop flag.
 const POLL: Duration = Duration::from_millis(200);
 
+/// Whether the device turned this computer's certificate down. Only a peer whose own certificate
+/// already matched the pin can say this, so it is the device itself speaking.
+pub fn is_rejection(error: &Error) -> bool {
+    matches!(
+        error,
+        Error::AlertReceived(
+            AlertDescription::BadCertificate
+                | AlertDescription::UnsupportedCertificate
+                | AlertDescription::CertificateRevoked
+                | AlertDescription::CertificateExpired
+                | AlertDescription::CertificateUnknown
+                | AlertDescription::UnknownCA
+                | AlertDescription::AccessDenied
+                | AlertDescription::CertificateRequired
+        )
+    )
+}
+
+fn rejection_in(error: &io::Error) -> bool {
+    error
+        .get_ref()
+        .and_then(|inner| inner.downcast_ref::<Error>())
+        .is_some_and(is_rejection)
+}
+
 struct Inner {
     conn: ClientConnection,
     tcp: TcpStream,
@@ -23,6 +48,8 @@ struct Inner {
 
 pub struct TlsLink {
     inner: Mutex<Inner>,
+    /// Set when the device refused this computer's certificate after the handshake.
+    rejected: AtomicBool,
     /// Second handle to the socket, for waiting on bytes without holding the lock.
     incoming: Mutex<TcpStream>,
 }
@@ -36,7 +63,16 @@ impl TlsLink {
         tcp.set_read_timeout(Some(HANDSHAKE_TIMEOUT))?;
         tcp.set_write_timeout(Some(HANDSHAKE_TIMEOUT))?;
         while conn.is_handshaking() {
-            conn.complete_io(&mut tcp)?;
+            if let Err(e) = conn.complete_io(&mut tcp) {
+                return Err(if rejection_in(&e) {
+                    io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        "the device refused this computer",
+                    )
+                } else {
+                    e
+                });
+            }
         }
         if conn.protocol_version() != Some(ProtocolVersion::TLSv1_3) {
             return Err(io::Error::other("the device did not negotiate TLS 1.3"));
@@ -47,6 +83,7 @@ impl TlsLink {
         tcp.set_write_timeout(None)?;
         Ok(TlsLink {
             inner: Mutex::new(Inner { conn, tcp }),
+            rejected: AtomicBool::new(false),
             incoming: Mutex::new(incoming),
         })
     }
@@ -102,7 +139,12 @@ impl TlsLink {
                 let mut input = Cursor::new(&cipher[..n]);
                 while (input.position() as usize) < n {
                     conn.read_tls(&mut input)?;
-                    conn.process_new_packets().map_err(io::Error::other)?;
+                    if let Err(e) = conn.process_new_packets() {
+                        if is_rejection(&e) {
+                            self.rejected.store(true, Ordering::Relaxed);
+                        }
+                        return Err(io::Error::other(e));
+                    }
                     loop {
                         match conn.reader().read(&mut plain) {
                             Ok(0) => break,
@@ -121,6 +163,11 @@ impl TlsLink {
             }
         }
         Ok(())
+    }
+
+    /// Whether the device refused this computer's certificate.
+    pub fn was_rejected(&self) -> bool {
+        self.rejected.load(Ordering::Relaxed)
     }
 
     /// Tells the device the session is over and closes the socket.

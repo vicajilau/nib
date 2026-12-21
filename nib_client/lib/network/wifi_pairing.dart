@@ -120,6 +120,9 @@ class WifiPairing extends ChangeNotifier {
             ? PairingResult.paired
             : PairingResult.failed;
         await refresh();
+      case 'onPairedChanged':
+        // A computer told this device to forget it.
+        await refresh();
       case 'onLinkChanged':
         linked = (call.arguments as Map)['connected'] == true;
         notifyListeners();

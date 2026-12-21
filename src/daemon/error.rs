@@ -10,6 +10,9 @@ pub enum DaemonError {
     Portal(#[from] ashpd::Error),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    /// The device is reachable but no longer recognises this computer: it was forgotten there.
+    #[error("The device no longer recognises this computer. Pair them again")]
+    Unpaired,
     #[error("{0}")]
     Other(String),
 }
