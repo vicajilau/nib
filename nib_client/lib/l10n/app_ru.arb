@@ -28,5 +28,6 @@
   "wifiPaired": "Компьютер сопряжён",
   "wifiPairFailed": "Сопряжение не завершено",
   "wifiClose": "Закрыть",
-  "updateAvailable": "Доступно обновление: {version}"
+  "updateAvailable": "Доступно обновление: {version}",
+  "keyboardTooltip": "Клавиатура"
 }

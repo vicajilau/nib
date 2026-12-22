@@ -103,4 +103,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String updateAvailable(String version) {
     return 'Mise à jour disponible : $version';
   }
+
+  @override
+  String get keyboardTooltip => 'Clavier';
 }

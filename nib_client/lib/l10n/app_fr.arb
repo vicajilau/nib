@@ -28,5 +28,6 @@
   "wifiPaired": "Ordinateur associé",
   "wifiPairFailed": "L'association n'a pas abouti",
   "wifiClose": "Fermer",
-  "updateAvailable": "Mise à jour disponible : {version}"
+  "updateAvailable": "Mise à jour disponible : {version}",
+  "keyboardTooltip": "Clavier"
 }

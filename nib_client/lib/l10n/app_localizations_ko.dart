@@ -101,4 +101,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String updateAvailable(String version) {
     return '업데이트 가능: $version';
   }
+
+  @override
+  String get keyboardTooltip => '키보드';
 }

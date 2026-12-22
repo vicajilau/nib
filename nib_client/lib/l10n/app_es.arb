@@ -28,5 +28,6 @@
   "wifiPaired": "Equipo emparejado",
   "wifiPairFailed": "No se completó el emparejamiento",
   "wifiClose": "Cerrar",
-  "updateAvailable": "Actualización disponible: {version}"
+  "updateAvailable": "Actualización disponible: {version}",
+  "keyboardTooltip": "Teclado"
 }

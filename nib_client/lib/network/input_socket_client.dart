@@ -174,6 +174,21 @@ class InputSocketClient {
     _sendPacket(pkt);
   }
 
+  /// Serializes a typed key: the [keysym] of a character or key, pressed and released again on
+  /// the computer. Unlike the other packets it holds a whole number, since a float cannot hold
+  /// a Unicode keysym exactly.
+  static Uint8List buildKeyPacket(int keysym) {
+    final buffer = Uint8List(20);
+    final byteData = ByteData.sublistView(buffer);
+    byteData.setUint8(0, 0x53); // Magic Byte 'S'
+    byteData.setUint8(1, 0x10); // KEY
+    byteData.setUint32(4, keysym, Endian.little);
+    return buffer;
+  }
+
+  /// Types a key on the computer. An older host ignores it.
+  void sendKey(int keysym) => _sendPacket(buildKeyPacket(keysym));
+
   /// Sends a raw 20-byte binary packet payload over the connected socket.
   void _sendPacket(Uint8List packet) {
     final socket = _socket;

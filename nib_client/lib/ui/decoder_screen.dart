@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import '../input/typed_keys.dart';
 import '../input/stylus_input_handler.dart';
 import '../l10n/app_localizations.dart';
 import '../network/input_socket_client.dart';
@@ -41,12 +43,21 @@ class _DecoderScreenState extends State<DecoderScreen> {
   /// Guards against starting the native decoder more than once across rebuilds.
   bool _hasStartedDecoding = false;
 
+  /// The hidden field the keyboard types into. It only ever holds [sentinel]: whatever is typed
+  /// is sent to the computer and the field put back, so there is nothing to keep in step.
+  final TextEditingController _typing = TextEditingController(text: sentinel);
+  final FocusNode _typingFocus = FocusNode();
+  bool _resettingTyping = false;
+
   @override
   void initState() {
     super.initState();
     _decoderEngine = MediaDecoderEngine();
     _inputSocket = InputSocketClient();
     _stylusHandler = StylusInputHandler(_inputSocket);
+    _typing.selection = const TextSelection.collapsed(offset: 1);
+    _typing.addListener(_onTyped);
+    _typingFocus.addListener(() => setState(() {}));
 
     _decoderEngine.addListener(_onDecoderStateChanged);
     _wifi = WifiPairing()..addListener(_onWifiChanged);
@@ -136,8 +147,38 @@ class _DecoderScreenState extends State<DecoderScreen> {
     }
   }
 
+  /// Sends what was just typed to the computer and puts the hidden field back to [sentinel].
+  void _onTyped() {
+    if (_resettingTyping) return;
+    final text = _typing.text;
+    if (text == sentinel) return;
+    final keys = keysForField(text);
+    _resettingTyping = true;
+    _typing.value = const TextEditingValue(
+      text: sentinel,
+      selection: TextSelection.collapsed(offset: 1),
+    );
+    _resettingTyping = false;
+    for (final key in keys) {
+      _inputSocket.sendKey(key);
+    }
+  }
+
+  /// Shows the keyboard to type on the computer, or hides it.
+  void _toggleKeyboard() {
+    if (_typingFocus.hasFocus) {
+      _typingFocus.unfocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    } else {
+      _typingFocus.requestFocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    }
+  }
+
   @override
   void dispose() {
+    _typing.dispose();
+    _typingFocus.dispose();
     _wifi.removeListener(_onWifiChanged);
     _wifi.dispose();
     _streaming.dispose();
@@ -155,6 +196,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF1E1E1E),
+      // The keyboard covers the picture instead of squeezing it.
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           // Texture or Waiting Screen
@@ -235,6 +278,51 @@ class _DecoderScreenState extends State<DecoderScreen> {
               },
             ),
           ),
+
+          // Where the keyboard types into: nothing to see, and out of the way of touches.
+          Positioned(
+            left: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: SizedBox(
+                width: 24,
+                height: 56,
+                child: Opacity(
+                  opacity: 0,
+                  child: TextField(
+                    controller: _typing,
+                    focusNode: _typingFocus,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    enableInteractiveSelection: false,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    maxLines: null,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Button that shows the keyboard, to type on the computer.
+          if (_decoderEngine.isConnected)
+            Positioned(
+              top: 24,
+              left: 24,
+              child: Tooltip(
+                message: l10n.keyboardTooltip,
+                child: Material(
+                  color: _typingFocus.hasFocus
+                      ? const Color(0xFF3584E4)
+                      : const Color(0xB32D2D2D),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    icon: const Icon(Icons.keyboard, color: Colors.white),
+                    onPressed: _toggleKeyboard,
+                  ),
+                ),
+              ),
+            ),
 
           // Libadwaita Active Floating HUD Pill
           if (_decoderEngine.isConnected && (_showHud || _showTouchGuide))

@@ -103,4 +103,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String updateAvailable(String version) {
     return 'يتوفر تحديث: $version';
   }
+
+  @override
+  String get keyboardTooltip => 'لوحة المفاتيح';
 }

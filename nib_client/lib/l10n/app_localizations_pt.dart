@@ -103,4 +103,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String updateAvailable(String version) {
     return 'Atualização disponível: $version';
   }
+
+  @override
+  String get keyboardTooltip => 'Teclado';
 }

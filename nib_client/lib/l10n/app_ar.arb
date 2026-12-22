@@ -28,5 +28,6 @@
   "wifiPaired": "تم إقران الحاسوب",
   "wifiPairFailed": "لم يكتمل الإقران",
   "wifiClose": "إغلاق",
-  "updateAvailable": "يتوفر تحديث: {version}"
+  "updateAvailable": "يتوفر تحديث: {version}",
+  "keyboardTooltip": "لوحة المفاتيح"
 }

@@ -288,6 +288,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update available: {version}'**
   String updateAvailable(String version);
+
+  /// Tooltip of the button that shows the keyboard to type on the computer
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard'**
+  String get keyboardTooltip;
 }
 
 class _AppLocalizationsDelegate

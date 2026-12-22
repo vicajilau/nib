@@ -101,4 +101,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String updateAvailable(String version) {
     return '有可用更新：$version';
   }
+
+  @override
+  String get keyboardTooltip => '键盘';
 }

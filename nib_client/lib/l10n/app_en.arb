@@ -81,5 +81,9 @@
         "type": "String"
       }
     }
+  },
+  "keyboardTooltip": "Keyboard",
+  "@keyboardTooltip": {
+    "description": "Tooltip of the button that shows the keyboard to type on the computer"
   }
 }
