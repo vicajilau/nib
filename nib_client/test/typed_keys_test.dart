@@ -61,7 +61,61 @@ void main() {
     });
   });
 
+  group('StickyModifiers', () {
+    test('a tapped modifier is held until released', () {
+      final modifiers = StickyModifiers();
+      expect(modifiers.toggle(keysymControl), [
+        const ModifierChange(keysymControl, down: true),
+      ]);
+      expect(modifiers.isHeld(keysymControl), isTrue);
+      expect(modifiers.isEmpty, isFalse);
+      expect(modifiers.release(), [
+        const ModifierChange(keysymControl, down: false),
+      ]);
+      expect(modifiers.isHeld(keysymControl), isFalse);
+      expect(modifiers.isEmpty, isTrue);
+    });
+
+    test('tapping a held modifier again lets it go', () {
+      final modifiers = StickyModifiers()..toggle(keysymAlt);
+      expect(modifiers.toggle(keysymAlt), [
+        const ModifierChange(keysymAlt, down: false),
+      ]);
+      expect(modifiers.isEmpty, isTrue);
+      expect(modifiers.release(), isEmpty);
+    });
+
+    test('several can be held at once and are all released together', () {
+      final modifiers = StickyModifiers()
+        ..toggle(keysymControl)
+        ..toggle(keysymShift);
+      expect(modifiers.release().map((change) => change.keysym).toSet(), {
+        keysymControl,
+        keysymShift,
+      });
+      expect(modifiers.release(), isEmpty);
+    });
+  });
+
   group('the key packet', () {
+    test('says whether the key was typed, pressed or released', () {
+      expect(InputSocketClient.buildKeyPacket(keysymControl)[1], 0x10);
+      expect(
+        InputSocketClient.buildKeyPacket(
+          keysymControl,
+          eventType: InputSocketClient.keyDown,
+        )[1],
+        0x11,
+      );
+      expect(
+        InputSocketClient.buildKeyPacket(
+          keysymControl,
+          eventType: InputSocketClient.keyUp,
+        )[1],
+        0x12,
+      );
+    });
+
     test('holds the keysym as a whole number the host reads back', () {
       final pkt = InputSocketClient.buildKeyPacket(0x0101f600);
       expect(pkt.length, 20);

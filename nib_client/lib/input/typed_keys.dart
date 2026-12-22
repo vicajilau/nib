@@ -8,6 +8,20 @@ library;
 const int keysymBackSpace = 0xff08;
 const int keysymTab = 0xff09;
 const int keysymReturn = 0xff0d;
+const int keysymEscape = 0xff1b;
+const int keysymDelete = 0xffff;
+const int keysymHome = 0xff50;
+const int keysymLeft = 0xff51;
+const int keysymUp = 0xff52;
+const int keysymRight = 0xff53;
+const int keysymDown = 0xff54;
+const int keysymPageUp = 0xff55;
+const int keysymPageDown = 0xff56;
+const int keysymEnd = 0xff57;
+const int keysymShift = 0xffe1;
+const int keysymControl = 0xffe3;
+const int keysymAlt = 0xffe9;
+const int keysymSuper = 0xffeb;
 
 /// The character kept at the start of the hidden field the keyboard types into. Deleting it is
 /// how a backspace is told apart from nothing at all, since an empty field gives no event.
@@ -41,4 +55,49 @@ List<int> keysForField(String text) {
     if (keysym != null) keys.add(keysym);
   }
   return keys;
+}
+
+/// A modifier going down or up on the computer.
+class ModifierChange {
+  const ModifierChange(this.keysym, {required this.down});
+
+  final int keysym;
+  final bool down;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ModifierChange && other.keysym == keysym && other.down == down;
+
+  @override
+  int get hashCode => Object.hash(keysym, down);
+
+  @override
+  String toString() => 'ModifierChange(${down ? 'down' : 'up'} $keysym)';
+}
+
+/// Modifiers tapped on the device and held on the computer until the key they go with has been
+/// typed: tap Ctrl, then `c`, and Ctrl+C is what the computer gets. Tapping a held one again
+/// lets it go without a key.
+class StickyModifiers {
+  final Set<int> _held = {};
+
+  bool isHeld(int keysym) => _held.contains(keysym);
+
+  bool get isEmpty => _held.isEmpty;
+
+  /// Holds [keysym], or lets it go if it was held. Returns what to tell the computer.
+  List<ModifierChange> toggle(int keysym) {
+    final down = _held.add(keysym);
+    if (!down) _held.remove(keysym);
+    return [ModifierChange(keysym, down: down)];
+  }
+
+  /// Lets go of everything held, as after a key was typed or the keyboard was put away.
+  List<ModifierChange> release() {
+    final changes = [
+      for (final keysym in _held) ModifierChange(keysym, down: false),
+    ];
+    _held.clear();
+    return changes;
+  }
 }

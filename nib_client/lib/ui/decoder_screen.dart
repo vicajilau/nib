@@ -7,6 +7,7 @@ import '../network/input_socket_client.dart';
 import '../network/media_decoder_engine.dart';
 import '../network/wifi_pairing.dart';
 import '../update/update_checker.dart';
+import 'extra_keys_bar.dart';
 import 'wifi_panel.dart';
 
 /// Full-screen video decoder view rendering the host's streamed desktop and forwarding
@@ -49,6 +50,9 @@ class _DecoderScreenState extends State<DecoderScreen> {
   final FocusNode _typingFocus = FocusNode();
   bool _resettingTyping = false;
 
+  /// Modifiers tapped on the extra keys bar, held on the computer until the next key.
+  final StickyModifiers _modifiers = StickyModifiers();
+
   @override
   void initState() {
     super.initState();
@@ -57,7 +61,11 @@ class _DecoderScreenState extends State<DecoderScreen> {
     _stylusHandler = StylusInputHandler(_inputSocket);
     _typing.selection = const TextSelection.collapsed(offset: 1);
     _typing.addListener(_onTyped);
-    _typingFocus.addListener(() => setState(() {}));
+    _typingFocus.addListener(() {
+      // Putting the keyboard away must not leave Ctrl held on the computer.
+      if (!_typingFocus.hasFocus) _releaseModifiers();
+      setState(() {});
+    });
 
     _decoderEngine.addListener(_onDecoderStateChanged);
     _wifi = WifiPairing()..addListener(_onWifiChanged);
@@ -162,6 +170,32 @@ class _DecoderScreenState extends State<DecoderScreen> {
     for (final key in keys) {
       _inputSocket.sendKey(key);
     }
+    _releaseModifiers();
+  }
+
+  void _send(List<ModifierChange> changes) {
+    for (final change in changes) {
+      change.down
+          ? _inputSocket.sendKeyDown(change.keysym)
+          : _inputSocket.sendKeyUp(change.keysym);
+    }
+  }
+
+  void _releaseModifiers() {
+    if (_modifiers.isEmpty) return;
+    _send(_modifiers.release());
+    if (mounted) setState(() {});
+  }
+
+  void _toggleModifier(int keysym) {
+    _send(_modifiers.toggle(keysym));
+    setState(() {});
+  }
+
+  /// A key of the extra keys bar, typed with whatever modifiers are held.
+  void _typeKey(int keysym) {
+    _inputSocket.sendKey(keysym);
+    _releaseModifiers();
   }
 
   /// Shows the keyboard to type on the computer, or hides it.
@@ -303,6 +337,19 @@ class _DecoderScreenState extends State<DecoderScreen> {
               ),
             ),
           ),
+
+          // The keys the keyboard lacks, right above it.
+          if (_decoderEngine.isConnected && _typingFocus.hasFocus)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+              child: ExtraKeysBar(
+                isHeld: _modifiers.isHeld,
+                onModifier: _toggleModifier,
+                onKey: _typeKey,
+              ),
+            ),
 
           // Button that shows the keyboard, to type on the computer.
           if (_decoderEngine.isConnected)
