@@ -38,6 +38,10 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 
 > **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client is scaffolded but the native video decoder (VideoToolbox) isn't implemented yet — see [Building & Running](#building--running).
 
+<p align="center">
+  <img src="data/screenshots/main-window.png" width="560" alt="Nib's main window: a connected tablet with Start Stream, the display mode, and the switches for sound and microphone on the tablet">
+</p>
+
 ---
 
 ## Key Features
