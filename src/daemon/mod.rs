@@ -285,7 +285,7 @@ impl NibDaemon {
                 ports.insert(DEVICE_AUDIO_PORT, audio.port());
                 self.audio_names = Some((
                     audio::node_name(&serial_key),
-                    audio::description(&device_details(&serial_key).0),
+                    audio::description(&device_details(&serial_key).0, &serial_key),
                 ));
                 self.audio = Some(audio);
             }
@@ -296,7 +296,7 @@ impl NibDaemon {
                 ports.insert(DEVICE_MIC_PORT, mic.port());
                 self.mic_names = Some((
                     mic::node_name(&serial_key),
-                    audio::description(&device_details(&serial_key).0),
+                    audio::description(&device_details(&serial_key).0, &serial_key),
                 ));
                 self.mic = Some(mic);
             }

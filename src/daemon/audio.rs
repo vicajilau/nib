@@ -54,9 +54,22 @@ pub fn node_name(key: &str) -> String {
     }
 }
 
-/// What the sound settings show for the output.
-pub fn description(device_name: &str) -> String {
-    format!("Nib \u{2013} {device_name}")
+/// What the sound settings show for the output: the device's name and the end of its key, so
+/// that two devices of the same model can be told apart there. The device list shows the key.
+pub fn description(device_name: &str, key: &str) -> String {
+    let mut tail: Vec<char> = key
+        .chars()
+        .rev()
+        .filter(char::is_ascii_alphanumeric)
+        .take(4)
+        .collect();
+    tail.reverse();
+    let tail: String = tail.into_iter().collect();
+    if tail.is_empty() {
+        format!("Nib \u{2013} {device_name}")
+    } else {
+        format!("Nib \u{2013} {device_name} ({tail})")
+    }
 }
 
 /// `text` as a quoted value in the recorder's property list: nothing in it can end the quotes
@@ -254,19 +267,28 @@ mod tests {
     #[test]
     fn the_description_names_the_device() {
         assert_eq!(
-            description("Redmi Pad 2 Pro"),
-            "Nib \u{2013} Redmi Pad 2 Pro"
+            description("Redmi Pad 2 Pro", "usb:c10dd0800e5c"),
+            "Nib \u{2013} Redmi Pad 2 Pro (0e5c)"
+        );
+        assert_eq!(description("Tab", ""), "Nib \u{2013} Tab");
+    }
+
+    #[test]
+    fn two_devices_of_one_model_get_different_descriptions() {
+        assert_ne!(
+            description("Redmi Pad 2 Pro", "usb:c10dd0800e5c"),
+            description("Redmi Pad 2 Pro", "usb:a1b2c3d4f6a7")
         );
     }
 
     #[test]
     fn a_device_name_cannot_add_properties_or_end_the_quotes() {
         let name = "Tab\" node.name=evil \\ x\n";
-        let line = properties("nib-x", &description(name));
+        let line = properties("nib-x", &description(name, "usb:abcd"));
         assert_eq!(
             line,
             "media.class=Audio/Sink node.name=\"nib-x\" \
-             node.description=\"Nib \u{2013} Tab node.name=evil  x\" node.virtual=true \
+             node.description=\"Nib \u{2013} Tab node.name=evil  x (abcd)\" node.virtual=true \
              device.icon-name=dev.victorcarreras.Nib"
         );
         assert_eq!(line.matches('"').count(), 4);

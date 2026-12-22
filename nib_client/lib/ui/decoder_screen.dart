@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,9 +38,6 @@ class _DecoderScreenState extends State<DecoderScreen> {
   /// Whether the dialog with the pairing code is on screen.
   bool _codeDialogOpen = false;
 
-  /// Whether the floating status HUD pill is currently visible.
-  bool _showHud = true;
-
   /// Whether the touch guide overlay is currently visible.
   bool _showTouchGuide = false;
 
@@ -57,6 +56,16 @@ class _DecoderScreenState extends State<DecoderScreen> {
   /// Modifiers of a hardware keyboard that are down, and so held on the computer.
   final Set<int> _hardwareHeld = {};
 
+  /// Whether the keyboard buttons are showing. They appear when the screen is touched and
+  /// fade away on their own, so they don't take room on a small screen.
+  bool _controlsVisible = false;
+  Timer? _controlsTimer;
+
+  /// Whether the microphone label is open. It folds into the bare icon after a few seconds.
+  bool _micLabelOpen = false;
+  Timer? _micLabelTimer;
+  bool _micWasActive = false;
+
   /// Whether the extra keys bar shows above the keyboard. Kept between runs.
   bool _extraKeysShown = true;
   static const String _extraKeysKey = 'extra_keys_shown';
@@ -72,6 +81,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
     _typingFocus.addListener(() {
       // Putting the keyboard away must not leave Ctrl held on the computer.
       if (!_typingFocus.hasFocus) _releaseModifiers();
+      _showControls();
       setState(() {});
     });
 
@@ -123,17 +133,41 @@ class _DecoderScreenState extends State<DecoderScreen> {
 
   /// Reacts to native decoder connection changes: connects/disconnects the input socket
   /// and briefly reveals the HUD when a stream becomes active.
+  /// Shows the keyboard buttons, and lets them fade out again unless the keyboard is up.
+  void _showControls() {
+    _controlsTimer?.cancel();
+    if (!_controlsVisible && mounted) setState(() => _controlsVisible = true);
+    _controlsTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && !_typingFocus.hasFocus) {
+        setState(() => _controlsVisible = false);
+      } else if (mounted) {
+        _showControls();
+      }
+    });
+  }
+
+  /// Opens the microphone label when the microphone turns on, and folds it after a moment.
+  void _updateMicLabel() {
+    final active = _decoderEngine.isMicActive;
+    if (active == _micWasActive) return;
+    _micWasActive = active;
+    _micLabelTimer?.cancel();
+    _micLabelOpen = active;
+    if (active) {
+      _micLabelTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted) setState(() => _micLabelOpen = false);
+      });
+    }
+  }
+
   void _onDecoderStateChanged() {
     _streaming.value = _decoderEngine.isConnected;
+    _updateMicLabel();
     if (mounted) {
       setState(() {});
     }
     if (_decoderEngine.isConnected) {
       _inputSocket.connect();
-      setState(() => _showHud = true);
-      Future.delayed(const Duration(seconds: 5), () {
-        if (mounted) setState(() => _showHud = false);
-      });
     } else {
       _inputSocket.disconnect();
     }
@@ -290,6 +324,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
 
   @override
   void dispose() {
+    _controlsTimer?.cancel();
+    _micLabelTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     _releaseHardwareModifiers();
     _typing.dispose();
@@ -301,6 +337,20 @@ class _DecoderScreenState extends State<DecoderScreen> {
     _decoderEngine.stopDecoding();
     _inputSocket.disconnect();
     super.dispose();
+  }
+
+  /// Fades [child] in and out with the keyboard buttons, and takes no touches while hidden.
+  Widget _fading(Widget child) {
+    final visible = _controlsVisible || _typingFocus.hasFocus;
+    return IgnorePointer(
+      ignoring: !visible,
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: Duration(milliseconds: visible ? 150 : 500),
+        curve: Curves.easeInOut,
+        child: child,
+      ),
+    );
   }
 
   /// Builds the video surface (letterboxed to preserve aspect ratio), the status HUD,
@@ -325,8 +375,10 @@ class _DecoderScreenState extends State<DecoderScreen> {
                 final Rect videoBounds = Rect.fromLTWH(0, 0, screenW, screenH);
 
                 return Listener(
-                  onPointerDown: (e) =>
-                      _stylusHandler.handlePointerDown(e, videoBounds),
+                  onPointerDown: (e) {
+                    if (_decoderEngine.isConnected) _showControls();
+                    _stylusHandler.handlePointerDown(e, videoBounds);
+                  },
                   onPointerMove: (e) =>
                       _stylusHandler.handlePointerMove(e, videoBounds),
                   onPointerUp: (e) =>
@@ -439,16 +491,46 @@ class _DecoderScreenState extends State<DecoderScreen> {
             Positioned(
               top: 24,
               left: 24,
-              child: Tooltip(
-                message: l10n.keyboardTooltip,
-                child: Material(
-                  color: _typingFocus.hasFocus
-                      ? const Color(0xFF3584E4)
-                      : const Color(0xB32D2D2D),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    icon: const Icon(Icons.keyboard, color: Colors.white),
-                    onPressed: _toggleKeyboard,
+              child: _fading(
+                Tooltip(
+                  message: l10n.keyboardTooltip,
+                  child: Material(
+                    color: _typingFocus.hasFocus
+                        ? const Color(0xFF3584E4)
+                        : const Color(0xB32D2D2D),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      icon: const Icon(Icons.keyboard, color: Colors.white),
+                      onPressed: () {
+                        _showControls();
+                        _toggleKeyboard();
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // Button that opens the touch guide, next to the keyboard button.
+          if (_decoderEngine.isConnected)
+            Positioned(
+              top: 24,
+              left: 80,
+              child: _fading(
+                Tooltip(
+                  message: l10n.touchGuide,
+                  child: Material(
+                    color: _showTouchGuide
+                        ? const Color(0xFF3584E4)
+                        : const Color(0xB32D2D2D),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      icon: const Icon(Icons.help_outline, color: Colors.white),
+                      onPressed: () {
+                        _showControls();
+                        setState(() => _showTouchGuide = !_showTouchGuide);
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -459,17 +541,22 @@ class _DecoderScreenState extends State<DecoderScreen> {
             Positioned(
               top: 80,
               left: 24,
-              child: ExcludeFocus(
-                child: Tooltip(
-                  message: l10n.extraKeysTooltip,
-                  child: Material(
-                    color: _extraKeysShown
-                        ? const Color(0xFF3584E4)
-                        : const Color(0xB32D2D2D),
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      icon: const Icon(Icons.more_horiz, color: Colors.white),
-                      onPressed: _toggleExtraKeys,
+              child: _fading(
+                ExcludeFocus(
+                  child: Tooltip(
+                    message: l10n.extraKeysTooltip,
+                    child: Material(
+                      color: _extraKeysShown
+                          ? const Color(0xFF3584E4)
+                          : const Color(0xB32D2D2D),
+                      shape: const CircleBorder(),
+                      child: IconButton(
+                        icon: const Icon(Icons.more_horiz, color: Colors.white),
+                        onPressed: () {
+                          _showControls();
+                          _toggleExtraKeys();
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -484,97 +571,36 @@ class _DecoderScreenState extends State<DecoderScreen> {
               child: Semantics(
                 label: l10n.micActiveLabel,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: _micLabelOpen ? 12 : 8,
                     vertical: 8,
                   ),
                   decoration: BoxDecoration(
                     color: const Color(0xE6C01C28),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.mic, color: Colors.white, size: 18),
-                      const SizedBox(width: 6),
-                      Text(
-                        l10n.micActiveLabel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-          // Libadwaita Active Floating HUD Pill
-          if (_decoderEngine.isConnected && (_showHud || _showTouchGuide))
-            Positioned(
-              top: 24,
-              right: 24,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xEE2D2D2D),
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Colors.black45,
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF2EC27E),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      l10n.nibActive,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: () =>
-                          setState(() => _showTouchGuide = !_showTouchGuide),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF3584E4),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _showTouchGuide ? l10n.hideGuide : l10n.touchGuide,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.mic, color: Colors.white, size: 18),
+                        if (_micLabelOpen) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.micActiveLabel,
+                            softWrap: false,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                      ),
+                        ],
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
