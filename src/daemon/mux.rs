@@ -16,7 +16,7 @@ use std::thread::{self, JoinHandle};
 /// Largest transfer handed to the link in one go.
 pub const CHUNK: usize = 16 * 1024;
 pub const MAX_PAYLOAD: usize = 1 << 20;
-/// Connections the app may have open at once: video and input, with room for a reconnect. A
+/// Connections the app may have open at once: video, input and sound, with room for a reconnect. A
 /// device that opens more is misbehaving and would otherwise cost a thread each.
 pub const MAX_CHANNELS: usize = 8;
 

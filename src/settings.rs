@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 const GROUP: &str = "stream";
 const MODE_KEY: &str = "display-mode";
+const SPEAKER_KEY: &str = "speaker";
 /// Which device id each USB serial turned out to be, learned when a stream is opened over the
 /// cable. It lets the list show a cable entry and a Wi-Fi entry as one device.
 const MEDIUM_GROUP: &str = "preferred-connection";
@@ -36,6 +37,23 @@ fn load_from(path: &Path) -> DisplayMode {
     match file.string(GROUP, MODE_KEY).as_deref() {
         Ok("mirror") => DisplayMode::Mirror,
         _ => DisplayMode::Extend,
+    }
+}
+
+/// Whether the device is also a speaker for the computer's sound. On unless turned off: it only
+/// adds an output to the sound settings and changes nothing until it is chosen there.
+pub fn load_speaker() -> bool {
+    let file = existing(&path());
+    file.boolean(GROUP, SPEAKER_KEY).unwrap_or(true)
+}
+
+/// Remembers whether the device is a speaker. Failing to is only worth a warning.
+pub fn save_speaker(on: bool) {
+    let path = path();
+    let file = existing(&path);
+    file.set_boolean(GROUP, SPEAKER_KEY, on);
+    if let Err(e) = write(&path, &file) {
+        tracing::warn!("Couldn't remember the speaker choice: {e}");
     }
 }
 

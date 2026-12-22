@@ -63,6 +63,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("tray_streaming_active", "스트리밍 대상:"),
     ("tray_devices_connected", "연결된 기기:"),
     ("mode_title", "화면 모드"),
+    ("speaker_title", "태블릿에서 소리 재생"),
+    (
+        "speaker_subtitle",
+        "태블릿을 소리 출력 장치에 추가합니다. 설정 → 소리에서 선택하세요.",
+    ),
+    ("speaker_failed", "태블릿을 스피커로 설정할 수 없습니다."),
     ("mode_extend", "확장"),
     ("mode_mirror", "미러링"),
 ];

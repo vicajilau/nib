@@ -90,6 +90,8 @@ mod imp {
         pub daemons: Rc<RefCell<HashMap<String, NibDaemon>>>,
         /// Selects between extending the desktop and mirroring the primary display.
         pub mode_row: adw::ComboRow,
+        /// Whether the connected devices are also speakers for the computer's sound.
+        pub speaker_row: adw::SwitchRow,
         /// Serials of devices seen on the last device-monitoring poll.
         pub known_devices: Rc<RefCell<Vec<String>>>,
         /// Port slot reserved for each device serial, released when the device goes away with
@@ -253,6 +255,33 @@ impl ConnectionStatusPage {
         }
     }
 
+    /// Tells the user the speaker could not be made, and leaves the switch off so it doesn't
+    /// look as if it were on.
+    fn speaker_unavailable(&self) {
+        self.notify_user(i18n::tr("speaker_failed"), "speaker-failed");
+        self.imp().speaker_row.set_active(false);
+    }
+
+    /// Makes every connected device a speaker, or none, as the switch now says.
+    fn apply_speaker(&self, on: bool) {
+        let failed = self
+            .imp()
+            .daemons
+            .borrow_mut()
+            .values_mut()
+            .filter(|daemon| daemon.is_streaming)
+            .fold(false, |failed, daemon| {
+                if let Err(e) = daemon.set_speaker(on) {
+                    tracing::warn!("The device can't be a speaker: {e}");
+                    return true;
+                }
+                failed
+            });
+        if on && failed {
+            self.speaker_unavailable();
+        }
+    }
+
     /// Starts a stream for the given device serial, or stops it if one is already active.
     /// Reuses per-serial ports so multiple devices can stream concurrently.
     pub fn toggle_stream_for_device(&self, serial: &str) {
@@ -296,12 +325,19 @@ impl ConnectionStatusPage {
                 device_serial: Some(serial_string.clone()),
                 video_port: v_port,
                 input_port: i_port,
+                speaker: settings::load_speaker(),
             };
 
             let mut daemon = NibDaemon::new(config);
             match daemon.start_stream().await {
                 Ok(()) => {
+                    let speaker_failed = daemon.speaker_failed();
                     daemons_ref.borrow_mut().insert(serial_string, daemon);
+                    if speaker_failed {
+                        if let Some(page) = self_weak.upgrade() {
+                            page.speaker_unavailable();
+                        }
+                    }
                 }
                 Err(e) => {
                     if let Some(page) = self_weak.upgrade() {
@@ -440,6 +476,21 @@ impl ConnectionStatusPage {
         imp.mode_row
             .connect_selected_notify(|row| settings::save_display_mode(selected_mode(row)));
         mode_group.add(&imp.mode_row);
+
+        imp.speaker_row.set_title(i18n::tr("speaker_title"));
+        imp.speaker_row.set_subtitle(i18n::tr("speaker_subtitle"));
+        imp.speaker_row
+            .add_prefix(&gtk4::Image::from_icon_name("audio-speakers-symbolic"));
+        imp.speaker_row.set_active(settings::load_speaker());
+        let page = self.downgrade();
+        imp.speaker_row.connect_active_notify(move |row| {
+            let on = row.is_active();
+            settings::save_speaker(on);
+            if let Some(page) = page.upgrade() {
+                page.apply_speaker(on);
+            }
+        });
+        mode_group.add(&imp.speaker_row);
 
         let gestures_group = adw::PreferencesGroup::new();
         gestures_group.set_title(i18n::tr("gestures_group_title"));

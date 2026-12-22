@@ -57,6 +57,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("tray_streaming_active", "البثّ جارٍ إلى"),
     ("tray_devices_connected", "الأجهزة المتصلة:"),
     ("mode_title", "وضع الشاشة"),
+    ("speaker_title", "الصوت على الجهاز اللوحي"),
+    (
+        "speaker_subtitle",
+        "يضيف الجهاز اللوحي إلى مخارج الصوت. اختره من الإعدادات ← الصوت.",
+    ),
+    ("speaker_failed", "تعذّر إعداد الجهاز اللوحي كمكبّر صوت."),
     ("mode_extend", "تمديد"),
     ("mode_mirror", "نسخ مطابق"),
 ];

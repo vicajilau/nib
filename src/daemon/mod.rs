@@ -1,3 +1,4 @@
+pub mod audio;
 pub mod eis;
 pub mod error;
 pub mod grouping;
@@ -8,6 +9,7 @@ pub mod usb_transport;
 pub mod virtual_monitor;
 pub mod wifi;
 
+use audio::AudioServer;
 pub use error::DaemonError;
 use input_injector::InputServer;
 use screencast::ScreencastPipeline;
@@ -21,6 +23,9 @@ use wifi::service as wifi_service;
 /// local ports chosen in `StreamConfig`.
 const DEVICE_VIDEO_PORT: u16 = 6000;
 const DEVICE_INPUT_PORT: u16 = 6001;
+/// The port the app plays the computer's sound from. Unlike the other two it has no counterpart
+/// that is chosen ahead: the computer's side is a free port the system picks for each stream.
+const DEVICE_AUDIO_PORT: u16 = 6002;
 
 /// Every device that can be streamed to: Android devices on the USB bus, those being switched
 /// to accessory mode, and the Wi-Fi ones, paired or waiting to be.
@@ -170,6 +175,8 @@ pub struct StreamConfig {
     pub video_port: u16,
     /// Local TCP port used for the incoming input event stream.
     pub input_port: u16,
+    /// Whether the device is also a speaker for the computer's sound, from the start.
+    pub speaker: bool,
 }
 
 impl Default for StreamConfig {
@@ -179,6 +186,7 @@ impl Default for StreamConfig {
             device_serial: None,
             video_port: DEVICE_VIDEO_PORT,
             input_port: DEVICE_INPUT_PORT,
+            speaker: false,
         }
     }
 }
@@ -190,10 +198,15 @@ pub struct NibDaemon {
     vm_manager: Option<VirtualMonitorManager>,
     pipeline: Option<ScreencastPipeline>,
     input_server: Option<InputServer>,
+    /// The device as a speaker, served for as long as the stream lasts.
+    audio: Option<AudioServer>,
+    /// What the device's sound output is called: its key and the name it shows.
+    audio_names: Option<(String, String)>,
     /// Link to the device: the USB accessory pipe or Wi-Fi.
     link: Option<Link>,
     /// Whether a stream is currently active for this daemon instance.
     pub is_streaming: bool,
+    speaker_failed: bool,
 }
 
 /// What carries the stream to a device that isn't reached through ADB.
@@ -226,8 +239,11 @@ impl NibDaemon {
             vm_manager: None,
             pipeline: None,
             input_server: None,
+            audio: None,
+            audio_names: None,
             link: None,
             is_streaming: false,
+            speaker_failed: false,
         }
     }
 
@@ -242,10 +258,22 @@ impl NibDaemon {
         let serial_key = self.config.device_serial.clone().unwrap_or_default();
         let over_usb = serial_key.starts_with(usb_transport::SERIAL_PREFIX);
         let over_wifi = wifi_service::is_paired_key(&serial_key);
-        let ports = HashMap::from([
+        let mut ports = HashMap::from([
             (DEVICE_VIDEO_PORT, video_port),
             (DEVICE_INPUT_PORT, input_port),
         ]);
+        // Without a port for the sound the stream goes on, only without a speaker.
+        match AudioServer::bind() {
+            Ok(audio) => {
+                ports.insert(DEVICE_AUDIO_PORT, audio.port());
+                self.audio_names = Some((
+                    audio::node_name(&serial_key),
+                    audio::description(&device_details(&serial_key).0),
+                ));
+                self.audio = Some(audio);
+            }
+            Err(e) => tracing::warn!("No port for the device's speaker: {e}"),
+        }
 
         // The stream is always the size of the device's own screen.
         let (width, height) = if over_usb {
@@ -304,7 +332,36 @@ impl NibDaemon {
         self.pipeline = Some(pipeline);
 
         self.is_streaming = true;
+        if self.config.speaker {
+            if let Err(e) = self.set_speaker(true) {
+                tracing::warn!("The device can't be a speaker: {e}");
+                self.speaker_failed = true;
+            }
+        }
         Ok(())
+    }
+
+    /// Makes the device a speaker for the computer's sound, or stops it being one. The device
+    /// shows up among the sound outputs while it is.
+    pub fn set_speaker(&mut self, on: bool) -> Result<(), DaemonError> {
+        let (Some(audio), Some((node, description))) = (&mut self.audio, &self.audio_names) else {
+            return if on {
+                Err(DaemonError::other("No port for the sound"))
+            } else {
+                Ok(())
+            };
+        };
+        if on {
+            audio.enable(node, description)
+        } else {
+            audio.disable();
+            Ok(())
+        }
+    }
+
+    /// Whether the speaker was asked for at the start and could not be made.
+    pub fn speaker_failed(&self) -> bool {
+        self.speaker_failed
     }
 
     /// Reports whether this stream's portal session is still open. `false` means it was closed
@@ -328,6 +385,9 @@ impl NibDaemon {
         }
         if let Some(mut pipeline) = self.pipeline.take() {
             pipeline.stop();
+        }
+        if let Some(mut audio) = self.audio.take() {
+            audio.shutdown();
         }
         // The link goes down only once nothing is listening on either socket.
         if let Some(mut link) = self.link.take() {
