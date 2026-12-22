@@ -30,5 +30,6 @@
   "wifiClose": "Tanca",
   "updateAvailable": "Actualització disponible: {version}",
   "keyboardTooltip": "Teclat",
-  "extraKeysTooltip": "Tecles extra"
+  "extraKeysTooltip": "Tecles extra",
+  "micActiveLabel": "Micròfon activat"
 }

@@ -24,6 +24,9 @@ use std::time::Duration;
 pub const SAMPLE_RATE: u32 = 48_000;
 pub const CHANNELS: u32 = 2;
 
+/// The icon the sound settings show next to the output and the microphone: Nib's own.
+pub const ICON: &str = "dev.victorcarreras.Nib";
+
 /// The program that makes the output.
 const RECORDER: &str = "pw-record";
 
@@ -58,7 +61,7 @@ pub fn description(device_name: &str) -> String {
 
 /// `text` as a quoted value in the recorder's property list: nothing in it can end the quotes
 /// or add a property.
-fn quoted(text: &str) -> String {
+pub(crate) fn quoted(text: &str) -> String {
     let inner: String = text
         .chars()
         .filter(|c| !c.is_control() && *c != '"' && *c != '\\')
@@ -69,7 +72,8 @@ fn quoted(text: &str) -> String {
 /// The properties of the output node, as the recorder takes them.
 fn properties(node_name: &str, description: &str) -> String {
     format!(
-        "media.class=Audio/Sink node.name={} node.description={} node.virtual=true",
+        "media.class=Audio/Sink node.name={} node.description={} node.virtual=true \
+         device.icon-name={ICON}",
         quoted(node_name),
         quoted(description)
     )
@@ -227,7 +231,7 @@ impl Drop for AudioServer {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -262,7 +266,8 @@ mod tests {
         assert_eq!(
             line,
             "media.class=Audio/Sink node.name=\"nib-x\" \
-             node.description=\"Nib \u{2013} Tab node.name=evil  x\" node.virtual=true"
+             node.description=\"Nib \u{2013} Tab node.name=evil  x\" node.virtual=true \
+             device.icon-name=dev.victorcarreras.Nib"
         );
         assert_eq!(line.matches('"').count(), 4);
     }

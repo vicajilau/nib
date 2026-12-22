@@ -45,6 +45,9 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("speaker_title", "Ton auf dem Tablet"),
     ("speaker_subtitle", "Fügt das Tablet zu den Audioausgängen hinzu. Wählen Sie es unter Einstellungen → Ton aus."),
     ("speaker_failed", "Das Tablet konnte nicht als Lautsprecher eingerichtet werden."),
+        ("mic_title", "Tablet als Mikrofon"),
+    ("mic_subtitle", "Fügt das Tablet zu den Audioeingängen hinzu und nimmt nur auf, solange dies aktiviert ist. Wählen Sie es unter Einstellungen → Ton aus."),
+    ("mic_failed", "Das Tablet konnte nicht als Mikrofon eingerichtet werden."),
     ("mode_extend", "Erweitern"),
     ("mode_mirror", "Spiegeln"),
 ];

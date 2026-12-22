@@ -109,4 +109,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get extraKeysTooltip => 'Доп. клавиши';
+
+  @override
+  String get micActiveLabel => 'Микрофон включён';
 }

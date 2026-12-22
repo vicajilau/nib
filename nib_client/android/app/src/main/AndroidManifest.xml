@@ -4,6 +4,9 @@
     <!-- Announcing and finding the device on the local network (mDNS). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+    <!-- Using the device as a microphone for the computer, only when the person turns that on there. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-feature android:name="android.hardware.usb.accessory" android:required="false"/>
     <application
         android:label="Nib"

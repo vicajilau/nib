@@ -92,6 +92,8 @@ mod imp {
         pub mode_row: adw::ComboRow,
         /// Whether the connected devices are also speakers for the computer's sound.
         pub speaker_row: adw::SwitchRow,
+        /// Whether the connected devices are also microphones for the computer.
+        pub mic_row: adw::SwitchRow,
         /// Serials of devices seen on the last device-monitoring poll.
         pub known_devices: Rc<RefCell<Vec<String>>>,
         /// Port slot reserved for each device serial, released when the device goes away with
@@ -262,6 +264,32 @@ impl ConnectionStatusPage {
         self.imp().speaker_row.set_active(false);
     }
 
+    /// Tells the user the microphone could not be made, and leaves the switch off.
+    fn microphone_unavailable(&self) {
+        self.notify_user(i18n::tr("mic_failed"), "mic-failed");
+        self.imp().mic_row.set_active(false);
+    }
+
+    /// Makes every connected device a microphone, or none, as the switch now says.
+    fn apply_microphone(&self, on: bool) {
+        let failed = self
+            .imp()
+            .daemons
+            .borrow_mut()
+            .values_mut()
+            .filter(|daemon| daemon.is_streaming)
+            .fold(false, |failed, daemon| {
+                if let Err(e) = daemon.set_microphone(on) {
+                    tracing::warn!("The device can't be a microphone: {e}");
+                    return true;
+                }
+                failed
+            });
+        if on && failed {
+            self.microphone_unavailable();
+        }
+    }
+
     /// Makes every connected device a speaker, or none, as the switch now says.
     fn apply_speaker(&self, on: bool) {
         let failed = self
@@ -326,16 +354,23 @@ impl ConnectionStatusPage {
                 video_port: v_port,
                 input_port: i_port,
                 speaker: settings::load_speaker(),
+                microphone: settings::load_microphone(),
             };
 
             let mut daemon = NibDaemon::new(config);
             match daemon.start_stream().await {
                 Ok(()) => {
                     let speaker_failed = daemon.speaker_failed();
+                    let mic_failed = daemon.mic_failed();
                     daemons_ref.borrow_mut().insert(serial_string, daemon);
                     if speaker_failed {
                         if let Some(page) = self_weak.upgrade() {
                             page.speaker_unavailable();
+                        }
+                    }
+                    if mic_failed {
+                        if let Some(page) = self_weak.upgrade() {
+                            page.microphone_unavailable();
                         }
                     }
                 }
@@ -491,6 +526,22 @@ impl ConnectionStatusPage {
             }
         });
         mode_group.add(&imp.speaker_row);
+
+        imp.mic_row.set_title(i18n::tr("mic_title"));
+        imp.mic_row.set_subtitle(i18n::tr("mic_subtitle"));
+        imp.mic_row.add_prefix(&gtk4::Image::from_icon_name(
+            "audio-input-microphone-symbolic",
+        ));
+        imp.mic_row.set_active(settings::load_microphone());
+        let page = self.downgrade();
+        imp.mic_row.connect_active_notify(move |row| {
+            let on = row.is_active();
+            settings::save_microphone(on);
+            if let Some(page) = page.upgrade() {
+                page.apply_microphone(on);
+            }
+        });
+        mode_group.add(&imp.mic_row);
 
         let gestures_group = adw::PreferencesGroup::new();
         gestures_group.set_title(i18n::tr("gestures_group_title"));

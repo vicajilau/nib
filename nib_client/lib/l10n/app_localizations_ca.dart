@@ -109,4 +109,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get extraKeysTooltip => 'Tecles extra';
+
+  @override
+  String get micActiveLabel => 'Micròfon activat';
 }

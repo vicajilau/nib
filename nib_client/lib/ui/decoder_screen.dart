@@ -476,6 +476,40 @@ class _DecoderScreenState extends State<DecoderScreen> {
               ),
             ),
 
+          // Shown for as long as the microphone is being sent to the computer.
+          if (_decoderEngine.isMicActive)
+            Positioned(
+              top: 24,
+              right: 24,
+              child: Semantics(
+                label: l10n.micActiveLabel,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xE6C01C28),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.mic, color: Colors.white, size: 18),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.micActiveLabel,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
           // Libadwaita Active Floating HUD Pill
           if (_decoderEngine.isConnected && (_showHud || _showTouchGuide))
             Positioned(

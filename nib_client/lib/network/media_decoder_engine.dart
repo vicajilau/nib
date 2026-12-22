@@ -11,12 +11,16 @@ class MediaDecoderEngine extends ChangeNotifier {
 
   int? _textureId;
   bool _isConnected = false;
+  bool _isMicActive = false;
 
   /// Flutter texture ID backing the decoded video surface, or `null` if not decoding.
   int? get textureId => _textureId;
 
   /// Whether the native decoder currently has an active video stream connection.
   bool get isConnected => _isConnected;
+
+  /// Whether this device's microphone is being sent to the computer right now.
+  bool get isMicActive => _isMicActive;
 
   /// Registers the handler for native-to-Dart callbacks (`onConnected`, `onDisconnected`).
   MediaDecoderEngine() {
@@ -64,6 +68,10 @@ class MediaDecoderEngine extends ChangeNotifier {
         break;
       case 'onDisconnected':
         _isConnected = false;
+        notifyListeners();
+        break;
+      case 'onMicChanged':
+        _isMicActive = (call.arguments as Map)['active'] == true;
         notifyListeners();
         break;
       default:

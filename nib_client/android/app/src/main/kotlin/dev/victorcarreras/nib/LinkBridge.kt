@@ -19,7 +19,7 @@ import kotlin.concurrent.thread
  * TLS connection over Wi-Fi.
  *
  * The video and input sockets the rest of the app connects to are served here, on the same
- * loopback ports (6000 for video, 6001 for input and 6002 for sound). Each connection is carried across the link to the
+ * loopback ports (6000 for video, 6001 for input, 6002 for sound and 6003 for the microphone). Each connection is carried across the link to the
  * computer, which opens the real connection on its side. The framing matches the host's
  * `mux.rs`.
  *
@@ -43,6 +43,7 @@ class LinkBridge(
     private val servers = ConcurrentHashMap.newKeySet<ServerSocket>()
     private val nextChannel = AtomicInteger(1)
     private val speaker = SpeakerPlayer()
+    private val mic = MicSender()
     @Volatile private var closed = false
 
     /** Starts serving the ports and talking to the host. False if another link is already up. */
@@ -59,6 +60,7 @@ class LinkBridge(
         if (closed) return
         closed = true
         speaker.stop()
+        mic.stop()
         servers.forEach { runCatching { it.close() } }
         channels.values.forEach { runCatching { it.close() } }
         channels.clear()
@@ -70,6 +72,7 @@ class LinkBridge(
     private fun run() {
         PORTS.forEach { listen(it) }
         speaker.start()
+        mic.start()
         try {
             send(KIND_HELLO, 0, hello.toByteArray())
             readFrames()
@@ -177,7 +180,7 @@ class LinkBridge(
 
     private companion object {
         const val TAG = "NibLink"
-        val PORTS = listOf(6000, 6001, SpeakerPlayer.PORT)
+        val PORTS = listOf(6000, 6001, SpeakerPlayer.PORT, MicSender.PORT)
         const val KIND_HELLO = 1
         const val KIND_OPEN = 2
         const val KIND_DATA = 3

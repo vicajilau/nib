@@ -30,5 +30,6 @@
   "wifiClose": "닫기",
   "updateAvailable": "업데이트 가능: {version}",
   "keyboardTooltip": "키보드",
-  "extraKeysTooltip": "추가 키"
+  "extraKeysTooltip": "추가 키",
+  "micActiveLabel": "마이크 켜짐"
 }

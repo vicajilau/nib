@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 const GROUP: &str = "stream";
 const MODE_KEY: &str = "display-mode";
 const SPEAKER_KEY: &str = "speaker";
+const MICROPHONE_KEY: &str = "microphone";
 /// Which device id each USB serial turned out to be, learned when a stream is opened over the
 /// cable. It lets the list show a cable entry and a Wi-Fi entry as one device.
 const MEDIUM_GROUP: &str = "preferred-connection";
@@ -54,6 +55,23 @@ pub fn save_speaker(on: bool) {
     file.set_boolean(GROUP, SPEAKER_KEY, on);
     if let Err(e) = write(&path, &file) {
         tracing::warn!("Couldn't remember the speaker choice: {e}");
+    }
+}
+
+/// Whether the device is also a microphone for the computer. Off unless turned on: it listens to
+/// the room, so it only does so when asked.
+pub fn load_microphone() -> bool {
+    let file = existing(&path());
+    file.boolean(GROUP, MICROPHONE_KEY).unwrap_or(false)
+}
+
+/// Remembers whether the device is a microphone. Failing to is only worth a warning.
+pub fn save_microphone(on: bool) {
+    let path = path();
+    let file = existing(&path);
+    file.set_boolean(GROUP, MICROPHONE_KEY, on);
+    if let Err(e) = write(&path, &file) {
+        tracing::warn!("Couldn't remember the microphone choice: {e}");
     }
 }
 

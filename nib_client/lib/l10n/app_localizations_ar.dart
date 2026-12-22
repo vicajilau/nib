@@ -109,4 +109,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get extraKeysTooltip => 'مفاتيح إضافية';
+
+  @override
+  String get micActiveLabel => 'الميكروفون قيد التشغيل';
 }

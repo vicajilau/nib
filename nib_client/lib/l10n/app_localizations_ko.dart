@@ -107,4 +107,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get extraKeysTooltip => '추가 키';
+
+  @override
+  String get micActiveLabel => '마이크 켜짐';
 }

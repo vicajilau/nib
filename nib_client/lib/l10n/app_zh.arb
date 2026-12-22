@@ -30,5 +30,6 @@
   "wifiClose": "关闭",
   "updateAvailable": "有可用更新：{version}",
   "keyboardTooltip": "键盘",
-  "extraKeysTooltip": "扩展按键"
+  "extraKeysTooltip": "扩展按键",
+  "micActiveLabel": "麦克风已开启"
 }
