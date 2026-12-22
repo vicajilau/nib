@@ -1,3 +1,4 @@
+use crate::daemon::auth::{verify_then, Token};
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use gstreamer::prelude::*;
@@ -203,11 +204,13 @@ impl ScreencastPipeline {
     }
 
     /// Launches the GStreamer pipeline and binds local TCP socket listener for video stream delivery.
+    /// Only a connection that starts with `token` receives the video.
     pub fn start(
         &mut self,
         port: u16,
         node_id: Option<u32>,
         fd: Option<i32>,
+        token: Token,
     ) -> Result<(), DaemonError> {
         gstreamer::init()
             .map_err(|e| DaemonError::other(format!("Failed to init GStreamer: {}", e)))?;
@@ -258,10 +261,12 @@ impl ScreencastPipeline {
             while !stop_signal_thread.load(Ordering::SeqCst) {
                 match listener.accept() {
                     Ok((stream, addr)) => {
-                        tracing::info!("Video stream client connected from {}", addr);
-                        let _ = stream.set_nodelay(true);
-                        let mut guard = lock(&active_stream_listener);
-                        *guard = Some(stream);
+                        let active = active_stream_listener.clone();
+                        verify_then(&token, stream, move |stream| {
+                            tracing::info!("Video stream client connected from {}", addr);
+                            let _ = stream.set_nodelay(true);
+                            *lock(&active) = Some(stream);
+                        });
                     }
                     Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
                         thread::sleep(std::time::Duration::from_millis(20));

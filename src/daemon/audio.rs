@@ -10,6 +10,7 @@
 //! A helper program is used because the capture element GStreamer offers for this blocks until
 //! something is already playing into the output, which would stall starting the stream.
 
+use crate::daemon::auth::{verify_then, Token};
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use std::io::{Read, Write};
@@ -113,8 +114,9 @@ pub struct AudioServer {
 }
 
 impl AudioServer {
-    /// Opens a free local port, which stays the same until the server is dropped.
-    pub fn bind() -> std::io::Result<Self> {
+    /// Opens a free local port, which stays the same until the server is dropped. Only a
+    /// connection that starts with `token` is served.
+    pub fn bind(token: Token) -> std::io::Result<Self> {
         let listener = TcpListener::bind(("127.0.0.1", 0))?;
         listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
@@ -126,9 +128,12 @@ impl AudioServer {
             while !accept_stop.load(Ordering::SeqCst) {
                 match listener.accept() {
                     Ok((stream, _)) if accept_shared.on.load(Ordering::SeqCst) => {
-                        let _ = stream.set_nodelay(true);
-                        let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
-                        *lock(&accept_shared.client) = Some(stream);
+                        let shared = accept_shared.clone();
+                        verify_then(&token, stream, move |stream| {
+                            let _ = stream.set_nodelay(true);
+                            let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
+                            *lock(&shared.client) = Some(stream);
+                        });
                     }
                     Ok(_) => {}
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -248,6 +253,55 @@ impl Drop for AudioServer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn test_token() -> Token {
+        Token::from_bytes([5; crate::daemon::auth::TOKEN_LEN])
+    }
+
+    /// Connects the way Nib's own link does: the token first.
+    fn connect_with_token(port: u16) -> TcpStream {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        test_token().present(&mut stream).unwrap();
+        stream
+    }
+
+    /// Waits for a connection to have been taken in, or not.
+    fn served(server: &AudioServer) -> bool {
+        for _ in 0..40 {
+            if lock(&server.shared.client).is_some() {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+        false
+    }
+
+    #[test]
+    fn a_connection_without_the_token_is_not_served() {
+        let server = AudioServer::bind(test_token()).unwrap();
+        server.shared.on.store(true, Ordering::SeqCst);
+        let _stranger = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        assert!(!served(&server));
+    }
+
+    #[test]
+    fn a_connection_with_the_wrong_token_is_not_served() {
+        let server = AudioServer::bind(test_token()).unwrap();
+        server.shared.on.store(true, Ordering::SeqCst);
+        let mut stranger = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        stranger
+            .write_all(&[6; crate::daemon::auth::TOKEN_LEN])
+            .unwrap();
+        assert!(!served(&server));
+    }
+
+    #[test]
+    fn a_connection_with_the_token_is_served() {
+        let server = AudioServer::bind(test_token()).unwrap();
+        server.shared.on.store(true, Ordering::SeqCst);
+        let _ours = connect_with_token(server.port());
+        assert!(served(&server));
+    }
     use gstreamer::prelude::*;
     use std::time::Instant;
 
@@ -291,15 +345,15 @@ mod tests {
 
     #[test]
     fn every_server_gets_a_port_of_its_own() {
-        let a = AudioServer::bind().unwrap();
-        let b = AudioServer::bind().unwrap();
+        let a = AudioServer::bind(test_token()).unwrap();
+        let b = AudioServer::bind(test_token()).unwrap();
         assert_ne!(a.port(), b.port());
         assert_ne!(a.port(), 0);
     }
 
     #[test]
     fn a_connection_while_the_output_is_off_is_closed_straight_away() {
-        let server = AudioServer::bind().unwrap();
+        let server = AudioServer::bind(test_token()).unwrap();
         let mut socket = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
         socket
             .set_read_timeout(Some(Duration::from_secs(2)))
@@ -316,7 +370,7 @@ mod tests {
             eprintln!("skipped: GStreamer's PipeWire plugin is missing");
             return;
         }
-        let mut server = AudioServer::bind().unwrap();
+        let mut server = AudioServer::bind(test_token()).unwrap();
         let name = format!("nib-test-{}", std::process::id());
         if server.enable(&name, "Nib test").is_err() {
             eprintln!("skipped: {RECORDER} is missing");
@@ -334,7 +388,7 @@ mod tests {
             return;
         }
 
-        let mut socket = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        let mut socket = connect_with_token(server.port());
         socket
             .set_read_timeout(Some(Duration::from_secs(5)))
             .unwrap();

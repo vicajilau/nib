@@ -1,4 +1,5 @@
 pub mod audio;
+pub mod auth;
 pub mod eis;
 pub mod error;
 pub mod grouping;
@@ -276,12 +277,17 @@ impl NibDaemon {
         let serial_key = self.config.device_serial.clone().unwrap_or_default();
         let over_usb = serial_key.starts_with(usb_transport::SERIAL_PREFIX);
         let over_wifi = wifi_service::is_paired_key(&serial_key);
+        // Programs on this computer can reach loopback too; only connections that start with this
+        // token are served. It is new for every stream and never leaves this process.
+        let token = auth::Token::generate().map_err(|e| {
+            DaemonError::other(format!("Couldn't make a token for the stream: {e}"))
+        })?;
         let mut ports = HashMap::from([
             (DEVICE_VIDEO_PORT, video_port),
             (DEVICE_INPUT_PORT, input_port),
         ]);
         // Without a port for the sound the stream goes on, only without a speaker.
-        match AudioServer::bind() {
+        match AudioServer::bind(token.clone()) {
             Ok(audio) => {
                 ports.insert(DEVICE_AUDIO_PORT, audio.port());
                 self.audio_names = Some((
@@ -292,7 +298,7 @@ impl NibDaemon {
             }
             Err(e) => tracing::warn!("No port for the device's speaker: {e}"),
         }
-        match MicServer::bind() {
+        match MicServer::bind(token.clone()) {
             Ok(mic) => {
                 ports.insert(DEVICE_MIC_PORT, mic.port());
                 self.mic_names = Some((
@@ -305,11 +311,13 @@ impl NibDaemon {
         }
 
         // The stream is always the size of the device's own screen.
+        let link_token = token.clone();
         let (width, height) = if over_usb {
-            let (bridge, hello) =
-                tokio::task::spawn_blocking(move || UsbBridge::connect(&serial_key, ports))
-                    .await
-                    .map_err(|e| DaemonError::other(e.to_string()))??;
+            let (bridge, hello) = tokio::task::spawn_blocking(move || {
+                UsbBridge::connect(&serial_key, ports, link_token)
+            })
+            .await
+            .map_err(|e| DaemonError::other(e.to_string()))??;
             self.link = Some(Link::Usb(bridge));
             if let (Some(serial), Some(id)) = (
                 self.config
@@ -322,10 +330,11 @@ impl NibDaemon {
             }
             landscape_even(hello.width, hello.height)
         } else if over_wifi {
-            let (bridge, hello) =
-                tokio::task::spawn_blocking(move || wifi_service::connect(&serial_key, ports))
-                    .await
-                    .map_err(|e| DaemonError::other(e.to_string()))??;
+            let (bridge, hello) = tokio::task::spawn_blocking(move || {
+                wifi_service::connect(&serial_key, ports, link_token)
+            })
+            .await
+            .map_err(|e| DaemonError::other(e.to_string()))??;
             self.link = Some(Link::Wifi(bridge));
             landscape_even(hello.width, hello.height)
         } else {
@@ -351,14 +360,19 @@ impl NibDaemon {
         // 2. Input server, feeding the libei connection
         let events = eis::start(display.eis, display.mapping_id, (width, height)).await?;
         let keys = keyboard::start().await;
-        self.input_server = Some(InputServer::start(events, keys, input_port)?);
+        self.input_server = Some(InputServer::start(events, keys, input_port, token.clone())?);
 
         // 3. GStreamer pipeline on the captured node
         if display.mode == DisplayMode::Extend {
             screencast::warm_up(display.node_id, display.pipewire_fd, width, height).await?;
         }
         let mut pipeline = ScreencastPipeline::new(width, height);
-        pipeline.start(video_port, Some(display.node_id), Some(display.pipewire_fd))?;
+        pipeline.start(
+            video_port,
+            Some(display.node_id),
+            Some(display.pipewire_fd),
+            token,
+        )?;
         self.pipeline = Some(pipeline);
 
         self.is_streaming = true;

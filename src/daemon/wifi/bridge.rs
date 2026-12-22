@@ -4,6 +4,7 @@ use super::identity::{Fingerprint, Identity};
 use super::link::{SharedLink, TlsLink};
 use super::pairing::{self, PairError};
 use super::tls::{client_config, server_name, Expect, Seen};
+use crate::daemon::auth::Token;
 use crate::daemon::mux::{DeviceHello, Mux};
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
@@ -88,6 +89,7 @@ impl WifiBridge {
         identity: &Identity,
         device: Fingerprint,
         ports: HashMap<u16, u16>,
+        token: Token,
     ) -> Result<(Self, DeviceHello), DaemonError> {
         let (link, _) = open(addr, identity, Expect::Known(device), PURPOSE_STREAM)?;
         let writer = link.clone();
@@ -96,6 +98,7 @@ impl WifiBridge {
             move |bytes| writer.write_all(bytes),
             move |stop, on_data| reader.read_loop(stop, on_data),
             ports,
+            token,
         );
         let bridge = Self { link, mux };
         match hello_rx.recv_timeout(Duration::from_secs(10)) {
@@ -298,11 +301,22 @@ mod tests {
             }
         });
 
-        let (mut bridge, hello) =
-            WifiBridge::connect(addr, &pc, device_fp, HashMap::from([(6000, local_port)])).unwrap();
+        let token = Token::generate().unwrap();
+        let (mut bridge, hello) = WifiBridge::connect(
+            addr,
+            &pc,
+            device_fp,
+            HashMap::from([(6000, local_port)]),
+            token.clone(),
+        )
+        .unwrap();
         assert_eq!(hello.name, "Test tablet");
         assert_eq!((hello.width, hello.height), (2560, 1600));
         let (mut peer, _) = local.accept().unwrap();
+        // What the link dials a local port with starts with the stream's token.
+        let mut presented = [0u8; crate::daemon::auth::TOKEN_LEN];
+        peer.read_exact(&mut presented).unwrap();
+        assert!(token.matches(&presented));
         let mut got = [0u8; 4];
         peer.read_exact(&mut got).unwrap();
         assert_eq!(&got, b"ping");
@@ -324,7 +338,13 @@ mod tests {
         let expected = Identity::generate("tablet").unwrap();
         let impostor = Identity::generate("tablet").unwrap();
         let (addr, _t) = tablet(&impostor, None, |_| {});
-        let result = WifiBridge::connect(addr, &pc, expected.fingerprint(), HashMap::new());
+        let result = WifiBridge::connect(
+            addr,
+            &pc,
+            expected.fingerprint(),
+            HashMap::new(),
+            Token::generate().unwrap(),
+        );
         assert!(result.is_err());
     }
 
@@ -428,7 +448,13 @@ mod tests {
         let (addr, tablet_thread) = tablet(&device, None, |tls| {
             assert_eq!(purpose_answered(tls, 0), PURPOSE_STREAM);
         });
-        let result = WifiBridge::connect(addr, &pc, device.fingerprint(), HashMap::new());
+        let result = WifiBridge::connect(
+            addr,
+            &pc,
+            device.fingerprint(),
+            HashMap::new(),
+            Token::generate().unwrap(),
+        );
         tablet_thread.join().unwrap();
         assert!(
             matches!(result, Err(DaemonError::Unpaired)),
@@ -444,7 +470,13 @@ mod tests {
         let (addr, tablet_thread) = tablet(&device, None, |tls| {
             purpose_answered(tls, BUSY);
         });
-        let result = WifiBridge::connect(addr, &pc, device.fingerprint(), HashMap::new());
+        let result = WifiBridge::connect(
+            addr,
+            &pc,
+            device.fingerprint(),
+            HashMap::new(),
+            Token::generate().unwrap(),
+        );
         tablet_thread.join().unwrap();
         assert!(
             matches!(&result, Err(DaemonError::Other(m)) if m.contains("already connected")),
