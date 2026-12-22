@@ -82,5 +82,11 @@
  "nib_is_free_software": "Nib 是自由软件，GPL-3.0-or-later。",
  "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">源码</a> · <a href=\"https://github.com/vicajilau/nib/releases\">发行版</a> · <a href=\"https://github.com/vicajilau/nib/issues\">问题</a>",
  "download_apk": "下载 Android 应用",
- "app_updates": "想自动获得更新？在 F-Droid（或 Droid-ify）中添加此软件源：<code>https://vicajilau.github.io/nib/fdroid/repo</code>。或用 <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a> 跟踪发行版。"
+ "app_updates": "想自动获得更新？在 F-Droid（或 Droid-ify）中添加此软件源：<code>https://vicajilau.github.io/nib/fdroid/repo</code>。或用 <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a> 跟踪发行版。",
+ "sound_both_ways": "双向声音",
+ "sound_both_ways_text": "在平板电脑上播放电脑的声音，或把平板电脑用作麦克风。两者都出现在“设置 → 声音”中，麦克风在你开启之前保持关闭。",
+ "type_from_the_tablet": "在平板电脑上打字",
+ "type_from_the_tablet_text": "平板电脑的键盘，或连接到它的键盘，可以在电脑上打字，支持带重音的字符，以及 Ctrl+C、Alt+Tab 等快捷键。",
+ "window_alt": "Nib 主窗口：已连接的平板电脑、Start Stream 按钮，以及声音和麦克风的开关",
+ "window_caption": "你在电脑上会看到的界面。"
 }

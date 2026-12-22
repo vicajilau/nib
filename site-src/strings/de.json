@@ -82,5 +82,11 @@
  "nib_is_free_software": "Nib ist freie Software, GPL-3.0-or-later.",
  "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Quellcode</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versionen</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>",
  "download_apk": "Android-App herunterladen",
- "app_updates": "Du willst Updates ohne eigenes Zutun? Füge in F-Droid (oder Droid-ify) dieses Repository hinzu: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. Oder verfolge die Versionen mit <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>."
+ "app_updates": "Du willst Updates ohne eigenes Zutun? Füge in F-Droid (oder Droid-ify) dieses Repository hinzu: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. Oder verfolge die Versionen mit <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>.",
+ "sound_both_ways": "Ton in beide Richtungen",
+ "sound_both_ways_text": "Spielen Sie den Ton Ihres PCs auf dem Tablet ab oder nutzen Sie das Tablet als Mikrofon. Beides erscheint unter Einstellungen → Ton, und das Mikrofon bleibt aus, bis Sie es einschalten.",
+ "type_from_the_tablet": "Vom Tablet aus tippen",
+ "type_from_the_tablet_text": "Die Tastatur des Tablets oder eine daran angeschlossene tippt auf Ihrem PC, inklusive Akzenten, mit Tastenkürzeln wie Strg+C und Alt+Tab.",
+ "window_alt": "Hauptfenster von Nib mit einem verbundenen Tablet, der Schaltfläche Start Stream und den Schaltern für Ton und Mikrofon",
+ "window_caption": "Das sehen Sie auf Ihrem PC."
 }

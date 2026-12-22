@@ -82,5 +82,11 @@
  "nib_is_free_software": "Nib és programari lliure, GPL-3.0-or-later.",
  "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Codi font</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versions</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Incidències</a>",
  "download_apk": "Baixa l'app per a Android",
- "app_updates": "Voleu actualitzacions sense fer res? A F-Droid (o Droid-ify), afegiu aquest repositori: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. O seguiu les versions amb <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>."
+ "app_updates": "Voleu actualitzacions sense fer res? A F-Droid (o Droid-ify), afegiu aquest repositori: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. O seguiu les versions amb <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>.",
+ "sound_both_ways": "So en els dos sentits",
+ "sound_both_ways_text": "Reprodueix el so del PC a la tauleta, o fes servir la tauleta com a micròfon. Tots dos apareixen a Configuració → So, i el micròfon està apagat fins que l'actives.",
+ "type_from_the_tablet": "Escriu des de la tauleta",
+ "type_from_the_tablet_text": "El teclat de la tauleta, o un de connectat a ella, escriu al PC, amb accents inclosos i dreceres com Ctrl+C i Alt+Tab.",
+ "window_alt": "Finestra principal de Nib amb una tauleta connectada, el botó Start Stream i els interruptors de so i micròfon",
+ "window_caption": "El que veuràs al PC."
 }

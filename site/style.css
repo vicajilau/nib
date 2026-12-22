@@ -170,6 +170,11 @@ section.alt { background: var(--surface-2); }
 .card p { margin: 0; color: var(--muted); }
 .card .icon { width: 36px; height: 36px; color: var(--accent); margin-bottom: .6rem; }
 
+/* Screenshot of the app, under the steps */
+.screenshot { margin: 2.2rem auto 0; max-width: 560px; text-align: center; }
+.screenshot img { display: block; width: 100%; height: auto; }
+.screenshot figcaption { margin-top: .6rem; color: var(--muted); font-size: .95rem; }
+
 /* Steps */
 .steps { display: grid; gap: 1.1rem; counter-reset: step; }
 .step {

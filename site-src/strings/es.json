@@ -82,5 +82,11 @@
  "nib_is_free_software": "Nib es software libre, GPL-3.0-or-later.",
  "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Código</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versiones</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Incidencias</a>",
  "download_apk": "Descargar la app para Android",
- "app_updates": "¿Quieres actualizaciones sin hacer nada? En F-Droid (o Droid-ify), añade este repositorio: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. O sigue las versiones con <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>."
+ "app_updates": "¿Quieres actualizaciones sin hacer nada? En F-Droid (o Droid-ify), añade este repositorio: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. O sigue las versiones con <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>.",
+ "sound_both_ways": "Sonido en los dos sentidos",
+ "sound_both_ways_text": "Reproduce el sonido de tu PC en la tablet, o usa la tablet como micrófono. Ambos aparecen en Ajustes → Sonido, y el micrófono está apagado hasta que lo actives.",
+ "type_from_the_tablet": "Escribe desde la tablet",
+ "type_from_the_tablet_text": "El teclado de la tablet, o uno conectado a ella, escribe en tu PC, con acentos incluidos y atajos como Ctrl+C y Alt+Tab.",
+ "window_alt": "Ventana principal de Nib con una tablet conectada, el botón Start Stream y los interruptores de sonido y micrófono",
+ "window_caption": "Lo que verás en tu PC."
 }
