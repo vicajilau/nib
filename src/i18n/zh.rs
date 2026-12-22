@@ -22,7 +22,10 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("medium_recommended", "推荐"),
     ("medium_stop_to_change", "请先停止投屏，再更改连接方式"),
     ("wifi_waiting_pair", "等待配对 • 请点按“配对”"),
-    ("wifi_offline", "不在网络中 • 请在设备上打开 Nib 应用"),
+    (
+        "wifi_offline",
+        "不在网络中 • 请在设备上打开 Nib 应用，如果设备已不存在，请将其忘记",
+    ),
     ("pair_code_title", "设备上显示的是这个代码吗？"),
     (
         "pair_code_body",

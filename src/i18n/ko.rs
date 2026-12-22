@@ -25,7 +25,7 @@ pub static STRINGS: &[(&str, &str)] = &[
         "연결을 바꾸려면 스트리밍을 중지하세요",
     ),
     ("wifi_waiting_pair", "페어링 대기 중 • 페어링을 누르세요"),
-    ("wifi_offline", "네트워크에 없음 • 기기에서 Nib 앱을 여세요"),
+    ("wifi_offline", "네트워크에 없음 • 기기에서 Nib 앱을 열거나, 더 이상 없다면 삭제하세요"),
     ("pair_code_title", "기기에 이 코드가 표시되나요?"),
     (
         "pair_code_body",
