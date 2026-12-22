@@ -422,19 +422,6 @@ class _DecoderScreenState extends State<DecoderScreen> {
                                         label: Text(l10n.wifiButton),
                                       ),
                                     ],
-                                    if (_update != null) ...[
-                                      const SizedBox(height: 12),
-                                      TextButton.icon(
-                                        onPressed: () =>
-                                            _updates.open(_update!),
-                                        icon: const Icon(Icons.system_update),
-                                        label: Text(
-                                          l10n.updateAvailable(
-                                            _update!.version,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
                                   ],
                                 ),
                               ),
@@ -445,6 +432,55 @@ class _DecoderScreenState extends State<DecoderScreen> {
               },
             ),
           ),
+
+          // Tells people a newer app exists, while the device waits for the computer.
+          if (_update != null && !_decoderEngine.isConnected)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                child: Material(
+                  color: const Color(0xFF1C3D6E),
+                  child: InkWell(
+                    onTap: () => _updates.open(_update!),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.system_update,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Text(
+                              l10n.updateAvailable(_update!.version),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.open_in_new,
+                            color: Colors.white70,
+                            size: 18,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // Where the keyboard types into: nothing to see, and out of the way of touches.
           Positioned(
