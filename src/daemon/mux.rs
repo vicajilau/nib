@@ -5,6 +5,7 @@
 //! input servers therefore work the same whatever carries the bytes.
 //! Both the USB accessory pipe and the Wi-Fi TLS stream feed a [`Mux`].
 
+use crate::daemon::sync::lock;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpStream};
@@ -193,7 +194,7 @@ impl Mux {
                         }
                         Frame::Open { channel, port } => {
                             {
-                                let open = reader_channels.lock().unwrap();
+                                let open = lock(&reader_channels);
                                 if open.contains_key(&channel) {
                                     continue;
                                 }
@@ -214,7 +215,7 @@ impl Mux {
                             let Ok(mut input) = stream.try_clone() else {
                                 continue;
                             };
-                            reader_channels.lock().unwrap().insert(channel, stream);
+                            lock(&reader_channels).insert(channel, stream);
                             let tx = frames_tx.clone();
                             let table = reader_channels.clone();
                             readers.push(thread::spawn(move || {
@@ -231,26 +232,24 @@ impl Mux {
                                         return;
                                     }
                                 }
-                                if table.lock().unwrap().remove(&channel).is_some() {
+                                if lock(&table).remove(&channel).is_some() {
                                     let _ = tx.send(encode(&Frame::Close { channel }));
                                 }
                             }));
                         }
                         Frame::Data { channel, payload } => {
-                            let stream = reader_channels
-                                .lock()
-                                .unwrap()
+                            let stream = lock(&reader_channels)
                                 .get(&channel)
                                 .and_then(|s| s.try_clone().ok());
                             if let Some(mut stream) = stream {
                                 if stream.write_all(&payload).is_err() {
-                                    reader_channels.lock().unwrap().remove(&channel);
+                                    lock(&reader_channels).remove(&channel);
                                     let _ = frames_tx.send(encode(&Frame::Close { channel }));
                                 }
                             }
                         }
                         Frame::Close { channel } => {
-                            if let Some(stream) = reader_channels.lock().unwrap().remove(&channel) {
+                            if let Some(stream) = lock(&reader_channels).remove(&channel) {
                                 let _ = stream.shutdown(Shutdown::Both);
                             }
                         }
@@ -261,7 +260,7 @@ impl Mux {
                 tracing::info!("Link closed: {e}");
             }
             reader_stop.store(true, Ordering::Relaxed);
-            for (_, stream) in reader_channels.lock().unwrap().drain() {
+            for (_, stream) in lock(&reader_channels).drain() {
                 let _ = stream.shutdown(Shutdown::Both);
             }
             drop(frames_tx);
@@ -288,7 +287,7 @@ impl Mux {
     /// Closes every connection and joins the threads. Returns whether it was still running.
     pub fn stop(&mut self) -> bool {
         self.stop.store(true, Ordering::Relaxed);
-        for (_, stream) in self.channels.lock().unwrap().drain() {
+        for (_, stream) in lock(&self.channels).drain() {
             let _ = stream.shutdown(Shutdown::Both);
         }
         let was_running = !self.threads.is_empty();

@@ -7,6 +7,7 @@ pub mod keyboard;
 pub mod mic;
 pub mod mux;
 pub mod screencast;
+pub mod sync;
 pub mod usb_transport;
 pub mod virtual_monitor;
 pub mod wifi;

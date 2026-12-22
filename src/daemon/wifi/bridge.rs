@@ -5,6 +5,7 @@ use super::link::{SharedLink, TlsLink};
 use super::pairing::{self, PairError};
 use super::tls::{client_config, server_name, Expect, Seen};
 use crate::daemon::mux::{DeviceHello, Mux};
+use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use rustls::ClientConnection;
 use std::collections::HashMap;
@@ -192,10 +193,7 @@ pub fn pair(
         }
         Err(e) => return Err(e.into()),
     };
-    let tablet = seen
-        .lock()
-        .unwrap()
-        .ok_or_else(|| DaemonError::other("The device sent no certificate"))?;
+    let tablet = lock(&seen).ok_or_else(|| DaemonError::other("The device sent no certificate"))?;
     let outcome = link.with_stream(PAIRING_TIMEOUT, |s| -> Result<Option<String>, PairError> {
         let code = pairing::pc_exchange(s, &identity.fingerprint(), &tablet)?;
         let accepted = pairing::exchange_confirmation(s, confirm(&code))?;

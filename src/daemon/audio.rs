@@ -10,6 +10,7 @@
 //! A helper program is used because the capture element GStreamer offers for this blocks until
 //! something is already playing into the output, which would stall starting the stream.
 
+use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -242,12 +243,6 @@ impl Drop for AudioServer {
     fn drop(&mut self) {
         self.shutdown();
     }
-}
-
-pub(crate) fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    mutex
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 #[cfg(test)]
