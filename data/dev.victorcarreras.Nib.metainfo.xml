@@ -158,6 +158,11 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.2.0" date="2026-12-22">
+      <description>
+        <p>The tablet can now play the computer's sound and act as a microphone for it, and you can type on the computer from the tablet's keyboard. The Android app tells you when a newer version exists. On the tablet, the keyboard and touch guide buttons show when you touch the screen and fade away on their own, and the microphone indicator folds into an icon. Two tablets of the same model are told apart in the sound settings.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-21">
       <description>
         <p>The desktop program, the Android app and the website now speak Catalan, French, German, Brazilian Portuguese, Italian, Arabic, Simplified Chinese, Japanese, Russian and Korean. The Android app is now published, signed, with every release.</p>
