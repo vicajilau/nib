@@ -9,8 +9,9 @@
 
 use crate::daemon::audio::{lock, quoted};
 use crate::daemon::DaemonError;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -141,6 +142,9 @@ impl MicServer {
             let _ = child.kill();
             return Err(DaemonError::other("No input to the audio player"));
         };
+        // Nothing may wait on the player: while nobody records from the input it reads nothing,
+        // and a full pipe would hold up everything that touches it, stopping the stream included.
+        set_nonblocking(&stdin)?;
         *lock(&self.shared.sink) = Some(stdin);
         self.shared.on.store(true, Ordering::SeqCst);
         self.player = Some(child);
@@ -178,6 +182,38 @@ impl Drop for MicServer {
     }
 }
 
+/// Makes writing to `fd` fail with `WouldBlock` instead of waiting.
+fn set_nonblocking(fd: &impl AsRawFd) -> Result<(), DaemonError> {
+    let fd = fd.as_raw_fd();
+    // SAFETY: `fd` is open for as long as the caller's reference to it lives.
+    let ok = unsafe {
+        let flags = libc::fcntl(fd, libc::F_GETFL);
+        flags >= 0 && libc::fcntl(fd, libc::F_SETFL, flags | libc::O_NONBLOCK) >= 0
+    };
+    if ok {
+        Ok(())
+    } else {
+        Err(DaemonError::other(
+            "Couldn't make the audio player's input non-blocking",
+        ))
+    }
+}
+
+/// Writes `data`, or what of it fits: sound nobody is taking is thrown away rather than waited
+/// on, which also keeps old sound from piling up ahead of what is recorded later.
+fn write_or_drop(sink: &mut impl Write, mut data: &[u8]) -> std::io::Result<()> {
+    while !data.is_empty() {
+        match sink.write(data) {
+            Ok(0) => return Err(ErrorKind::WriteZero.into()),
+            Ok(n) => data = &data[n..],
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) if e.kind() == ErrorKind::WouldBlock => return Ok(()),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
 /// Tells the app it may record, and feeds what it sends to the input until it stops. A newer
 /// connection takes over from an older one.
 fn listen_to(shared: &Arc<Shared>, mut stream: TcpStream) {
@@ -201,7 +237,7 @@ fn listen_to(shared: &Arc<Shared>, mut stream: TcpStream) {
                     let mut sink = lock(&shared.sink);
                     let written = sink
                         .as_mut()
-                        .is_some_and(|stdin| stdin.write_all(&chunk[..n]).is_ok());
+                        .is_some_and(|stdin| write_or_drop(stdin, &chunk[..n]).is_ok());
                     if !written {
                         break;
                     }
@@ -223,6 +259,46 @@ fn listen_to(shared: &Arc<Shared>, mut stream: TcpStream) {
 mod tests {
     use super::*;
     use std::time::Instant;
+
+    #[test]
+    fn a_full_pipe_drops_sound_instead_of_blocking() {
+        let (_reader, mut writer) = std::io::pipe().unwrap();
+        set_nonblocking(&writer).unwrap();
+        let chunk = [0u8; 4096];
+        let started = Instant::now();
+        // Far more than a pipe holds, with nobody reading.
+        for _ in 0..200 {
+            write_or_drop(&mut writer, &chunk).unwrap();
+        }
+        assert!(started.elapsed() < Duration::from_secs(1));
+    }
+
+    /// Stopping used to hang when the app was sending sound and nothing was recording from the
+    /// input, because the player stopped reading and the pipe to it filled up.
+    #[test]
+    fn stopping_does_not_wait_on_sound_nobody_records() {
+        let mut server = MicServer::bind().unwrap();
+        let name = format!("nib-test-idle-mic-{}", std::process::id());
+        if server.enable(&name, "Nib idle test").is_err() {
+            eprintln!("skipped: no PipeWire to make the input on");
+            return;
+        }
+        let mut app = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        app.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let mut byte = [0u8; 1];
+        app.read_exact(&mut byte).unwrap();
+        // About four seconds of sound, as fast as it will go.
+        let chunk = [0u8; 1920];
+        for _ in 0..200 {
+            if app.write_all(&chunk).is_err() {
+                break;
+            }
+        }
+        thread::sleep(Duration::from_millis(300));
+        let started = Instant::now();
+        server.shutdown();
+        assert!(started.elapsed() < Duration::from_secs(2));
+    }
 
     #[test]
     fn the_node_name_differs_from_the_speakers() {
