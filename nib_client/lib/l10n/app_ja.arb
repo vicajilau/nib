@@ -30,5 +30,6 @@
   "wifiClose": "閉じる",
   "updateAvailable": "アップデートがあります：{version}",
   "keyboardTooltip": "キーボード",
-  "extraKeysTooltip": "追加キー"
+  "extraKeysTooltip": "追加キー",
+  "micActiveLabel": "マイクがオン"
 }

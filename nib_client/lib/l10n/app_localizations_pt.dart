@@ -109,4 +109,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get extraKeysTooltip => 'Teclas extras';
+
+  @override
+  String get micActiveLabel => 'Microfone ativado';
 }

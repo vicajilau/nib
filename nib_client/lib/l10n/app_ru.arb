@@ -30,5 +30,6 @@
   "wifiClose": "Закрыть",
   "updateAvailable": "Доступно обновление: {version}",
   "keyboardTooltip": "Клавиатура",
-  "extraKeysTooltip": "Доп. клавиши"
+  "extraKeysTooltip": "Доп. клавиши",
+  "micActiveLabel": "Микрофон включён"
 }

@@ -93,6 +93,9 @@ pub static STRINGS: &[(&str, &str)] = &[
         "speaker_failed",
         "No s'ha pogut configurar la tauleta com a altaveu.",
     ),
+        ("mic_title", "Tauleta com a micròfon"),
+    ("mic_subtitle", "Afegeix la tauleta a les entrades de so, i només grava mentre això estigui activat. Tria-la a Configuració → So."),
+    ("mic_failed", "No s'ha pogut configurar la tauleta com a micròfon."),
     ("mode_extend", "Estén"),
     ("mode_mirror", "Duplica"),
 ];

@@ -300,6 +300,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Extra keys'**
   String get extraKeysTooltip;
+
+  /// Shown on the device's screen for as long as its microphone is being sent to the computer
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone on'**
+  String get micActiveLabel;
 }
 
 class _AppLocalizationsDelegate

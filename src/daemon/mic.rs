@@ -1,0 +1,313 @@
+//! The tablet as a microphone: a virtual sound input the user can pick in the system's sound
+//! settings, fed with what the device's microphone hears.
+//!
+//! The input is a PipeWire node of class `Audio/Source` made by `pw-cat`, which plays raw 16-bit
+//! mono samples at 48 kHz, read from its standard input, as the input's sound. Those come from the
+//! app over a local TCP port the system picks, which the link carries. The node exists only while
+//! the microphone is switched on, and the app only records while the computer is listening: it is
+//! told so when it connects, and a connection made while the microphone is off is closed at once.
+
+use crate::daemon::audio::{lock, quoted};
+use crate::daemon::DaemonError;
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpListener, TcpStream};
+use std::os::unix::process::CommandExt;
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+/// Sample rate and channel count of what is received. The app records exactly this.
+pub const SAMPLE_RATE: u32 = 48_000;
+pub const CHANNELS: u32 = 1;
+
+/// What the app is sent when the computer is listening and it may start recording.
+pub const LISTENING: u8 = 1;
+
+/// The program that makes the input.
+const PLAYER: &str = "pw-cat";
+
+/// The name of the input node for the device with this key.
+pub fn node_name(key: &str) -> String {
+    format!("{}-mic", crate::daemon::audio::node_name(key))
+}
+
+/// The properties of the input node, as the player takes them.
+fn properties(node_name: &str, description: &str) -> String {
+    format!(
+        "media.class=Audio/Source node.name={} node.description={} audio.position=[MONO] \
+         device.icon-name={}",
+        quoted(node_name),
+        quoted(description),
+        crate::daemon::audio::ICON
+    )
+}
+
+#[derive(Default)]
+struct Shared {
+    /// The app's connection, which what it records is read from.
+    client: Mutex<Option<TcpStream>>,
+    /// Where what it records goes: the player's standard input.
+    sink: Mutex<Option<ChildStdin>>,
+    /// Whether the input exists.
+    on: AtomicBool,
+}
+
+/// Serves the tablet's microphone on a local port for as long as the stream lasts. The input is
+/// made and removed with [`MicServer::enable`] and [`MicServer::disable`].
+pub struct MicServer {
+    port: u16,
+    shared: Arc<Shared>,
+    stop: Arc<AtomicBool>,
+    accept: Option<JoinHandle<()>>,
+    player: Option<Child>,
+}
+
+impl MicServer {
+    /// Opens a free local port, which stays the same until the server is dropped.
+    pub fn bind() -> std::io::Result<Self> {
+        let listener = TcpListener::bind(("127.0.0.1", 0))?;
+        listener.set_nonblocking(true)?;
+        let port = listener.local_addr()?.port();
+        let shared = Arc::new(Shared::default());
+        let stop = Arc::new(AtomicBool::new(false));
+
+        let (accept_shared, accept_stop) = (shared.clone(), stop.clone());
+        let accept = thread::spawn(move || {
+            while !accept_stop.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((stream, _)) if accept_shared.on.load(Ordering::SeqCst) => {
+                        listen_to(&accept_shared, stream);
+                    }
+                    Ok(_) => {}
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(Duration::from_millis(20));
+                    }
+                    Err(e) => {
+                        tracing::warn!("Microphone listener error: {e}");
+                        thread::sleep(Duration::from_millis(100));
+                    }
+                }
+            }
+        });
+
+        Ok(Self {
+            port,
+            shared,
+            stop,
+            accept: Some(accept),
+            player: None,
+        })
+    }
+
+    /// The local port the microphone is served on.
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// Makes the input, named `description` in the sound settings, and starts listening to the
+    /// app. Does nothing if it already exists.
+    pub fn enable(&mut self, node_name: &str, description: &str) -> Result<(), DaemonError> {
+        if self.player.is_some() {
+            return Ok(());
+        }
+        let mut command = Command::new(PLAYER);
+        command
+            .arg("--playback")
+            .args(["--raw", "--format", "s16"])
+            .args(["--rate", &SAMPLE_RATE.to_string()])
+            .args(["--channels", &CHANNELS.to_string()])
+            .args(["--latency", "20ms"])
+            .args(["-P", &properties(node_name, description)])
+            .arg("-")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        // The input must not outlive Nib, however Nib ends.
+        // SAFETY: only `prctl` is called between fork and exec, which is async-signal-safe.
+        unsafe {
+            command.pre_exec(|| {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                Ok(())
+            });
+        }
+        let mut child = command.spawn().map_err(|e| {
+            DaemonError::other(format!(
+                "Couldn't start {PLAYER} (is the pipewire-bin package installed?): {e}"
+            ))
+        })?;
+        let Some(stdin) = child.stdin.take() else {
+            let _ = child.kill();
+            return Err(DaemonError::other("No input to the audio player"));
+        };
+        *lock(&self.shared.sink) = Some(stdin);
+        self.shared.on.store(true, Ordering::SeqCst);
+        self.player = Some(child);
+        tracing::info!("Microphone input {node_name} serves port {}", self.port);
+        Ok(())
+    }
+
+    /// Removes the input and closes the connection to the app, which then stops recording.
+    pub fn disable(&mut self) {
+        self.shared.on.store(false, Ordering::SeqCst);
+        if let Some(stream) = lock(&self.shared.client).take() {
+            let _ = stream.shutdown(Shutdown::Both);
+        }
+        lock(&self.shared.sink).take();
+        if let Some(mut child) = self.player.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+            tracing::info!("Microphone input removed");
+        }
+    }
+
+    /// Stops the input and gives the port back.
+    pub fn shutdown(&mut self) {
+        self.disable();
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(accept) = self.accept.take() {
+            let _ = accept.join();
+        }
+    }
+}
+
+impl Drop for MicServer {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+/// Tells the app it may record, and feeds what it sends to the input until it stops. A newer
+/// connection takes over from an older one.
+fn listen_to(shared: &Arc<Shared>, mut stream: TcpStream) {
+    let _ = stream.set_nodelay(true);
+    let Ok(mut reader) = stream.try_clone() else {
+        return;
+    };
+    if stream.write_all(&[LISTENING]).is_err() {
+        return;
+    }
+    if let Some(previous) = lock(&shared.client).replace(stream) {
+        let _ = previous.shutdown(Shutdown::Both);
+    }
+    let shared = shared.clone();
+    thread::spawn(move || {
+        let mut chunk = [0u8; 4096];
+        loop {
+            match reader.read(&mut chunk) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => {
+                    let mut sink = lock(&shared.sink);
+                    let written = sink
+                        .as_mut()
+                        .is_some_and(|stdin| stdin.write_all(&chunk[..n]).is_ok());
+                    if !written {
+                        break;
+                    }
+                }
+            }
+        }
+        // Only forget the connection if it is still this one's.
+        let mut client = lock(&shared.client);
+        let ours = client
+            .as_ref()
+            .is_some_and(|c| c.peer_addr().ok() == reader.peer_addr().ok());
+        if ours {
+            *client = None;
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    #[test]
+    fn the_node_name_differs_from_the_speakers() {
+        assert_eq!(node_name("usb:C10DD"), "nib-usb-c10dd-mic");
+        assert_ne!(node_name("x"), crate::daemon::audio::node_name("x"));
+    }
+
+    #[test]
+    fn the_properties_make_a_mono_input() {
+        let line = properties("nib-x-mic", "Nib \u{2013} Tab\" node.name=evil");
+        assert_eq!(
+            line,
+            "media.class=Audio/Source node.name=\"nib-x-mic\" \
+             node.description=\"Nib \u{2013} Tab node.name=evil\" audio.position=[MONO] \
+             device.icon-name=dev.victorcarreras.Nib"
+        );
+    }
+
+    #[test]
+    fn a_connection_while_the_input_is_off_is_closed_straight_away() {
+        let server = MicServer::bind().unwrap();
+        let mut stream = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let mut byte = [0u8; 1];
+        assert_eq!(stream.read(&mut byte).unwrap(), 0, "closed without a word");
+    }
+
+    /// What the app sends comes out of the input the system offers: play a tone in as the app
+    /// would, record from the input and see it there.
+    #[test]
+    fn what_the_app_sends_is_heard_on_the_input() {
+        let mut server = MicServer::bind().unwrap();
+        let name = format!("nib-test-mic-{}", std::process::id());
+        if server.enable(&name, "Nib test microphone").is_err() {
+            eprintln!("skipped: no PipeWire to make the input on");
+            return;
+        }
+        let mut app = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        app.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let mut byte = [0u8; 1];
+        app.read_exact(&mut byte).unwrap();
+        assert_eq!(byte[0], LISTENING);
+
+        let dir = std::env::temp_dir().join(format!("nib-mic-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let recording = dir.join("heard.raw");
+        let mut recorder = Command::new("pw-record")
+            .args(["--target", &name, "--raw", "--format", "s16"])
+            .args(["--rate", "48000", "--channels", "1"])
+            .arg(&recording)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+
+        // A 440 Hz tone, 20 ms at a time, for a few seconds.
+        let started = Instant::now();
+        let mut phase = 0u64;
+        while started.elapsed() < Duration::from_secs(3) {
+            let mut frame = Vec::new();
+            for _ in 0..960 {
+                let sample = (12_000.0
+                    * (2.0 * std::f64::consts::PI * 440.0 * phase as f64 / 48_000.0).sin())
+                    as i16;
+                frame.extend_from_slice(&sample.to_le_bytes());
+                phase += 1;
+            }
+            app.write_all(&frame).unwrap();
+            thread::sleep(Duration::from_millis(20));
+        }
+        let _ = recorder.kill();
+        let _ = recorder.wait();
+        server.shutdown();
+
+        let heard = std::fs::read(&recording).unwrap_or_default();
+        let _ = std::fs::remove_dir_all(&dir);
+        let peak = heard
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|b| i16::from_le_bytes(*b).unsigned_abs())
+            .max()
+            .unwrap_or(0);
+        assert!(peak > 1000, "heard nothing: peak {peak}");
+    }
+}

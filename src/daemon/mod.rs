@@ -4,6 +4,7 @@ pub mod error;
 pub mod grouping;
 pub mod input_injector;
 pub mod keyboard;
+pub mod mic;
 pub mod mux;
 pub mod screencast;
 pub mod usb_transport;
@@ -13,6 +14,7 @@ pub mod wifi;
 use audio::AudioServer;
 pub use error::DaemonError;
 use input_injector::InputServer;
+use mic::MicServer;
 use screencast::ScreencastPipeline;
 use std::collections::HashMap;
 use usb_transport::UsbBridge;
@@ -27,6 +29,9 @@ const DEVICE_INPUT_PORT: u16 = 6001;
 /// The port the app plays the computer's sound from. Unlike the other two it has no counterpart
 /// that is chosen ahead: the computer's side is a free port the system picks for each stream.
 const DEVICE_AUDIO_PORT: u16 = 6002;
+
+/// The port the app sends what its microphone records to, chosen on the computer's side the same way.
+const DEVICE_MIC_PORT: u16 = 6003;
 
 /// Every device that can be streamed to: Android devices on the USB bus, those being switched
 /// to accessory mode, and the Wi-Fi ones, paired or waiting to be.
@@ -178,6 +183,8 @@ pub struct StreamConfig {
     pub input_port: u16,
     /// Whether the device is also a speaker for the computer's sound, from the start.
     pub speaker: bool,
+    /// Whether the device is also a microphone for the computer, from the start.
+    pub microphone: bool,
 }
 
 impl Default for StreamConfig {
@@ -188,6 +195,7 @@ impl Default for StreamConfig {
             video_port: DEVICE_VIDEO_PORT,
             input_port: DEVICE_INPUT_PORT,
             speaker: false,
+            microphone: false,
         }
     }
 }
@@ -203,11 +211,16 @@ pub struct NibDaemon {
     audio: Option<AudioServer>,
     /// What the device's sound output is called: its key and the name it shows.
     audio_names: Option<(String, String)>,
+    /// The device as a microphone, served for as long as the stream lasts.
+    mic: Option<MicServer>,
+    /// What the device's sound input is called: its name and the name it shows.
+    mic_names: Option<(String, String)>,
     /// Link to the device: the USB accessory pipe or Wi-Fi.
     link: Option<Link>,
     /// Whether a stream is currently active for this daemon instance.
     pub is_streaming: bool,
     speaker_failed: bool,
+    mic_failed: bool,
 }
 
 /// What carries the stream to a device that isn't reached through ADB.
@@ -242,9 +255,12 @@ impl NibDaemon {
             input_server: None,
             audio: None,
             audio_names: None,
+            mic: None,
+            mic_names: None,
             link: None,
             is_streaming: false,
             speaker_failed: false,
+            mic_failed: false,
         }
     }
 
@@ -274,6 +290,17 @@ impl NibDaemon {
                 self.audio = Some(audio);
             }
             Err(e) => tracing::warn!("No port for the device's speaker: {e}"),
+        }
+        match MicServer::bind() {
+            Ok(mic) => {
+                ports.insert(DEVICE_MIC_PORT, mic.port());
+                self.mic_names = Some((
+                    mic::node_name(&serial_key),
+                    audio::description(&device_details(&serial_key).0),
+                ));
+                self.mic = Some(mic);
+            }
+            Err(e) => tracing::warn!("No port for the device's microphone: {e}"),
         }
 
         // The stream is always the size of the device's own screen.
@@ -340,6 +367,12 @@ impl NibDaemon {
                 self.speaker_failed = true;
             }
         }
+        if self.config.microphone {
+            if let Err(e) = self.set_microphone(true) {
+                tracing::warn!("The device can't be a microphone: {e}");
+                self.mic_failed = true;
+            }
+        }
         Ok(())
     }
 
@@ -359,6 +392,29 @@ impl NibDaemon {
             audio.disable();
             Ok(())
         }
+    }
+
+    /// Makes the device a microphone for the computer, or stops it being one. The device shows
+    /// up among the sound inputs while it is, and only records while it is.
+    pub fn set_microphone(&mut self, on: bool) -> Result<(), DaemonError> {
+        let (Some(mic), Some((node, description))) = (&mut self.mic, &self.mic_names) else {
+            return if on {
+                Err(DaemonError::other("No port for the microphone"))
+            } else {
+                Ok(())
+            };
+        };
+        if on {
+            mic.enable(node, description)
+        } else {
+            mic.disable();
+            Ok(())
+        }
+    }
+
+    /// Whether the microphone was asked for at the start and could not be made.
+    pub fn mic_failed(&self) -> bool {
+        self.mic_failed
     }
 
     /// Whether the speaker was asked for at the start and could not be made.
@@ -390,6 +446,9 @@ impl NibDaemon {
         }
         if let Some(mut audio) = self.audio.take() {
             audio.shutdown();
+        }
+        if let Some(mut mic) = self.mic.take() {
+            mic.shutdown();
         }
         // The link goes down only once nothing is listening on either socket.
         if let Some(mut link) = self.link.take() {

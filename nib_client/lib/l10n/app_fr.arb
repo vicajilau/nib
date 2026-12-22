@@ -30,5 +30,6 @@
   "wifiClose": "Fermer",
   "updateAvailable": "Mise à jour disponible : {version}",
   "keyboardTooltip": "Clavier",
-  "extraKeysTooltip": "Touches supplémentaires"
+  "extraKeysTooltip": "Touches supplémentaires",
+  "micActiveLabel": "Micro activé"
 }

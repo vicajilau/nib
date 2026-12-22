@@ -30,5 +30,6 @@
   "wifiClose": "إغلاق",
   "updateAvailable": "يتوفر تحديث: {version}",
   "keyboardTooltip": "لوحة المفاتيح",
-  "extraKeysTooltip": "مفاتيح إضافية"
+  "extraKeysTooltip": "مفاتيح إضافية",
+  "micActiveLabel": "الميكروفون قيد التشغيل"
 }

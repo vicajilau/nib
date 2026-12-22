@@ -1,5 +1,6 @@
 package dev.victorcarreras.nib
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -55,6 +56,15 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        MicAccess.context = applicationContext
+        MicAccess.requestPermission = {
+            if (Build.VERSION.SDK_INT >= 23) {
+                runOnUiThread { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_RECORD_AUDIO) }
+            }
+        }
+        MicAccess.onActive = { active ->
+            mainHandler.post { channel?.invokeMethod("onMicChanged", mapOf("active" to active)) }
+        }
         openAccessory(intent)
         startWifi()
     }
@@ -101,6 +111,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        MicAccess.requestPermission = null
+        MicAccess.onActive = null
         wifiServer?.stop()
         usbBridge?.close()
         super.onDestroy()
@@ -395,5 +407,6 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val PROJECT_URL = "https://github.com/vicajilau/nib/"
         private const val TAG = "FlutterNibDecoder"
+        private const val REQUEST_RECORD_AUDIO = 7
     }
 }

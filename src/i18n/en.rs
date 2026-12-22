@@ -81,6 +81,9 @@ pub static STRINGS: &[(&str, &str)] = &[
         "speaker_failed",
         "The tablet couldn't be set up as a speaker.",
     ),
+        ("mic_title", "Tablet as microphone"),
+    ("mic_subtitle", "Adds the tablet to your sound inputs, and it only records while this is on. Choose it in Settings → Sound."),
+    ("mic_failed", "The tablet couldn't be set up as a microphone."),
     ("mode_extend", "Extend"),
     ("mode_mirror", "Mirror"),
 ];
