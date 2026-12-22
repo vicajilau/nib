@@ -158,6 +158,11 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.2.1" date="2026-12-22">
+      <description>
+        <p>Fixes a security problem: other programs on the computer could connect to the local ports Nib uses to stream, and type on the computer, take the video of the screen or feed the microphone. Each stream now has a secret that only Nib knows, and a connection that does not present it is closed.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-22">
       <description>
         <p>The tablet can now play the computer's sound and act as a microphone for it, and you can type on the computer from the tablet's keyboard. The Android app tells you when a newer version exists. On the tablet, the keyboard and touch guide buttons show when you touch the screen and fade away on their own, and the microphone indicator folds into an icon. Two tablets of the same model are told apart in the sound settings.</p>
