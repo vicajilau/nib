@@ -4,6 +4,7 @@
 //! that is only ever held for the time it takes to encrypt or decrypt a piece: the thread that
 //! waits for bytes from the network waits on the raw socket, outside the lock.
 
+use crate::daemon::sync::lock;
 use rustls::{ClientConnection, ProtocolVersion};
 use std::io::{self, Cursor, Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -72,7 +73,7 @@ impl TlsLink {
         timeout: Duration,
         f: impl FnOnce(&mut rustls::Stream<'_, ClientConnection, TcpStream>) -> T,
     ) -> T {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = lock(&self.inner);
         let Inner { conn, tcp } = &mut *inner;
         let _ = tcp.set_read_timeout(Some(timeout));
         let mut stream = rustls::Stream::new(conn, tcp);
@@ -82,7 +83,7 @@ impl TlsLink {
     }
 
     pub fn write_all(&self, data: &[u8]) -> io::Result<()> {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = lock(&self.inner);
         let Inner { conn, tcp } = &mut *inner;
         conn.writer().write_all(data)?;
         while conn.wants_write() {
@@ -93,13 +94,13 @@ impl TlsLink {
 
     /// Hands every decrypted piece to `on_data` until `stop` is set or the device goes away.
     pub fn read_loop(&self, stop: &AtomicBool, on_data: &mut dyn FnMut(&[u8])) -> io::Result<()> {
-        let mut incoming = self.incoming.lock().unwrap();
+        let mut incoming = lock(&self.incoming);
         let mut cipher = vec![0u8; 32 * 1024];
         let mut plain = vec![0u8; 32 * 1024];
         // Whatever the exchange before the stream already decrypted, which can include the
         // first frames if the device sent them right behind its answer. The socket has nothing
         // more to say about those bytes, so waiting on it would leave them stuck.
-        let buffered = take_plaintext(&mut self.inner.lock().unwrap().conn, &mut plain)?;
+        let buffered = take_plaintext(&mut lock(&self.inner).conn, &mut plain)?;
         if !buffered.is_empty() {
             on_data(&buffered);
         }
@@ -119,7 +120,7 @@ impl TlsLink {
             };
             let mut received = Vec::new();
             {
-                let mut inner = self.inner.lock().unwrap();
+                let mut inner = lock(&self.inner);
                 let Inner { conn, tcp } = &mut *inner;
                 let mut input = Cursor::new(&cipher[..n]);
                 while (input.position() as usize) < n {
@@ -140,7 +141,7 @@ impl TlsLink {
 
     /// Tells the device the session is over and closes the socket.
     pub fn close(&self) {
-        let mut inner = self.inner.lock().unwrap();
+        let mut inner = lock(&self.inner);
         let Inner { conn, tcp } = &mut *inner;
         conn.send_close_notify();
         while conn.wants_write() {

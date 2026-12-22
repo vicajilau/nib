@@ -4,6 +4,7 @@
 //! It is used only to learn where to connect, never to decide whom to trust. Trust comes from
 //! the certificate fingerprint checked in the TLS handshake.
 
+use crate::daemon::sync::lock;
 use mdns_sd::{ServiceDaemon, ServiceEvent};
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
@@ -99,7 +100,7 @@ impl Discovery {
                                 service.get_property_val_str("pair"),
                                 service.get_property_val_str("name"),
                             );
-                            let mut table = table.lock().unwrap();
+                            let mut table = lock(&table);
                             match parsed {
                                 Some(found) => {
                                     table.insert(found.fullname.clone(), found);
@@ -110,7 +111,7 @@ impl Discovery {
                             }
                         }
                         ServiceEvent::ServiceRemoved(_, fullname) => {
-                            table.lock().unwrap().remove(&fullname);
+                            lock(&table).remove(&fullname);
                         }
                         _ => {}
                     }
@@ -122,7 +123,7 @@ impl Discovery {
 
     /// The apps on the network right now.
     pub fn snapshot(&self) -> Vec<Found> {
-        let mut all: Vec<Found> = self.found.lock().unwrap().values().cloned().collect();
+        let mut all: Vec<Found> = lock(&self.found).values().cloned().collect();
         all.sort_by(|a, b| a.fullname.cmp(&b.fullname));
         all
     }

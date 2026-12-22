@@ -10,6 +10,7 @@
 //! dependencies. The app side of the pipe is `UsbAccessoryBridge.kt`.
 
 use crate::daemon::mux::{DeviceHello, Mux};
+use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -126,7 +127,7 @@ static SWITCHING: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// Devices to keep listing although they aren't on the bus right now.
 pub fn switching() -> Vec<String> {
-    SWITCHING.lock().unwrap().clone()
+    lock(&SWITCHING).clone()
 }
 
 /// Marks a device as switching for as long as it lives.
@@ -134,14 +135,14 @@ struct SwitchGuard(String);
 
 impl SwitchGuard {
     fn new(key: String) -> Self {
-        SWITCHING.lock().unwrap().push(key.clone());
+        lock(&SWITCHING).push(key.clone());
         Self(key)
     }
 }
 
 impl Drop for SwitchGuard {
     fn drop(&mut self) {
-        SWITCHING.lock().unwrap().retain(|k| *k != self.0);
+        lock(&SWITCHING).retain(|k| *k != self.0);
     }
 }
 

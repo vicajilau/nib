@@ -7,7 +7,8 @@
 //! the microphone is switched on, and the app only records while the computer is listening: it is
 //! told so when it connects, and a connection made while the microphone is off is closed at once.
 
-use crate::daemon::audio::{lock, quoted};
+use crate::daemon::audio::quoted;
+use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};

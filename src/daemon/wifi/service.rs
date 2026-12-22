@@ -9,6 +9,7 @@ use super::discovery::{Discovery, Found};
 use super::identity::{Fingerprint, Identity};
 use super::trust::{TrustStore, TrustedDevice, CAP_POINTER};
 use crate::daemon::mux::DeviceHello;
+use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -122,7 +123,7 @@ fn probes_to_start(
 /// Asks, in the background, the paired devices that need it. If one says it no longer trusts
 /// this computer the entry is dropped here too, which turns its row into a new device to pair.
 fn reconcile(seen: &[Found], trusted: &[Fingerprint]) {
-    let due = probes_to_start(seen, trusted, &mut PROBES.lock().unwrap(), Instant::now());
+    let due = probes_to_start(seen, trusted, &mut lock(&PROBES), Instant::now());
     let Ok(identity) = identity() else {
         return;
     };
@@ -130,14 +131,14 @@ fn reconcile(seen: &[Found], trusted: &[Fingerprint]) {
         let identity = identity.clone();
         std::thread::spawn(move || {
             let outcome = super::bridge::probe(found.addr, &identity, fingerprint);
-            let mut probes = PROBES.lock().unwrap();
+            let mut probes = lock(&PROBES);
             match outcome {
                 Ok(true) => {
                     probes.insert(found.fullname, Probe::Trusted);
                 }
                 Ok(false) => {
                     tracing::info!("A paired device no longer trusts this computer; forgetting it");
-                    if let Err(e) = TRUST.lock().unwrap().remove(&fingerprint) {
+                    if let Err(e) = lock(&TRUST).remove(&fingerprint) {
                         tracing::error!("Couldn't forget the device: {e}");
                     }
                     probes.remove(&found.fullname);
@@ -162,9 +163,7 @@ fn fingerprint_of(key: &str) -> Option<Fingerprint> {
 /// Every Wi-Fi entry to list: each paired device, whether or not it is on the network right
 /// now, and each device on the network that is waiting to be paired.
 pub fn keys() -> Vec<String> {
-    let trusted: Vec<Fingerprint> = TRUST
-        .lock()
-        .unwrap()
+    let trusted: Vec<Fingerprint> = lock(&TRUST)
         .devices()
         .iter()
         .map(|d| d.fingerprint)
@@ -201,9 +200,7 @@ pub fn details(key: &str) -> (String, bool) {
     let Some(fingerprint) = fingerprint_of(key) else {
         return ("Android device".to_string(), false);
     };
-    let name = TRUST
-        .lock()
-        .unwrap()
+    let name = lock(&TRUST)
         .get(&fingerprint)
         .map(|d| d.name.clone())
         .unwrap_or_else(|| "Android device".to_string());
@@ -223,7 +220,7 @@ pub fn forget(key: &str) {
         return;
     };
     let reachable = address_of(&fingerprint);
-    if let Err(e) = TRUST.lock().unwrap().remove(&fingerprint) {
+    if let Err(e) = lock(&TRUST).remove(&fingerprint) {
         tracing::error!("Couldn't forget the device: {e}");
     }
     if let (Some(addr), Ok(identity)) = (reachable, identity()) {
@@ -242,7 +239,7 @@ pub fn connect(
 ) -> Result<(WifiBridge, DeviceHello), DaemonError> {
     let fingerprint = fingerprint_of(key)
         .ok_or_else(|| DaemonError::other("This isn't a paired Wi-Fi device"))?;
-    if TRUST.lock().unwrap().get(&fingerprint).is_none() {
+    if lock(&TRUST).get(&fingerprint).is_none() {
         return Err(DaemonError::other("This device is no longer paired"));
     }
     let addr = address_of(&fingerprint).ok_or_else(|| {
@@ -254,7 +251,7 @@ pub fn connect(
         // The device said it doesn't know this computer any more, so it was forgotten there.
         // Keeping the entry would only list a device that can't be used.
         Err(DaemonError::Unpaired) => {
-            if let Err(e) = TRUST.lock().unwrap().remove(&fingerprint) {
+            if let Err(e) = lock(&TRUST).remove(&fingerprint) {
                 tracing::error!("Couldn't forget the device: {e}");
             }
             Err(DaemonError::Unpaired)
@@ -277,9 +274,7 @@ pub fn pair_with(
         .find(|f| f.fullname == fullname && f.pairing)
         .ok_or_else(|| DaemonError::other("The device is no longer waiting to be paired"))?;
     let paired = pair(found.addr, &*identity()?, &glib::host_name(), confirm)?;
-    TRUST
-        .lock()
-        .unwrap()
+    lock(&TRUST)
         .add(TrustedDevice {
             fingerprint: paired.fingerprint,
             capabilities: CAP_POINTER,

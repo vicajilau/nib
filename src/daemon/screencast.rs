@@ -1,3 +1,4 @@
+use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use gstreamer::prelude::*;
 use gstreamer_app::{AppSink, AppSinkCallbacks};
@@ -259,9 +260,7 @@ impl ScreencastPipeline {
                     Ok((stream, addr)) => {
                         tracing::info!("Video stream client connected from {}", addr);
                         let _ = stream.set_nodelay(true);
-                        let mut guard = active_stream_listener
-                            .lock()
-                            .unwrap_or_else(|poisoned| poisoned.into_inner());
+                        let mut guard = lock(&active_stream_listener);
                         *guard = Some(stream);
                     }
                     Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {

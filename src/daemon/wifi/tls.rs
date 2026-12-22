@@ -6,6 +6,7 @@
 //! There is no TLS 1.2, no fallback to plain text, and no look at names or dates.
 
 use super::identity::{Fingerprint, Identity};
+use crate::daemon::sync::lock;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{ring, verify_tls13_signature, CryptoProvider};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
@@ -64,7 +65,7 @@ impl ServerCertVerifier for PinVerifier {
                 ));
             }
         }
-        *self.seen.lock().unwrap() = Some(fingerprint);
+        *lock(&self.seen) = Some(fingerprint);
         Ok(ServerCertVerified::assertion())
     }
 
@@ -158,7 +159,7 @@ pub(super) mod test_server {
                     CertificateError::ApplicationVerificationFailure,
                 ));
             }
-            *self.seen.lock().unwrap() = Some(fingerprint);
+            *lock(&self.seen) = Some(fingerprint);
             Ok(ClientCertVerified::assertion())
         }
 
