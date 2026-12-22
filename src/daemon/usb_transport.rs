@@ -253,9 +253,17 @@ fn reset(device: &UsbDevice) {
     let Some(node) = device.node() else {
         return;
     };
-    if let Ok(file) = open_node(&node) {
-        // SAFETY: USBDEVFS_RESET takes no argument.
-        unsafe { libc::ioctl(file.as_raw_fd(), USBDEVFS_RESET) };
+    match open_node(&node) {
+        Ok(file) => {
+            // SAFETY: USBDEVFS_RESET takes no argument.
+            if unsafe { libc::ioctl(file.as_raw_fd(), USBDEVFS_RESET) } < 0 {
+                tracing::debug!(
+                    "Could not reset the USB device: {}",
+                    std::io::Error::last_os_error()
+                );
+            }
+        }
+        Err(e) => tracing::debug!("Could not open the USB device to reset it: {e}"),
     }
 }
 
