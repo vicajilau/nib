@@ -106,4 +106,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get keyboardTooltip => 'لوحة المفاتيح';
+
+  @override
+  String get extraKeysTooltip => 'مفاتيح إضافية';
 }

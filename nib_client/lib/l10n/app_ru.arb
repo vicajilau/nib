@@ -29,5 +29,6 @@
   "wifiPairFailed": "Сопряжение не завершено",
   "wifiClose": "Закрыть",
   "updateAvailable": "Доступно обновление: {version}",
-  "keyboardTooltip": "Клавиатура"
+  "keyboardTooltip": "Клавиатура",
+  "extraKeysTooltip": "Доп. клавиши"
 }

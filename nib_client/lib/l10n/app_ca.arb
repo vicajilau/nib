@@ -29,5 +29,6 @@
   "wifiPairFailed": "No s'ha completat l'aparellament",
   "wifiClose": "Tanca",
   "updateAvailable": "Actualització disponible: {version}",
-  "keyboardTooltip": "Teclat"
+  "keyboardTooltip": "Teclat",
+  "extraKeysTooltip": "Tecles extra"
 }

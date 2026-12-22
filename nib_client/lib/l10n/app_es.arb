@@ -29,5 +29,6 @@
   "wifiPairFailed": "No se completó el emparejamiento",
   "wifiClose": "Cerrar",
   "updateAvailable": "Actualización disponible: {version}",
-  "keyboardTooltip": "Teclado"
+  "keyboardTooltip": "Teclado",
+  "extraKeysTooltip": "Teclas extra"
 }

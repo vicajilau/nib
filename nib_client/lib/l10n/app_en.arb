@@ -85,5 +85,9 @@
   "keyboardTooltip": "Keyboard",
   "@keyboardTooltip": {
     "description": "Tooltip of the button that shows the keyboard to type on the computer"
+  },
+  "extraKeysTooltip": "Extra keys",
+  "@extraKeysTooltip": {
+    "description": "Tooltip of the button that shows or hides the row of extra keys (Ctrl, Alt, arrows) above the keyboard"
   }
 }

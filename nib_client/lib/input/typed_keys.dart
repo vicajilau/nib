@@ -5,6 +5,8 @@
 /// exactly what [keysymForCodePoint] produces.
 library;
 
+import 'package:flutter/services.dart';
+
 const int keysymBackSpace = 0xff08;
 const int keysymTab = 0xff09;
 const int keysymReturn = 0xff0d;
@@ -100,4 +102,59 @@ class StickyModifiers {
     _held.clear();
     return changes;
   }
+}
+
+/// The keysym for a key of a hardware keyboard that the text field doesn't take: the ones for
+/// moving around, getting out and the function keys. Null for any other key.
+int? keysymForSpecialKey(LogicalKeyboardKey key) => _specialKeys[key];
+
+/// The keysym of a hardware modifier, kept held on the computer while it is held here. Shift is
+/// left out: the characters it makes arrive already shifted.
+int? keysymForModifier(LogicalKeyboardKey key) => _modifierKeys[key];
+
+final Map<LogicalKeyboardKey, int> _specialKeys = {
+  LogicalKeyboardKey.escape: keysymEscape,
+  LogicalKeyboardKey.tab: keysymTab,
+  LogicalKeyboardKey.delete: keysymDelete,
+  LogicalKeyboardKey.home: keysymHome,
+  LogicalKeyboardKey.end: keysymEnd,
+  LogicalKeyboardKey.pageUp: keysymPageUp,
+  LogicalKeyboardKey.pageDown: keysymPageDown,
+  LogicalKeyboardKey.arrowLeft: keysymLeft,
+  LogicalKeyboardKey.arrowUp: keysymUp,
+  LogicalKeyboardKey.arrowRight: keysymRight,
+  LogicalKeyboardKey.arrowDown: keysymDown,
+  for (var i = 0; i < 12; i++) _functionKeys[i]: 0xffbe + i,
+};
+
+final List<LogicalKeyboardKey> _functionKeys = [
+  LogicalKeyboardKey.f1,
+  LogicalKeyboardKey.f2,
+  LogicalKeyboardKey.f3,
+  LogicalKeyboardKey.f4,
+  LogicalKeyboardKey.f5,
+  LogicalKeyboardKey.f6,
+  LogicalKeyboardKey.f7,
+  LogicalKeyboardKey.f8,
+  LogicalKeyboardKey.f9,
+  LogicalKeyboardKey.f10,
+  LogicalKeyboardKey.f11,
+  LogicalKeyboardKey.f12,
+];
+
+final Map<LogicalKeyboardKey, int> _modifierKeys = {
+  LogicalKeyboardKey.controlLeft: keysymControl,
+  LogicalKeyboardKey.controlRight: keysymControl,
+  LogicalKeyboardKey.altLeft: keysymAlt,
+  LogicalKeyboardKey.altRight: keysymAlt,
+  LogicalKeyboardKey.metaLeft: keysymSuper,
+  LogicalKeyboardKey.metaRight: keysymSuper,
+};
+
+/// The character a key makes by itself, lowercase, for a shortcut such as Ctrl+C. Null for a key
+/// that isn't a single character.
+int? shortcutCodePoint(LogicalKeyboardKey key) {
+  final label = key.keyLabel;
+  if (label.runes.length != 1) return null;
+  return label.toLowerCase().runes.first;
 }

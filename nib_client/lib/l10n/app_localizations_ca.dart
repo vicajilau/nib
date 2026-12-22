@@ -106,4 +106,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get keyboardTooltip => 'Teclat';
+
+  @override
+  String get extraKeysTooltip => 'Tecles extra';
 }

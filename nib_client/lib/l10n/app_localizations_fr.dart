@@ -106,4 +106,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get keyboardTooltip => 'Clavier';
+
+  @override
+  String get extraKeysTooltip => 'Touches supplémentaires';
 }

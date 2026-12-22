@@ -104,4 +104,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get keyboardTooltip => '键盘';
+
+  @override
+  String get extraKeysTooltip => '扩展按键';
 }

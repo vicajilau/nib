@@ -29,5 +29,6 @@
   "wifiPairFailed": "لم يكتمل الإقران",
   "wifiClose": "إغلاق",
   "updateAvailable": "يتوفر تحديث: {version}",
-  "keyboardTooltip": "لوحة المفاتيح"
+  "keyboardTooltip": "لوحة المفاتيح",
+  "extraKeysTooltip": "مفاتيح إضافية"
 }

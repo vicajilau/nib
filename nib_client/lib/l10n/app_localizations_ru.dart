@@ -106,4 +106,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get keyboardTooltip => 'Клавиатура';
+
+  @override
+  String get extraKeysTooltip => 'Доп. клавиши';
 }

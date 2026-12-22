@@ -29,5 +29,6 @@
   "wifiPairFailed": "ペアリングが完了しませんでした",
   "wifiClose": "閉じる",
   "updateAvailable": "アップデートがあります：{version}",
-  "keyboardTooltip": "キーボード"
+  "keyboardTooltip": "キーボード",
+  "extraKeysTooltip": "追加キー"
 }

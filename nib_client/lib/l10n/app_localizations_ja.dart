@@ -104,4 +104,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get keyboardTooltip => 'キーボード';
+
+  @override
+  String get extraKeysTooltip => '追加キー';
 }
