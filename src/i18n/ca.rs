@@ -84,6 +84,15 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("tray_streaming_active", "Transmetent a"),
     ("tray_devices_connected", "Dispositius connectats:"),
     ("mode_title", "Mode de pantalla"),
+    ("speaker_title", "So a la tauleta"),
+    (
+        "speaker_subtitle",
+        "Afegeix la tauleta a les sortides de so. Tria-la a Configuració → So.",
+    ),
+    (
+        "speaker_failed",
+        "No s'ha pogut configurar la tauleta com a altaveu.",
+    ),
     ("mode_extend", "Estén"),
     ("mode_mirror", "Duplica"),
 ];

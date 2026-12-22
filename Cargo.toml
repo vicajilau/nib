@@ -53,7 +53,8 @@ The package installs the udev rule that lets the person at the computer reach a 
 over the cable without USB debugging."""
 # The libraries the binary links against are found automatically; these are the GStreamer
 # plugins it uses by name, which no link-time dependency would pull in.
-depends = "$auto, gstreamer1.0-plugins-base, gstreamer1.0-plugins-bad, gstreamer1.0-pipewire"
+# pw-record makes the sound output that lets the device act as a speaker.
+depends = "$auto, gstreamer1.0-plugins-base, gstreamer1.0-plugins-bad, gstreamer1.0-pipewire, pipewire-bin"
 # x264enc is the software encoder, used when there is no hardware one. The portal backend is
 # what shows the screen-sharing prompt.
 recommends = "gstreamer1.0-plugins-ugly, xdg-desktop-portal-gnome"

@@ -81,6 +81,15 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("tray_streaming_active", "Trasmissione attiva verso"),
     ("tray_devices_connected", "Dispositivi connessi:"),
     ("mode_title", "Modalità schermo"),
+    ("speaker_title", "Audio sul tablet"),
+    (
+        "speaker_subtitle",
+        "Aggiunge il tablet alle uscite audio. Sceglilo in Impostazioni → Suono.",
+    ),
+    (
+        "speaker_failed",
+        "Impossibile configurare il tablet come altoparlante.",
+    ),
     ("mode_extend", "Estendi"),
     ("mode_mirror", "Duplica"),
 ];

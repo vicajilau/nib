@@ -78,6 +78,15 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("tray_streaming_active", "配信中："),
     ("tray_devices_connected", "接続済みのデバイス："),
     ("mode_title", "表示モード"),
+    ("speaker_title", "タブレットで音声を再生"),
+    (
+        "speaker_subtitle",
+        "タブレットをサウンド出力に追加します。「設定 → サウンド」で選択してください。",
+    ),
+    (
+        "speaker_failed",
+        "タブレットをスピーカーとして設定できませんでした。",
+    ),
     ("mode_extend", "拡張"),
     ("mode_mirror", "ミラーリング"),
 ];

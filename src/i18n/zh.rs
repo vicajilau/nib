@@ -54,6 +54,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("tray_streaming_active", "正在投屏到"),
     ("tray_devices_connected", "已连接的设备："),
     ("mode_title", "显示模式"),
+    ("speaker_title", "平板电脑音频"),
+    (
+        "speaker_subtitle",
+        "将平板电脑添加到声音输出设备。请在“设置 → 声音”中选择。",
+    ),
+    ("speaker_failed", "无法将平板电脑设置为扬声器。"),
     ("mode_extend", "扩展"),
     ("mode_mirror", "镜像"),
 ];

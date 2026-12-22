@@ -1,0 +1,350 @@
+//! The tablet as a speaker: a virtual sound output the user can pick in the system's sound
+//! settings, whose audio is sent to the device to be played there.
+//!
+//! The output is a PipeWire node of class `Audio/Sink` made by `pw-record`, which writes what
+//! is played into it to its standard output as raw 16-bit stereo samples at 48 kHz. That is
+//! served on a local TCP port the system picks, which the link carries to the app. The node
+//! exists only while it is switched on. Nothing is chosen for the user: the output shows up
+//! next to the others and the default one stays as it was.
+//!
+//! A helper program is used because the capture element GStreamer offers for this blocks until
+//! something is already playing into the output, which would stall starting the stream.
+
+use crate::daemon::DaemonError;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::os::unix::process::CommandExt;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+/// Sample rate and channel count of what is sent. The app plays exactly this.
+pub const SAMPLE_RATE: u32 = 48_000;
+pub const CHANNELS: u32 = 2;
+
+/// The program that makes the output.
+const RECORDER: &str = "pw-record";
+
+/// How long a client may take to accept what is sent before it is dropped. Sound that waits
+/// longer would only make the tablet lag behind what is on screen.
+const WRITE_TIMEOUT: Duration = Duration::from_millis(250);
+
+/// The name of the output node for the device with this key, made of letters, digits and dashes
+/// whatever the key looks like. Two devices never share one, since their keys differ.
+pub fn node_name(key: &str) -> String {
+    let tail: String = key
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .take(48)
+        .collect();
+    match tail.trim_matches('-') {
+        "" => "nib-device".to_string(),
+        tail => format!("nib-{tail}"),
+    }
+}
+
+/// What the sound settings show for the output.
+pub fn description(device_name: &str) -> String {
+    format!("Nib \u{2013} {device_name}")
+}
+
+/// `text` as a quoted value in the recorder's property list: nothing in it can end the quotes
+/// or add a property.
+fn quoted(text: &str) -> String {
+    let inner: String = text
+        .chars()
+        .filter(|c| !c.is_control() && *c != '"' && *c != '\\')
+        .collect();
+    format!("\"{inner}\"")
+}
+
+/// The properties of the output node, as the recorder takes them.
+fn properties(node_name: &str, description: &str) -> String {
+    format!(
+        "media.class=Audio/Sink node.name={} node.description={} node.virtual=true",
+        quoted(node_name),
+        quoted(description)
+    )
+}
+
+#[derive(Default)]
+struct Shared {
+    /// The one connection the sound goes to: the app's.
+    client: Mutex<Option<TcpStream>>,
+    /// Whether the output exists. Connections made while it doesn't are closed straight away,
+    /// so the app tries again later instead of waiting on silence.
+    on: AtomicBool,
+}
+
+/// Serves the tablet's speaker on a local port for as long as the stream lasts. The output
+/// itself is made and removed with [`AudioServer::enable`] and [`AudioServer::disable`].
+pub struct AudioServer {
+    port: u16,
+    shared: Arc<Shared>,
+    stop: Arc<AtomicBool>,
+    accept: Option<JoinHandle<()>>,
+    recorder: Option<Child>,
+}
+
+impl AudioServer {
+    /// Opens a free local port, which stays the same until the server is dropped.
+    pub fn bind() -> std::io::Result<Self> {
+        let listener = TcpListener::bind(("127.0.0.1", 0))?;
+        listener.set_nonblocking(true)?;
+        let port = listener.local_addr()?.port();
+        let shared = Arc::new(Shared::default());
+        let stop = Arc::new(AtomicBool::new(false));
+
+        let (accept_shared, accept_stop) = (shared.clone(), stop.clone());
+        let accept = thread::spawn(move || {
+            while !accept_stop.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((stream, _)) if accept_shared.on.load(Ordering::SeqCst) => {
+                        let _ = stream.set_nodelay(true);
+                        let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
+                        *lock(&accept_shared.client) = Some(stream);
+                    }
+                    Ok(_) => {}
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(Duration::from_millis(20));
+                    }
+                    Err(e) => {
+                        tracing::warn!("Audio listener error: {e}");
+                        thread::sleep(Duration::from_millis(100));
+                    }
+                }
+            }
+        });
+
+        Ok(Self {
+            port,
+            shared,
+            stop,
+            accept: Some(accept),
+            recorder: None,
+        })
+    }
+
+    /// The local port the sound is served on.
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// Makes the output, named `description` in the sound settings, and starts sending what is
+    /// played into it. Does nothing if it already exists.
+    pub fn enable(&mut self, node_name: &str, description: &str) -> Result<(), DaemonError> {
+        if self.recorder.is_some() {
+            return Ok(());
+        }
+        let mut command = Command::new(RECORDER);
+        command
+            .args(["--raw", "--format", "s16"])
+            .args(["--rate", &SAMPLE_RATE.to_string()])
+            .args(["--channels", &CHANNELS.to_string()])
+            .args(["--latency", "20ms"])
+            .args(["-P", &properties(node_name, description)])
+            .arg("-")
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        // The output must not outlive Nib, however Nib ends.
+        // SAFETY: only `prctl` is called between fork and exec, which is async-signal-safe.
+        unsafe {
+            command.pre_exec(|| {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM);
+                Ok(())
+            });
+        }
+        let mut child = command.spawn().map_err(|e| {
+            DaemonError::other(format!(
+                "Couldn't start {RECORDER} (is the pipewire-bin package installed?): {e}"
+            ))
+        })?;
+        let Some(mut output) = child.stdout.take() else {
+            let _ = child.kill();
+            return Err(DaemonError::other("No output from the audio recorder"));
+        };
+
+        self.shared.on.store(true, Ordering::SeqCst);
+        let shared = self.shared.clone();
+        thread::spawn(move || {
+            // 20 ms of sound at a time.
+            let mut chunk = vec![0u8; (SAMPLE_RATE * CHANNELS * 2 / 50) as usize];
+            loop {
+                match output.read(&mut chunk) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => {
+                        let mut client = lock(&shared.client);
+                        if let Some(stream) = client.as_mut() {
+                            if stream.write_all(&chunk[..n]).is_err() {
+                                *client = None;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        self.recorder = Some(child);
+        tracing::info!("Audio output {node_name} serves port {}", self.port);
+        Ok(())
+    }
+
+    /// Removes the output and closes the connection to the app, which then waits for it to
+    /// come back.
+    pub fn disable(&mut self) {
+        self.shared.on.store(false, Ordering::SeqCst);
+        if let Some(mut child) = self.recorder.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+            tracing::info!("Audio output removed");
+        }
+        if let Some(stream) = lock(&self.shared.client).take() {
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+        }
+    }
+
+    /// Stops the output and gives the port back.
+    pub fn shutdown(&mut self) {
+        self.disable();
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(accept) = self.accept.take() {
+            let _ = accept.join();
+        }
+    }
+}
+
+impl Drop for AudioServer {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gstreamer::prelude::*;
+    use std::time::Instant;
+
+    #[test]
+    fn the_node_name_is_safe_whatever_the_key_looks_like() {
+        assert_eq!(node_name("usb:C10DD0800E5C"), "nib-usb-c10dd0800e5c");
+        assert_eq!(node_name("  ../Tab \"A\"; rm  "), "nib-tab--a---rm");
+        assert_eq!(node_name("\u{5c0f}\u{7c73}"), "nib-device");
+        assert_eq!(node_name(&"a".repeat(200)).len(), "nib-".len() + 48);
+    }
+
+    #[test]
+    fn the_description_names_the_device() {
+        assert_eq!(
+            description("Redmi Pad 2 Pro"),
+            "Nib \u{2013} Redmi Pad 2 Pro"
+        );
+    }
+
+    #[test]
+    fn a_device_name_cannot_add_properties_or_end_the_quotes() {
+        let name = "Tab\" node.name=evil \\ x\n";
+        let line = properties("nib-x", &description(name));
+        assert_eq!(
+            line,
+            "media.class=Audio/Sink node.name=\"nib-x\" \
+             node.description=\"Nib \u{2013} Tab node.name=evil  x\" node.virtual=true"
+        );
+        assert_eq!(line.matches('"').count(), 4);
+    }
+
+    #[test]
+    fn every_server_gets_a_port_of_its_own() {
+        let a = AudioServer::bind().unwrap();
+        let b = AudioServer::bind().unwrap();
+        assert_ne!(a.port(), b.port());
+        assert_ne!(a.port(), 0);
+    }
+
+    #[test]
+    fn a_connection_while_the_output_is_off_is_closed_straight_away() {
+        let server = AudioServer::bind().unwrap();
+        let mut socket = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let mut byte = [0u8; 1];
+        assert!(matches!(socket.read(&mut byte), Ok(0) | Err(_)));
+    }
+
+    /// Plays a tone into the output and reads it back from the port. Needs a running PipeWire,
+    /// `pw-record` and GStreamer's PipeWire plugin, so it is skipped where there is none.
+    #[test]
+    fn what_is_played_into_the_output_comes_out_of_the_port() {
+        if gstreamer::init().is_err() || gstreamer::ElementFactory::find("pipewiresink").is_none() {
+            eprintln!("skipped: GStreamer's PipeWire plugin is missing");
+            return;
+        }
+        let mut server = AudioServer::bind().unwrap();
+        let name = format!("nib-test-{}", std::process::id());
+        if server.enable(&name, "Nib test").is_err() {
+            eprintln!("skipped: {RECORDER} is missing");
+            return;
+        }
+        thread::sleep(Duration::from_millis(800));
+        let ended = server
+            .recorder
+            .as_mut()
+            .and_then(|c| c.try_wait().ok())
+            .flatten()
+            .is_some();
+        if ended {
+            eprintln!("skipped: there is no PipeWire to make the output in");
+            return;
+        }
+
+        let mut socket = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        thread::sleep(Duration::from_millis(100));
+
+        let tone = gstreamer::parse::launch(&format!(
+            "audiotestsrc freq=440 wave=sine ! audioconvert ! \
+             audio/x-raw,format=S16LE,rate=48000,channels=2 ! pipewiresink target-object={name}"
+        ))
+        .unwrap();
+        tone.set_state(gstreamer::State::Playing).unwrap();
+
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let mut heard = Vec::new();
+        let mut buffer = [0u8; 4096];
+        while heard.len() < 48_000 * 4 && Instant::now() < deadline {
+            match socket.read(&mut buffer) {
+                Ok(0) | Err(_) => break,
+                Ok(n) => heard.extend_from_slice(&buffer[..n]),
+            }
+        }
+        let _ = tone.set_state(gstreamer::State::Null);
+        server.disable();
+
+        let peak = heard
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|b| i16::from_le_bytes(*b).unsigned_abs())
+            .max()
+            .unwrap_or(0);
+        assert!(heard.len() >= 48_000, "only {} bytes arrived", heard.len());
+        assert!(peak > 1000, "the sound arrived silent (peak {peak})");
+    }
+}
