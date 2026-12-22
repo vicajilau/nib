@@ -82,5 +82,11 @@
  "nib_is_free_software": "Nib は自由なソフトウェア（GPL-3.0-or-later）です。",
  "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">ソース</a> · <a href=\"https://github.com/vicajilau/nib/releases\">リリース</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>",
  "download_apk": "Android アプリをダウンロード",
- "app_updates": "更新を自動で受け取りたいですか？F-Droid（または Droid-ify）で次のリポジトリを追加してください：<code>https://vicajilau.github.io/nib/fdroid/repo</code>。または <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a> でリリースを追跡できます。"
+ "app_updates": "更新を自動で受け取りたいですか？F-Droid（または Droid-ify）で次のリポジトリを追加してください：<code>https://vicajilau.github.io/nib/fdroid/repo</code>。または <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a> でリリースを追跡できます。",
+ "sound_both_ways": "双方向のサウンド",
+ "sound_both_ways_text": "パソコンの音をタブレットで再生したり、タブレットをマイクとして使えます。どちらも「設定 → サウンド」に表示され、マイクはオンにするまでオフのままです。",
+ "type_from_the_tablet": "タブレットから入力",
+ "type_from_the_tablet_text": "タブレットのキーボード、または接続したキーボードでパソコンに入力できます。アクセント付き文字や、Ctrl+C、Alt+Tab などのショートカットにも対応します。",
+ "window_alt": "タブレットが接続された Nib のメインウィンドウ。Start Stream ボタンと、サウンドとマイクのスイッチ",
+ "window_caption": "パソコンに表示される画面です。"
 }

@@ -129,7 +129,7 @@ def render(template, code, tag, direction, strings):
         **release_values(),
     )
     # Attribute values are escaped; body texts are trusted markup written in the JSON files.
-    for key in ("title", "description", "og_description", "hero_alt", "copied", "nav_label"):
+    for key in ("title", "description", "og_description", "hero_alt", "window_alt", "copied", "nav_label"):
         values[key] = html.escape(values[key], quote=True)
     out = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], template)
     return out
