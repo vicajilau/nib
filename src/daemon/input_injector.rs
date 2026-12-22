@@ -1,3 +1,4 @@
+use crate::daemon::auth::Token;
 use crate::daemon::DaemonError;
 use tokio::io::AsyncReadExt;
 use tokio::net::TcpListener;
@@ -179,6 +180,7 @@ impl InputServer {
         events: mpsc::UnboundedSender<InputEvent>,
         keys: mpsc::UnboundedSender<KeyEvent>,
         port: u16,
+        token: Token,
     ) -> Result<Self, DaemonError> {
         let listener = std::net::TcpListener::bind(("127.0.0.1", port))?;
         listener.set_nonblocking(true)?;
@@ -202,8 +204,16 @@ impl InputServer {
                                 let events = events.clone();
                                 let keys = keys.clone();
                                 let mut stop_rx_client = stop_rx.clone();
+                                let token = token.clone();
 
                                 tokio::spawn(async move {
+                                    // Anything on loopback can connect; only Nib's own link may type.
+                                    if !token.accept_async(&mut stream).await {
+                                        tracing::warn!(
+                                            "Refused an input connection that did not present the token"
+                                        );
+                                        return;
+                                    }
                                     let mut buffer = Vec::with_capacity(4096);
                                     let mut temp_buf = [0u8; 4096];
 
@@ -268,6 +278,7 @@ impl InputServer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     /// Builds one wire packet with the given type, slot and first two float parameters.
     fn packet(event_type: u8, slot: u16, p1: f32, p2: f32) -> [u8; PACKET_LEN] {
@@ -465,5 +476,87 @@ mod tests {
         let mut pkt = [0u8; 20];
         pkt[0] = 0x00; // Invalid magic
         assert_eq!(parse_binary_packet(&pkt), None);
+    }
+    fn free_port() -> u16 {
+        std::net::TcpListener::bind(("127.0.0.1", 0))
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port()
+    }
+
+    /// A running server and what it forwards.
+    fn serve(
+        token: &Token,
+    ) -> (
+        InputServer,
+        u16,
+        mpsc::UnboundedReceiver<InputEvent>,
+        mpsc::UnboundedReceiver<KeyEvent>,
+    ) {
+        let (events, events_rx) = mpsc::unbounded_channel();
+        let (keys, keys_rx) = mpsc::unbounded_channel();
+        let port = free_port();
+        let server = InputServer::start(events, keys, port, token.clone()).unwrap();
+        (server, port, events_rx, keys_rx)
+    }
+
+    #[tokio::test]
+    async fn keys_from_a_connection_without_the_token_are_dropped() {
+        use tokio::io::AsyncWriteExt;
+        let token = Token::from_bytes([4; crate::daemon::auth::TOKEN_LEN]);
+        let (mut server, port, mut events, mut keys) = serve(&token);
+        let mut stranger = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        stranger.write_all(&key_packet(0x61)).await.unwrap();
+        stranger
+            .write_all(&packet(0x01, 1, 0.5, 0.5))
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(keys.try_recv().is_err(), "a key was typed");
+        assert!(events.try_recv().is_err(), "a touch was injected");
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn keys_from_a_connection_with_the_wrong_token_are_dropped() {
+        use tokio::io::AsyncWriteExt;
+        let token = Token::from_bytes([4; crate::daemon::auth::TOKEN_LEN]);
+        let (mut server, port, _events, mut keys) = serve(&token);
+        let mut stranger = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        stranger
+            .write_all(&[5; crate::daemon::auth::TOKEN_LEN])
+            .await
+            .unwrap();
+        stranger.write_all(&key_packet(0x61)).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(keys.try_recv().is_err(), "a key was typed");
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn events_from_a_connection_with_the_token_are_forwarded() {
+        use tokio::io::AsyncWriteExt;
+        let token = Token::from_bytes([4; crate::daemon::auth::TOKEN_LEN]);
+        let (mut server, port, mut events, mut keys) = serve(&token);
+        let mut ours = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        ours.write_all(token.as_bytes()).await.unwrap();
+        ours.write_all(&key_packet(0x61)).await.unwrap();
+        ours.write_all(&packet(0x03, 7, 0.5, 0.5)).await.unwrap();
+        let key = tokio::time::timeout(Duration::from_secs(2), keys.recv())
+            .await
+            .unwrap();
+        assert!(matches!(key, Some(KeyEvent::Key { keysym: 0x61, .. })));
+        let touch = tokio::time::timeout(Duration::from_secs(2), events.recv())
+            .await
+            .unwrap();
+        assert_eq!(touch, Some(InputEvent::TouchUp { id: 7 }));
+        server.stop();
     }
 }

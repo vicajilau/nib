@@ -8,6 +8,7 @@ use super::bridge::{pair, PairedDevice, PairingFailure, WifiBridge};
 use super::discovery::{Discovery, Found};
 use super::identity::{Fingerprint, Identity};
 use super::trust::{TrustStore, TrustedDevice, CAP_POINTER};
+use crate::daemon::auth::Token;
 use crate::daemon::mux::DeviceHello;
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
@@ -236,6 +237,7 @@ pub fn forget(key: &str) {
 pub fn connect(
     key: &str,
     ports: HashMap<u16, u16>,
+    token: Token,
 ) -> Result<(WifiBridge, DeviceHello), DaemonError> {
     let fingerprint = fingerprint_of(key)
         .ok_or_else(|| DaemonError::other("This isn't a paired Wi-Fi device"))?;
@@ -247,7 +249,7 @@ pub fn connect(
             "The device isn't on the network. Open the Nib app on it, on the same Wi-Fi",
         )
     })?;
-    match WifiBridge::connect(addr, &*identity()?, fingerprint, ports) {
+    match WifiBridge::connect(addr, &*identity()?, fingerprint, ports, token) {
         // The device said it doesn't know this computer any more, so it was forgotten there.
         // Keeping the entry would only list a device that can't be used.
         Err(DaemonError::Unpaired) => {

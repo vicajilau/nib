@@ -9,6 +9,7 @@
 //! The USB device is driven through usbfs directly, which keeps the transport free of extra
 //! dependencies. The app side of the pipe is `UsbAccessoryBridge.kt`.
 
+use crate::daemon::auth::Token;
 use crate::daemon::mux::{DeviceHello, Mux};
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
@@ -514,6 +515,7 @@ impl UsbBridge {
     pub fn connect(
         key: &str,
         ports: HashMap<u16, u16>,
+        token: Token,
     ) -> Result<(Self, DeviceHello), DaemonError> {
         let device = find_device(key)
             .ok_or_else(|| DaemonError::other("The device isn't connected over USB"))?;
@@ -537,6 +539,7 @@ impl UsbBridge {
             move |bytes| writer.write_all(bytes),
             move |stop, on_data| accessory.read_loop(stop, on_data),
             ports,
+            token,
         );
         let bridge = Self { port, mux };
         match hello_rx.recv_timeout(Duration::from_secs(30)) {

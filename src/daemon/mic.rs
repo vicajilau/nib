@@ -8,6 +8,7 @@
 //! told so when it connects, and a connection made while the microphone is off is closed at once.
 
 use crate::daemon::audio::quoted;
+use crate::daemon::auth::{verify_then, Token};
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use std::io::{ErrorKind, Read, Write};
@@ -67,8 +68,9 @@ pub struct MicServer {
 }
 
 impl MicServer {
-    /// Opens a free local port, which stays the same until the server is dropped.
-    pub fn bind() -> std::io::Result<Self> {
+    /// Opens a free local port, which stays the same until the server is dropped. Only a
+    /// connection that starts with `token` is served.
+    pub fn bind(token: Token) -> std::io::Result<Self> {
         let listener = TcpListener::bind(("127.0.0.1", 0))?;
         listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
@@ -80,7 +82,8 @@ impl MicServer {
             while !accept_stop.load(Ordering::SeqCst) {
                 match listener.accept() {
                     Ok((stream, _)) if accept_shared.on.load(Ordering::SeqCst) => {
-                        listen_to(&accept_shared, stream);
+                        let shared = accept_shared.clone();
+                        verify_then(&token, stream, move |stream| listen_to(&shared, stream));
                     }
                     Ok(_) => {}
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -259,6 +262,55 @@ fn listen_to(shared: &Arc<Shared>, mut stream: TcpStream) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn test_token() -> Token {
+        Token::from_bytes([5; crate::daemon::auth::TOKEN_LEN])
+    }
+
+    /// Connects the way Nib's own link does: the token first.
+    fn connect_with_token(port: u16) -> TcpStream {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        test_token().present(&mut stream).unwrap();
+        stream
+    }
+
+    /// Waits for a connection to have been taken in, or not.
+    fn served(server: &MicServer) -> bool {
+        for _ in 0..40 {
+            if lock(&server.shared.client).is_some() {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+        false
+    }
+
+    #[test]
+    fn a_connection_without_the_token_is_not_served() {
+        let server = MicServer::bind(test_token()).unwrap();
+        server.shared.on.store(true, Ordering::SeqCst);
+        let _stranger = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        assert!(!served(&server));
+    }
+
+    #[test]
+    fn a_connection_with_the_wrong_token_is_not_served() {
+        let server = MicServer::bind(test_token()).unwrap();
+        server.shared.on.store(true, Ordering::SeqCst);
+        let mut stranger = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        stranger
+            .write_all(&[6; crate::daemon::auth::TOKEN_LEN])
+            .unwrap();
+        assert!(!served(&server));
+    }
+
+    #[test]
+    fn a_connection_with_the_token_is_served() {
+        let server = MicServer::bind(test_token()).unwrap();
+        server.shared.on.store(true, Ordering::SeqCst);
+        let _ours = connect_with_token(server.port());
+        assert!(served(&server));
+    }
     use std::time::Instant;
 
     #[test]
@@ -278,13 +330,13 @@ mod tests {
     /// input, because the player stopped reading and the pipe to it filled up.
     #[test]
     fn stopping_does_not_wait_on_sound_nobody_records() {
-        let mut server = MicServer::bind().unwrap();
+        let mut server = MicServer::bind(test_token()).unwrap();
         let name = format!("nib-test-idle-mic-{}", std::process::id());
         if server.enable(&name, "Nib idle test").is_err() {
             eprintln!("skipped: no PipeWire to make the input on");
             return;
         }
-        let mut app = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        let mut app = connect_with_token(server.port());
         app.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
         let mut byte = [0u8; 1];
         app.read_exact(&mut byte).unwrap();
@@ -320,7 +372,7 @@ mod tests {
 
     #[test]
     fn a_connection_while_the_input_is_off_is_closed_straight_away() {
-        let server = MicServer::bind().unwrap();
+        let server = MicServer::bind(test_token()).unwrap();
         let mut stream = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
@@ -333,13 +385,13 @@ mod tests {
     /// would, record from the input and see it there.
     #[test]
     fn what_the_app_sends_is_heard_on_the_input() {
-        let mut server = MicServer::bind().unwrap();
+        let mut server = MicServer::bind(test_token()).unwrap();
         let name = format!("nib-test-mic-{}", std::process::id());
         if server.enable(&name, "Nib test microphone").is_err() {
             eprintln!("skipped: no PipeWire to make the input on");
             return;
         }
-        let mut app = TcpStream::connect(("127.0.0.1", server.port())).unwrap();
+        let mut app = connect_with_token(server.port());
         app.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
         let mut byte = [0u8; 1];
         app.read_exact(&mut byte).unwrap();

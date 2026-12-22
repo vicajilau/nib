@@ -5,6 +5,7 @@
 //! input servers therefore work the same whatever carries the bytes.
 //! Both the USB accessory pipe and the Wi-Fi TLS stream feed a [`Mux`].
 
+use crate::daemon::auth::Token;
 use crate::daemon::sync::lock;
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -148,11 +149,14 @@ impl Mux {
     /// Starts moving bytes. `write` sends bytes down the link; `read_loop` feeds every piece
     /// that arrives to the callback until the flag is set or the link ends. `ports` maps each of
     /// the app's ports to the local one that serves it; anything else is refused. The receiver
-    /// yields the device's hello when it arrives.
+    /// yields the device's hello when it arrives. Every connection to a local port starts with
+    /// `token`, which is what tells those servers the connection is this one's and not another
+    /// program's.
     pub fn start<W, R>(
         write: W,
         read_loop: R,
         ports: HashMap<u16, u16>,
+        token: Token,
     ) -> (Self, Receiver<DeviceHello>)
     where
         W: Fn(&[u8]) -> std::io::Result<()> + Send + 'static,
@@ -211,7 +215,12 @@ impl Mux {
                                 let _ = frames_tx.send(encode(&Frame::Close { channel }));
                                 continue;
                             };
+                            let mut stream = stream;
                             let _ = stream.set_nodelay(true);
+                            if token.present(&mut stream).is_err() {
+                                let _ = frames_tx.send(encode(&Frame::Close { channel }));
+                                continue;
+                            }
                             let Ok(mut input) = stream.try_clone() else {
                                 continue;
                             };
@@ -308,6 +317,20 @@ impl Drop for Mux {
 mod tests {
     use super::*;
 
+    fn test_token() -> Token {
+        Token::from_bytes([9; crate::daemon::auth::TOKEN_LEN])
+    }
+
+    /// Takes the connection the multiplexer dialled, checking it starts with the token.
+    fn accept_peer(listener: &TcpListener) -> TcpStream {
+        let (mut peer, _) = listener.accept().unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let mut token = [0u8; crate::daemon::auth::TOKEN_LEN];
+        peer.read_exact(&mut token).unwrap();
+        assert_eq!(&token, test_token().as_bytes());
+        peer
+    }
+
     #[test]
     fn frames_survive_being_split_anywhere() {
         let frames = vec![
@@ -387,6 +410,7 @@ mod tests {
                 Ok(())
             },
             ports,
+            test_token(),
         );
         (mux, out_rx)
     }
@@ -477,7 +501,7 @@ mod tests {
             }],
             HashMap::from([(6000, local)]),
         );
-        let (mut peer, _) = listener.accept().unwrap();
+        let mut peer = accept_peer(&listener);
         peer.write_all(b"hello").unwrap();
         assert_eq!(
             frames_written(&rx, 1),
@@ -514,6 +538,7 @@ mod tests {
                     Ok(())
                 },
                 ports,
+                test_token(),
             );
             Live {
                 mux,
@@ -534,9 +559,7 @@ mod tests {
             channel,
             port: 6000,
         });
-        let (peer, _) = listener.accept().unwrap();
-        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-        peer
+        accept_peer(listener)
     }
 
     fn listener() -> (TcpListener, HashMap<u16, u16>) {
@@ -697,6 +720,7 @@ mod tests {
                 Ok(())
             },
             HashMap::new(),
+            test_token(),
         );
         let deadline = std::time::Instant::now() + Duration::from_secs(2);
         while mux.is_alive() && std::time::Instant::now() < deadline {
