@@ -174,6 +174,32 @@ class InputSocketClient {
     _sendPacket(pkt);
   }
 
+  /// Event types of a key being typed (pressed and released again), pressed, and released.
+  static const int keyTyped = 0x10;
+  static const int keyDown = 0x11;
+  static const int keyUp = 0x12;
+
+  /// Serializes a key: the [keysym] of a character or key, and what happened to it. Unlike the
+  /// other packets it holds a whole number, since a float cannot hold a Unicode keysym exactly.
+  static Uint8List buildKeyPacket(int keysym, {int eventType = keyTyped}) {
+    final buffer = Uint8List(20);
+    final byteData = ByteData.sublistView(buffer);
+    byteData.setUint8(0, 0x53); // Magic Byte 'S'
+    byteData.setUint8(1, eventType);
+    byteData.setUint32(4, keysym, Endian.little);
+    return buffer;
+  }
+
+  /// Types a key on the computer. An older host ignores it.
+  void sendKey(int keysym) => _sendPacket(buildKeyPacket(keysym));
+
+  /// Holds a key down on the computer until [sendKeyUp].
+  void sendKeyDown(int keysym) =>
+      _sendPacket(buildKeyPacket(keysym, eventType: keyDown));
+
+  void sendKeyUp(int keysym) =>
+      _sendPacket(buildKeyPacket(keysym, eventType: keyUp));
+
   /// Sends a raw 20-byte binary packet payload over the connected socket.
   void _sendPacket(Uint8List packet) {
     final socket = _socket;

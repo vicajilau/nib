@@ -3,6 +3,7 @@ pub mod eis;
 pub mod error;
 pub mod grouping;
 pub mod input_injector;
+pub mod keyboard;
 pub mod mux;
 pub mod screencast;
 pub mod usb_transport;
@@ -321,7 +322,8 @@ impl NibDaemon {
 
         // 2. Input server, feeding the libei connection
         let events = eis::start(display.eis, display.mapping_id, (width, height)).await?;
-        self.input_server = Some(InputServer::start(events, input_port)?);
+        let keys = keyboard::start().await;
+        self.input_server = Some(InputServer::start(events, keys, input_port)?);
 
         // 3. GStreamer pipeline on the captured node
         if display.mode == DisplayMode::Extend {

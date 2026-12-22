@@ -28,5 +28,7 @@
   "wifiPaired": "电脑已配对",
   "wifiPairFailed": "配对未完成",
   "wifiClose": "关闭",
-  "updateAvailable": "有可用更新：{version}"
+  "updateAvailable": "有可用更新：{version}",
+  "keyboardTooltip": "键盘",
+  "extraKeysTooltip": "扩展按键"
 }

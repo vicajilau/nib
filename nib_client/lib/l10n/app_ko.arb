@@ -28,5 +28,7 @@
   "wifiPaired": "컴퓨터가 페어링되었습니다",
   "wifiPairFailed": "페어링이 완료되지 않았습니다",
   "wifiClose": "닫기",
-  "updateAvailable": "업데이트 가능: {version}"
+  "updateAvailable": "업데이트 가능: {version}",
+  "keyboardTooltip": "키보드",
+  "extraKeysTooltip": "추가 키"
 }

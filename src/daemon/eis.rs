@@ -250,6 +250,8 @@ impl Injector {
                 self.move_pointer(x, y);
                 self.press(false);
             }
+            // Typing goes through the portal, so keys never get here.
+            InputEvent::Key { .. } => {}
         }
         self.flush();
     }

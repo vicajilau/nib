@@ -28,5 +28,7 @@
   "wifiPaired": "Computador pareado",
   "wifiPairFailed": "O pareamento não foi concluído",
   "wifiClose": "Fechar",
-  "updateAvailable": "Atualização disponível: {version}"
+  "updateAvailable": "Atualização disponível: {version}",
+  "keyboardTooltip": "Teclado",
+  "extraKeysTooltip": "Teclas extras"
 }

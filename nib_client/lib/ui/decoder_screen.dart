@@ -1,10 +1,14 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../input/typed_keys.dart';
 import '../input/stylus_input_handler.dart';
 import '../l10n/app_localizations.dart';
 import '../network/input_socket_client.dart';
 import '../network/media_decoder_engine.dart';
 import '../network/wifi_pairing.dart';
 import '../update/update_checker.dart';
+import 'extra_keys_bar.dart';
 import 'wifi_panel.dart';
 
 /// Full-screen video decoder view rendering the host's streamed desktop and forwarding
@@ -41,12 +45,38 @@ class _DecoderScreenState extends State<DecoderScreen> {
   /// Guards against starting the native decoder more than once across rebuilds.
   bool _hasStartedDecoding = false;
 
+  /// The hidden field the keyboard types into. It only ever holds [sentinel]: whatever is typed
+  /// is sent to the computer and the field put back, so there is nothing to keep in step.
+  final TextEditingController _typing = TextEditingController(text: sentinel);
+  final FocusNode _typingFocus = FocusNode();
+  bool _resettingTyping = false;
+
+  /// Modifiers tapped on the extra keys bar, held on the computer until the next key.
+  final StickyModifiers _modifiers = StickyModifiers();
+
+  /// Modifiers of a hardware keyboard that are down, and so held on the computer.
+  final Set<int> _hardwareHeld = {};
+
+  /// Whether the extra keys bar shows above the keyboard. Kept between runs.
+  bool _extraKeysShown = true;
+  static const String _extraKeysKey = 'extra_keys_shown';
+
   @override
   void initState() {
     super.initState();
     _decoderEngine = MediaDecoderEngine();
     _inputSocket = InputSocketClient();
     _stylusHandler = StylusInputHandler(_inputSocket);
+    _typing.selection = const TextSelection.collapsed(offset: 1);
+    _typing.addListener(_onTyped);
+    _typingFocus.addListener(() {
+      // Putting the keyboard away must not leave Ctrl held on the computer.
+      if (!_typingFocus.hasFocus) _releaseModifiers();
+      setState(() {});
+    });
+
+    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    _loadExtraKeysShown();
 
     _decoderEngine.addListener(_onDecoderStateChanged);
     _wifi = WifiPairing()..addListener(_onWifiChanged);
@@ -136,8 +166,134 @@ class _DecoderScreenState extends State<DecoderScreen> {
     }
   }
 
+  /// Sends what was just typed to the computer and puts the hidden field back to [sentinel].
+  void _onTyped() {
+    if (_resettingTyping) return;
+    final text = _typing.text;
+    if (text == sentinel) return;
+    final keys = keysForField(text);
+    _resettingTyping = true;
+    _typing.value = const TextEditingValue(
+      text: sentinel,
+      selection: TextSelection.collapsed(offset: 1),
+    );
+    _resettingTyping = false;
+    for (final key in keys) {
+      _inputSocket.sendKey(key);
+    }
+    _releaseModifiers();
+  }
+
+  void _send(List<ModifierChange> changes) {
+    for (final change in changes) {
+      change.down
+          ? _inputSocket.sendKeyDown(change.keysym)
+          : _inputSocket.sendKeyUp(change.keysym);
+    }
+  }
+
+  void _releaseModifiers() {
+    if (_modifiers.isEmpty) return;
+    _send(_modifiers.release());
+    if (mounted) setState(() {});
+  }
+
+  void _toggleModifier(int keysym) {
+    _send(_modifiers.toggle(keysym));
+    setState(() {});
+  }
+
+  /// A key of the extra keys bar, typed with whatever modifiers are held.
+  void _typeKey(int keysym) {
+    _inputSocket.sendKey(keysym);
+    _releaseModifiers();
+  }
+
+  /// Passes on the keys of a hardware keyboard that the text field doesn't take, and the
+  /// shortcuts. Returns whether the key was dealt with.
+  bool _onHardwareKey(KeyEvent event) {
+    if (!_decoderEngine.isConnected) return false;
+    final key = event.logicalKey;
+
+    final modifier = keysymForModifier(key);
+    if (modifier != null) {
+      if (event is KeyDownEvent && _hardwareHeld.add(modifier)) {
+        _inputSocket.sendKeyDown(modifier);
+      } else if (event is KeyUpEvent && _hardwareHeld.remove(modifier)) {
+        _inputSocket.sendKeyUp(modifier);
+      }
+      return false;
+    }
+    if (event is KeyUpEvent) return false;
+
+    int? keysym = keysymForSpecialKey(key);
+    if (keysym == null && _hardwareHeld.isNotEmpty) {
+      // A shortcut: the letter is what the key is, not what it would have typed.
+      final codePoint = shortcutCodePoint(key);
+      if (codePoint != null) keysym = keysymForCodePoint(codePoint);
+    }
+    if (keysym == null && !_typingFocus.hasFocus) {
+      // Typing without the on-screen keyboard: nothing else is taking the text.
+      if (key == LogicalKeyboardKey.enter) {
+        keysym = keysymReturn;
+      } else if (key == LogicalKeyboardKey.backspace) {
+        keysym = keysymBackSpace;
+      } else {
+        final character = event.character;
+        if (character != null && character.runes.length == 1) {
+          keysym = keysymForCodePoint(character.runes.first);
+        }
+      }
+    }
+    if (keysym == null) return false;
+
+    final shift =
+        HardwareKeyboard.instance.isShiftPressed &&
+        (keysymForSpecialKey(key) != null || _hardwareHeld.isNotEmpty);
+    if (shift) _inputSocket.sendKeyDown(keysymShift);
+    _inputSocket.sendKey(keysym);
+    if (shift) _inputSocket.sendKeyUp(keysymShift);
+    return true;
+  }
+
+  void _releaseHardwareModifiers() {
+    for (final keysym in _hardwareHeld) {
+      _inputSocket.sendKeyUp(keysym);
+    }
+    _hardwareHeld.clear();
+  }
+
+  Future<void> _loadExtraKeysShown() async {
+    final prefs = await SharedPreferences.getInstance();
+    final shown = prefs.getBool(_extraKeysKey) ?? true;
+    if (mounted && shown != _extraKeysShown) {
+      setState(() => _extraKeysShown = shown);
+    }
+  }
+
+  Future<void> _toggleExtraKeys() async {
+    setState(() => _extraKeysShown = !_extraKeysShown);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_extraKeysKey, _extraKeysShown);
+  }
+
+  /// Shows the keyboard to type on the computer, or hides it.
+  void _toggleKeyboard() {
+    if (_typingFocus.hasFocus) {
+      _typingFocus.unfocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    } else {
+      _typingFocus.requestFocus();
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    }
+  }
+
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    _releaseHardwareModifiers();
+    _typing.dispose();
+    _typingFocus.dispose();
     _wifi.removeListener(_onWifiChanged);
     _wifi.dispose();
     _streaming.dispose();
@@ -155,6 +311,8 @@ class _DecoderScreenState extends State<DecoderScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF1E1E1E),
+      // The keyboard covers the picture instead of squeezing it.
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           // Texture or Waiting Screen
@@ -235,6 +393,88 @@ class _DecoderScreenState extends State<DecoderScreen> {
               },
             ),
           ),
+
+          // Where the keyboard types into: nothing to see, and out of the way of touches.
+          Positioned(
+            left: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: SizedBox(
+                width: 24,
+                height: 56,
+                child: Opacity(
+                  opacity: 0,
+                  child: TextField(
+                    controller: _typing,
+                    focusNode: _typingFocus,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    enableInteractiveSelection: false,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    maxLines: null,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // The keys the keyboard lacks, right above it.
+          if (_decoderEngine.isConnected &&
+              _typingFocus.hasFocus &&
+              _extraKeysShown)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+              child: ExtraKeysBar(
+                isHeld: _modifiers.isHeld,
+                onModifier: _toggleModifier,
+                onKey: _typeKey,
+              ),
+            ),
+
+          // Button that shows the keyboard, to type on the computer.
+          if (_decoderEngine.isConnected)
+            Positioned(
+              top: 24,
+              left: 24,
+              child: Tooltip(
+                message: l10n.keyboardTooltip,
+                child: Material(
+                  color: _typingFocus.hasFocus
+                      ? const Color(0xFF3584E4)
+                      : const Color(0xB32D2D2D),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    icon: const Icon(Icons.keyboard, color: Colors.white),
+                    onPressed: _toggleKeyboard,
+                  ),
+                ),
+              ),
+            ),
+
+          // Button that shows or hides the extra keys, while the keyboard is up.
+          if (_decoderEngine.isConnected && _typingFocus.hasFocus)
+            Positioned(
+              top: 80,
+              left: 24,
+              child: ExcludeFocus(
+                child: Tooltip(
+                  message: l10n.extraKeysTooltip,
+                  child: Material(
+                    color: _extraKeysShown
+                        ? const Color(0xFF3584E4)
+                        : const Color(0xB32D2D2D),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      icon: const Icon(Icons.more_horiz, color: Colors.white),
+                      onPressed: _toggleExtraKeys,
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // Libadwaita Active Floating HUD Pill
           if (_decoderEngine.isConnected && (_showHud || _showTouchGuide))

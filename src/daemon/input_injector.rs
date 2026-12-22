@@ -24,6 +24,49 @@ pub enum InputEvent {
     StylusMove { x: f32, y: f32 },
     /// The stylus lifted.
     StylusUp { x: f32, y: f32 },
+    /// A key of the device's keyboard. It is the X11 keysym of the character or key, so any
+    /// text can be typed whatever the computer's layout is.
+    Key { keysym: u32, action: KeyAction },
+}
+
+/// What happened to a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyAction {
+    /// Pressed and released again.
+    Typed,
+    /// Pressed, and held until it is released: a modifier waiting for the key it goes with.
+    Down,
+    Up,
+}
+
+/// What the typing side is told: a key, or that the connection the keys came over has ended and
+/// whatever is still held must be let go, or it would stay pressed for good.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyEvent {
+    Key { keysym: u32, action: KeyAction },
+    ReleaseAll,
+}
+
+/// Whether `keysym` is something worth typing: a character, in the legacy ranges or as a
+/// Unicode one, or one of the keys the device offers that are not characters. Anything else,
+/// such as the right-hand modifiers or a nonsense value, is turned away rather than handed to
+/// the compositor.
+pub fn is_typeable(keysym: u32) -> bool {
+    match keysym {
+        // Latin-1 characters, which the legacy keysyms number as the characters themselves.
+        0x20..=0x7e | 0xa0..=0xff => true,
+        // Unicode characters, without the control ones, surrogates and what is past the end.
+        0x0100_00a0..=0x0100_d7ff | 0x0100_e000..=0x0110_ffff => true,
+        // Backspace, Tab, Return, Escape, Insert and Delete.
+        0xff08 | 0xff09 | 0xff0d | 0xff1b | 0xff63 | 0xffff => true,
+        // Home, the arrows, Page Up and Down, and End.
+        0xff50..=0xff57 => true,
+        // F1 to F12.
+        0xffbe..=0xffc9 => true,
+        // Shift, Control, Alt and Super, the left-hand ones.
+        0xffe1 | 0xffe3 | 0xffe9 | 0xffeb => true,
+        _ => false,
+    }
 }
 
 /// Parses a 20-byte binary packet starting with magic header `0x53`.
@@ -32,7 +75,9 @@ pub enum InputEvent {
 /// - `[0]`: Magic Header Byte (`0x53` = 'S')
 /// - `[1]`: Event type code (`u8`)
 /// - `[2..4]`: Finger slot ID or flags (`u16` LE)
-/// - `[4..8]`: Parameter 1 (`f32` LE - `norm_x`)
+/// - `[4..8]`: Parameter 1 (`f32` LE - `norm_x`; for a key, the keysym as a `u32` LE)
+///
+/// Event types `0x10`, `0x11` and `0x12` are a key typed, pressed and released.
 /// - `[8..12]`: Parameter 2 (`f32` LE - `norm_y`)
 /// - `[12..20]`: Stylus pressure and tilt, which nothing on the host can forward yet
 pub fn parse_binary_packet(bytes: &[u8; PACKET_LEN]) -> Option<InputEvent> {
@@ -68,6 +113,16 @@ pub fn parse_binary_packet(bytes: &[u8; PACKET_LEN]) -> Option<InputEvent> {
             x: param1,
             y: param2,
         }),
+        // The keysym is a whole number, so it is not read as the float the others are.
+        0x10..=0x12 => {
+            let keysym = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+            let action = match event_type {
+                0x10 => KeyAction::Typed,
+                0x11 => KeyAction::Down,
+                _ => KeyAction::Up,
+            };
+            is_typeable(keysym).then_some(InputEvent::Key { keysym, action })
+        }
         _ => None,
     }
 }
@@ -122,6 +177,7 @@ impl InputServer {
     /// Starts listening for input connections on `port`, forwarding their events to `events`.
     pub fn start(
         events: mpsc::UnboundedSender<InputEvent>,
+        keys: mpsc::UnboundedSender<KeyEvent>,
         port: u16,
     ) -> Result<Self, DaemonError> {
         let listener = std::net::TcpListener::bind(("127.0.0.1", port))?;
@@ -144,6 +200,7 @@ impl InputServer {
                             Ok((mut stream, peer)) => {
                                 tracing::info!("Input Client Connected from {}", peer);
                                 let events = events.clone();
+                                let keys = keys.clone();
                                 let mut stop_rx_client = stop_rx.clone();
 
                                 tokio::spawn(async move {
@@ -165,7 +222,13 @@ impl InputServer {
                                                         buffer.extend_from_slice(&temp_buf[..n]);
 
                                                         for event in drain_packets(&mut buffer) {
-                                                            let _ = events.send(event);
+                                                            // Typing goes through the portal, not libei.
+                                                            let _ = match event {
+                                                                InputEvent::Key { keysym, action } => keys
+                                                                    .send(KeyEvent::Key { keysym, action })
+                                                                    .is_ok(),
+                                                                event => events.send(event).is_ok(),
+                                                            };
                                                         }
                                                     }
                                                     Err(e) => {
@@ -176,6 +239,8 @@ impl InputServer {
                                             }
                                         }
                                     }
+                                    // However the connection ended, nothing it held stays held.
+                                    let _ = keys.send(KeyEvent::ReleaseAll);
                                 });
                             }
                             Err(e) => {
@@ -213,6 +278,111 @@ mod tests {
         pkt[4..8].copy_from_slice(&p1.to_le_bytes());
         pkt[8..12].copy_from_slice(&p2.to_le_bytes());
         pkt
+    }
+
+    /// A key packet, with the keysym where the other packets keep a float.
+    fn key_packet(keysym: u32) -> [u8; PACKET_LEN] {
+        let mut pkt = packet(0x10, 0, 0.0, 0.0);
+        pkt[4..8].copy_from_slice(&keysym.to_le_bytes());
+        pkt
+    }
+
+    #[test]
+    fn a_key_packet_carries_the_keysym_as_a_whole_number() {
+        // A Unicode keysym is far past what a float holds exactly.
+        let keysym = 0x0100_0000 + 0x1f600;
+        assert_eq!(
+            parse_binary_packet(&key_packet(keysym)),
+            Some(InputEvent::Key {
+                keysym,
+                action: KeyAction::Typed
+            })
+        );
+        assert_eq!(
+            parse_binary_packet(&key_packet(0x41)),
+            Some(InputEvent::Key {
+                keysym: 0x41,
+                action: KeyAction::Typed
+            })
+        );
+    }
+
+    #[test]
+    fn only_characters_and_the_editing_keys_are_typeable() {
+        for keysym in [
+            0x20,
+            0x7e,
+            0xe9,
+            0xf1,
+            0x0100_20ac,
+            0x0101_f600,
+            0xff08,
+            0xff0d,
+        ] {
+            assert!(is_typeable(keysym), "{keysym:#x} should be typeable");
+        }
+        for keysym in [
+            0x0,
+            0x1f,
+            0x7f,
+            0x80,
+            0x9f, // controls
+            0xffe2,
+            0xffe4,
+            0xffea, // the right-hand modifiers
+            0xff58,
+            0xffca, // keys the device does not offer
+            0x0100_d800,
+            0x0100_dfff, // surrogates
+            0x0111_0000,
+            0xffff_ffff, // past the end of Unicode
+        ] {
+            assert!(!is_typeable(keysym), "{keysym:#x} should be refused");
+        }
+    }
+
+    #[test]
+    fn the_event_type_says_whether_a_key_is_typed_pressed_or_released() {
+        for (event_type, action) in [
+            (0x10, KeyAction::Typed),
+            (0x11, KeyAction::Down),
+            (0x12, KeyAction::Up),
+        ] {
+            let mut pkt = key_packet(0xffe3);
+            pkt[1] = event_type;
+            assert_eq!(
+                parse_binary_packet(&pkt),
+                Some(InputEvent::Key {
+                    keysym: 0xffe3,
+                    action
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn a_key_that_is_not_typeable_is_dropped_and_the_next_packet_still_read() {
+        let mut buffer = Vec::new();
+        buffer.extend_from_slice(&key_packet(0xffe2));
+        buffer.extend_from_slice(&key_packet(0x61));
+        buffer.extend_from_slice(&packet(0x01, 1, 0.5, 0.5));
+
+        let batch = drain_packets(&mut buffer);
+
+        assert_eq!(
+            batch,
+            vec![
+                InputEvent::Key {
+                    keysym: 0x61,
+                    action: KeyAction::Typed
+                },
+                InputEvent::TouchDown {
+                    x: 0.5,
+                    y: 0.5,
+                    id: 1
+                }
+            ]
+        );
     }
 
     #[test]
