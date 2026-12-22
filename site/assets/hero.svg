@@ -8,6 +8,21 @@
     </linearGradient>
     <clipPath id="mon"><rect x="40" y="40" width="360" height="215" rx="6"/></clipPath>
     <clipPath id="tab"><rect x="436" y="78" width="168" height="124" rx="6"/></clipPath>
+    <style>
+      .win { animation: drag 9s cubic-bezier(.45,0,.25,1) infinite; }
+      .link { animation: flow 1s linear infinite; }
+      @keyframes drag {
+        0%, 14% { transform: translateX(0); }
+        42%, 62% { transform: translateX(330px); }
+        90%, 100% { transform: translateX(0); }
+      }
+      @keyframes flow { to { stroke-dashoffset: -10; } }
+      @media (prefers-reduced-motion: reduce) {
+        .win, .link { animation: none; }
+        .win { transform: translateX(330px); }
+        .win.mon { transform: none; }
+      }
+    </style>
   </defs>
   <!-- monitor -->
   <rect x="30" y="30" width="380" height="235" rx="14" fill="#3d3846"/>
@@ -18,11 +33,13 @@
     <rect x="40" y="40" width="360" height="22" fill="#241f31" opacity=".85"/>
     <circle cx="56" cy="51" r="4" fill="#f6f5f4" opacity=".9"/>
     <rect x="170" y="47" width="60" height="8" rx="4" fill="#f6f5f4" opacity=".7"/>
-    <rect x="86" y="96" width="150" height="96" rx="8" fill="#f6f5f4" opacity=".95"/>
-    <rect x="86" y="96" width="150" height="18" rx="8" fill="#deddda"/>
-    <rect x="98" y="128" width="96" height="7" rx="3.5" fill="#c0bfbc"/>
-    <rect x="98" y="144" width="120" height="7" rx="3.5" fill="#c0bfbc"/>
-    <rect x="98" y="160" width="72" height="7" rx="3.5" fill="#c0bfbc"/>
+    <g class="win mon">
+        <rect x="86" y="96" width="150" height="96" rx="8" fill="#f6f5f4" opacity=".95"/>
+        <rect x="86" y="96" width="150" height="18" rx="8" fill="#deddda"/>
+        <rect x="98" y="128" width="96" height="7" rx="3.5" fill="#c0bfbc"/>
+        <rect x="98" y="144" width="120" height="7" rx="3.5" fill="#c0bfbc"/>
+        <rect x="98" y="160" width="72" height="7" rx="3.5" fill="#c0bfbc"/>
+      </g>
   </g>
   <path d="M190 265h50l8 40h-66z" fill="#9a9996"/>
   <rect x="150" y="300" width="130" height="14" rx="7" fill="#77767b"/>
@@ -33,13 +50,18 @@
     <rect x="436" y="78" width="168" height="124" fill="url(#wall)"/>
     <path d="M436 142C486 152 520 180 570 184S596 180 604 176V202H436z" fill="#e66100"/>
     <path d="M436 168C480 176 514 196 566 200S596 198 604 196V202H436z" fill="#f8e45c"/>
-    <rect x="466" y="104" width="108" height="62" rx="7" fill="#f6f5f4" opacity=".95"/>
-    <rect x="476" y="118" width="64" height="6" rx="3" fill="#c0bfbc"/>
-    <rect x="476" y="130" width="84" height="6" rx="3" fill="#c0bfbc"/>
-    <rect x="476" y="142" width="48" height="6" rx="3" fill="#c0bfbc"/>
+    <g transform="translate(36 0)">
+      <g class="win">
+        <rect x="86" y="96" width="150" height="96" rx="8" fill="#f6f5f4" opacity=".95"/>
+        <rect x="86" y="96" width="150" height="18" rx="8" fill="#deddda"/>
+        <rect x="98" y="128" width="96" height="7" rx="3.5" fill="#c0bfbc"/>
+        <rect x="98" y="144" width="120" height="7" rx="3.5" fill="#c0bfbc"/>
+        <rect x="98" y="160" width="72" height="7" rx="3.5" fill="#c0bfbc"/>
+      </g>
+    </g>
   </g>
   <!-- link between them -->
-  <path d="M412 140h12" stroke="#e66100" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
+  <path class="link" d="M412 140h12" stroke="#e66100" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
   <!-- stylus -->
   <g transform="rotate(32 560 250)">
     <rect x="552" y="214" width="10" height="84" rx="5" fill="#241f31"/>
