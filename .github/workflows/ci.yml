@@ -150,8 +150,8 @@ jobs:
           path: target/debian/*.deb
           if-no-files-found: error
 
-  # Builds the F-Droid repository from the app of the newest release, with a throwaway key, so
-  # a change to the script is checked before it reaches the website.
+  # Builds the F-Droid repository from the app of the newest release that has one, with a
+  # throwaway key, so a change to the script is checked before it reaches the website.
   fdroid:
     name: F-Droid repository
     runs-on: ubuntu-latest
@@ -169,7 +169,11 @@ jobs:
         run: |
           export PATH="$RUNNER_TEMP/fdroid-venv/bin:$PATH"
           mkdir -p apks
-          tag=$(gh release view --json tagName --jq .tagName)
+          # A release is created before its files are attached, so the newest one may have no
+          # app yet while the release workflow of a tag push is still running.
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '[.[] | select(any(.assets[]; .name | endswith(".apk")))][0].tag_name')
+          test -n "$tag"
           gh release download "$tag" --pattern '*.apk' --dir apks
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass testpass1 -keypass testpass1 \
             -alias test -keyalg RSA -keysize 2048 -validity 2 -dname "CN=CI test"
