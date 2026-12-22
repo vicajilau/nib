@@ -36,7 +36,7 @@
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 
-> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, typing from the device). The iOS/iPadOS client is scaffolded but the native video decoder (VideoToolbox) isn't implemented yet — see [Building & Running](#building--running).
+> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client is scaffolded but the native video decoder (VideoToolbox) isn't implemented yet — see [Building & Running](#building--running).
 
 ---
 
@@ -51,6 +51,7 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
   many Android tablets keep three-finger swipes for themselves. The stylus
   acts as a precise pointer; pressure and tilt are not forwarded.
 - **Sound on the tablet**: the device is added to your sound outputs, so you can send any app's audio to it from Settings → Sound. It is on by default and can be switched off with **Sound on the tablet**. Your default output is never changed.
+- **Tablet as a microphone**: what the device's microphone hears becomes a sound input on the computer, which you can pick in Settings → Sound. It is off by default, the device only records while you have it switched on at the computer, and the device's screen shows when it is recording.
 - **Typing from the device**: the keyboard on the tablet, or a keyboard attached to it, types on the computer. Keys are sent as characters, not positions, so accents and symbols come out right whatever layout the computer has. An extra keys bar adds Esc, Tab, Ctrl, Alt, Shift, Super, arrows and more for shortcuts, and can be hidden.
 - **Libadwaita toast notifications** for real-time feedback (portal cancellation, connection events, etc.).
 
@@ -61,26 +62,37 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 ```mermaid
 graph TD
     subgraph Host ["Nib Host (Linux Desktop)"]
-        A[GTK4 / Libadwaita UI - Rust] --> B[USB / Wi-Fi Transport]
-        A --> C[XDG Desktop Portal - ScreenCast / RemoteDesktop]
-        C --> D[GStreamer H.264 Encoder]
+        A[GTK4 / Libadwaita UI - Rust] --> B[USB / Wi-Fi link]
+        A --> C[Portal session: ScreenCast + RemoteDesktop]
+        C --> D[GStreamer H.264 encoder]
+        C --> T[libei: touch & stylus injection]
+        A --> K[Portal session: RemoteDesktop keyboard]
+        A --> W[PipeWire: virtual output & input]
     end
 
-    subgraph Transport ["Low-Latency USB accessory / Wi-Fi link"]
-        B -->|Multiplexed link| E[Video Stream Socket: 6000+slot*2]
-        B -->|Multiplexed link| F[Input Socket: 6001+slot*2]
-        B -->|Multiplexed link| S[Sound Socket]
+    subgraph Transport ["Multiplexed link: USB accessory or Wi-Fi (TLS 1.3)"]
+        V[Video: host to device]
+        I[Input: device to host]
+        SO[Sound: host to device]
+        MI[Microphone: device to host]
     end
 
-    subgraph Client ["Nib Client (Flutter)"]
-        E --> G[MediaDecoderEngine - Platform Channel]
-        F --> H[InputSocketClient - Touch, Stylus & Keys]
-        S --> K[SpeakerPlayer - AudioTrack]
-        G --> I[Android Texture - MediaCodec]
+    subgraph Client ["Nib Client (Flutter + Kotlin)"]
+        G[MediaDecoderEngine - MediaCodec] --> J[Android Texture]
+        H[InputSocketClient - touch, stylus & keys]
+        P[SpeakerPlayer - AudioTrack]
+        R[MicSender - AudioRecord]
     end
 
-    I --> J[Android Tablet Display]
+    D --> V --> G
+    H --> I
+    I --> T
+    I --> K
+    W --> SO --> P
+    R --> MI --> W
 ```
+
+Every channel is a connection on a loopback port of the device (6000 video, 6001 input, 6002 sound, 6003 microphone) that the link carries to a port on the computer. Video and input use the per-device port pair described above; sound and microphone use a free port the system picks for each stream. A computer or device that doesn't know about a channel just refuses it, so versions with and without sound, typing or the microphone still work together.
 
 ### 1. Host application (Linux)
 
@@ -89,7 +101,7 @@ graph TD
 * **Display server & portals:** Wayland / Mutter via `org.freedesktop.portal.ScreenCast` and `RemoteDesktop`
 * **Video pipeline:** GStreamer (`gstreamer-rs`) with VA-API / NVENC H.264 encoding
 * **Input injection:** Freedesktop RemoteDesktop portal (`ashpd`) and libei (`reis`) — no raw `uinput` access needed. Touch and stylus go through libei; typing goes through a portal session of its own, because the portal won't take key presses on a session that uses libei
-* **Sound:** PipeWire. A virtual output is created with `pw-record`, and what is played into it is sent to the device
+* **Sound:** PipeWire. A virtual output (`pw-record`) sends what is played into it to the device, and a virtual input (`pw-cat`) is fed with what the device's microphone records. Both show in the sound settings with Nib's icon
 
 ### 2. Client application (`nib_client`)
 
@@ -159,15 +171,17 @@ How it is protected:
 - The desktop opens no network port. Only the device listens, and it refuses every computer it was not paired with before any data is exchanged.
 - The device is only discoverable while Nib is open on its screen. Pairing needs the device's pairing window to be open, which lasts two minutes, and a code both people confirm.
 
-A pairing lets the computer use the device as a screen and play its sound there, and lets the device send its touch, stylus and keyboard input to the computer. Anything beyond that, such as using the device as a microphone, will be granted separately.
+A pairing lets the computer use the device as a screen and play its sound there, and lets the device send its touch, stylus and keyboard input to the computer. The microphone is separate: nothing is recorded unless you switch **Tablet as microphone** on at the computer, and the device asks Android for permission to record the first time.
 
 What this does not cover: someone who holds a paired device that is unlocked can use it as paired, and a network that isolates its clients from each other (many guest networks) will keep the two from finding each other. In that case use the cable.
 
-### Sound and typing
+### Sound, microphone and typing
 
 **Sound.** When a stream starts, a new output with the name of the device appears in Settings → Sound. Choose it there, for all sound or for one app, and it plays on the device. Switch **Sound on the tablet** off in the main window to leave it out. It needs PipeWire, which current GNOME desktops already use.
 
 **Typing.** Tap the keyboard button at the top left of the device's screen to bring up its keyboard, and what you type appears on the computer. The button below it shows or hides the extra keys bar, and the choice is remembered. Tap a modifier such as Ctrl and then a key to send a shortcut like Ctrl+C. A keyboard attached to the device works as well, with its shortcuts, arrows and function keys. Typing needs its own permission: GNOME can show a second prompt when a stream starts, one for the screen and one for the keyboard.
+
+**Microphone.** Switch **Tablet as microphone** on in the main window and the tablet shows up as an input in Settings → Sound. The first time, Android asks the device for permission to record; until you grant it nothing is sent. While the microphone is being sent, a red "Microphone on" tag shows on the device's screen. Switching the option off, or stopping the stream, ends the recording at once. Android only lets an app record while it is in front, so keep Nib open on the device.
 
 ### One row per device
 
