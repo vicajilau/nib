@@ -12,7 +12,7 @@ use std::io::{Read, Write};
 use std::net::{Shutdown, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 
 /// Largest transfer handed to the link in one go.
@@ -21,6 +21,46 @@ pub const MAX_PAYLOAD: usize = 1 << 20;
 /// Connections the app may have open at once: video, input and sound, with room for a reconnect. A
 /// device that opens more is misbehaving and would otherwise cost a thread each.
 pub const MAX_CHANNELS: usize = 8;
+
+/// Most bytes of data waiting for the link before the connections feeding it are made to wait.
+/// Without a limit a link slower than the video (a busy Wi-Fi) lets the backlog, and with it the
+/// delay, grow without end.
+pub const MAX_QUEUED: usize = 512 * 1024;
+
+/// How much is waiting to be written to the link, and a way to wait for it to shrink.
+///
+/// Only data is counted. Control frames (`Close`) are never held back: the thread reading the
+/// link sends them, and if it waited on a full queue while the device waited on us, neither
+/// would ever move again.
+#[derive(Default)]
+struct Backlog {
+    queued: Mutex<usize>,
+    drained: Condvar,
+}
+
+impl Backlog {
+    fn add(&self, bytes: usize) {
+        *lock(&self.queued) += bytes;
+    }
+
+    fn remove(&self, bytes: usize) {
+        let mut queued = lock(&self.queued);
+        *queued = queued.saturating_sub(bytes);
+        self.drained.notify_all();
+    }
+
+    /// Waits until less than [`MAX_QUEUED`] is waiting, or `stop` is set.
+    fn wait_for_room(&self, stop: &AtomicBool) {
+        let mut queued = lock(&self.queued);
+        while *queued >= MAX_QUEUED && !stop.load(Ordering::Relaxed) {
+            queued = self
+                .drained
+                .wait_timeout(queued, std::time::Duration::from_millis(50))
+                .unwrap_or_else(|e| e.into_inner())
+                .0;
+        }
+    }
+}
 
 /// What one end tells the other, in order, on the single pipe all connections share.
 #[derive(Debug, PartialEq, Eq)]
@@ -43,11 +83,14 @@ pub enum Frame {
 
 pub const HEADER: usize = 9;
 
+/// The kind byte of a data frame on the wire.
+const KIND_DATA: u8 = 3;
+
 pub fn encode(frame: &Frame) -> Vec<u8> {
     let (kind, channel, payload): (u8, u32, Vec<u8>) = match frame {
         Frame::Hello(p) => (1, 0, p.clone()),
         Frame::Open { channel, port } => (2, *channel, port.to_le_bytes().to_vec()),
-        Frame::Data { channel, payload } => (3, *channel, payload.clone()),
+        Frame::Data { channel, payload } => (KIND_DATA, *channel, payload.clone()),
         Frame::Close { channel } => (4, *channel, Vec::new()),
     };
     let mut out = Vec::with_capacity(HEADER + payload.len());
@@ -143,6 +186,7 @@ pub struct Mux {
     stop: Arc<AtomicBool>,
     channels: Channels,
     threads: Vec<JoinHandle<()>>,
+    backlog: Arc<Backlog>,
 }
 
 impl Mux {
@@ -166,12 +210,18 @@ impl Mux {
         let channels: Channels = Arc::default();
         let (frames_tx, frames_rx) = mpsc::channel::<Vec<u8>>();
         let (hello_tx, hello_rx) = mpsc::channel::<DeviceHello>();
+        let backlog = Arc::new(Backlog::default());
         let mut threads = Vec::new();
 
         let writer_stop = stop.clone();
+        let writer_backlog = backlog.clone();
         threads.push(thread::spawn(move || {
             for bytes in frames_rx {
-                if write(&bytes).is_err() {
+                let result = write(&bytes);
+                if bytes.first() == Some(&KIND_DATA) {
+                    writer_backlog.remove(bytes.len());
+                }
+                if result.is_err() {
                     writer_stop.store(true, Ordering::Relaxed);
                     break;
                 }
@@ -180,6 +230,7 @@ impl Mux {
 
         let reader_stop = stop.clone();
         let reader_channels = channels.clone();
+        let reader_backlog = backlog.clone();
         threads.push(thread::spawn(move || {
             let mut decoder = Decoder::default();
             let mut readers: Vec<JoinHandle<()>> = Vec::new();
@@ -227,17 +278,26 @@ impl Mux {
                             lock(&reader_channels).insert(channel, stream);
                             let tx = frames_tx.clone();
                             let table = reader_channels.clone();
+                            let backlog = reader_backlog.clone();
+                            let stop = reader_stop.clone();
                             readers.push(thread::spawn(move || {
                                 let mut buf = vec![0u8; CHUNK - HEADER];
-                                while let Ok(n) = input.read(&mut buf) {
+                                loop {
+                                    // Not reading is what slows the sender down: the local port
+                                    // fills up and its writes wait.
+                                    backlog.wait_for_room(&stop);
+                                    let Ok(n) = input.read(&mut buf) else {
+                                        break;
+                                    };
                                     if n == 0 {
                                         break;
                                     }
-                                    let data = Frame::Data {
+                                    let data = encode(&Frame::Data {
                                         channel,
                                         payload: buf[..n].to_vec(),
-                                    };
-                                    if tx.send(encode(&data)).is_err() {
+                                    });
+                                    backlog.add(data.len());
+                                    if tx.send(data).is_err() {
                                         return;
                                     }
                                 }
@@ -283,9 +343,16 @@ impl Mux {
                 stop,
                 channels,
                 threads,
+                backlog,
             },
             hello_rx,
         )
+    }
+
+    /// How many bytes of data are waiting for the link.
+    #[cfg(test)]
+    fn queued(&self) -> usize {
+        *lock(&self.backlog.queued)
     }
 
     /// Whether the link is still up.
@@ -296,6 +363,8 @@ impl Mux {
     /// Closes every connection and joins the threads. Returns whether it was still running.
     pub fn stop(&mut self) -> bool {
         self.stop.store(true, Ordering::Relaxed);
+        // Wake the connections waiting for room on the link so they notice at once.
+        self.backlog.drained.notify_all();
         for (_, stream) in lock(&self.channels).drain() {
             let _ = stream.shutdown(Shutdown::Both);
         }
@@ -727,6 +796,110 @@ mod tests {
             thread::sleep(Duration::from_millis(5));
         }
         assert!(!mux.is_alive(), "the link stayed up after a failed write");
+        mux.stop();
+    }
+    /// A link that takes `gate` before every write, so the test decides how fast it is.
+    fn slow_link(
+        ports: HashMap<u16, u16>,
+    ) -> (Mux, mpsc::Sender<()>, Arc<std::sync::atomic::AtomicUsize>) {
+        let (gate, gate_rx) = mpsc::channel::<()>();
+        let written = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = written.clone();
+        let gate_rx = Mutex::new(gate_rx);
+        let (mux, _hello) = Mux::start(
+            move |bytes: &[u8]| {
+                // Waits for a token, or for the test to end (the sender is dropped).
+                let _ = lock(&gate_rx).recv();
+                counted.fetch_add(bytes.len(), Ordering::SeqCst);
+                Ok(())
+            },
+            |stop, on_data| {
+                on_data(&encode(&Frame::Open {
+                    channel: 1,
+                    port: 6000,
+                }));
+                while !stop.load(Ordering::Relaxed) {
+                    thread::sleep(Duration::from_millis(5));
+                }
+                Ok(())
+            },
+            ports,
+            test_token(),
+        );
+        (mux, gate, written)
+    }
+
+    #[test]
+    fn a_slow_link_does_not_let_the_backlog_grow_without_limit() {
+        let (listener, ports) = listener();
+        let (mut mux, gate, _written) = slow_link(ports);
+        let mut peer = accept_peer(&listener);
+        peer.set_write_timeout(Some(Duration::from_millis(200)))
+            .unwrap();
+        // Keep sending for as long as the multiplexer takes it. The link writes nothing, so
+        // once the limit is reached it stops reading and the local socket fills up and refuses.
+        let chunk = vec![7u8; CHUNK];
+        let mut refused = false;
+        for _ in 0..4096 {
+            if peer.write_all(&chunk).is_err() {
+                refused = true;
+                break;
+            }
+        }
+        assert!(
+            refused,
+            "the multiplexer kept taking data from a stalled link"
+        );
+        assert!(
+            mux.queued() < MAX_QUEUED + CHUNK,
+            "queued {} bytes",
+            mux.queued()
+        );
+        drop(gate);
+        mux.stop();
+    }
+
+    #[test]
+    fn the_backlog_drains_when_the_link_catches_up() {
+        let (listener, ports) = listener();
+        let (mut mux, gate, written) = slow_link(ports);
+        let mut peer = accept_peer(&listener);
+        peer.write_all(&vec![1u8; CHUNK * 4]).unwrap();
+        for _ in 0..16 {
+            gate.send(()).unwrap();
+        }
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        while written.load(Ordering::SeqCst) < CHUNK * 4 && std::time::Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(written.load(Ordering::SeqCst) >= CHUNK * 4);
+        assert_eq!(mux.queued(), 0);
+        drop(gate);
+        mux.stop();
+    }
+
+    #[test]
+    fn a_close_still_goes_out_while_the_backlog_is_full() {
+        let (listener, ports) = listener();
+        let (mut mux, gate, written) = slow_link(ports);
+        let mut peer = accept_peer(&listener);
+        peer.set_write_timeout(Some(Duration::from_millis(200)))
+            .unwrap();
+        let chunk = vec![7u8; CHUNK];
+        while peer.write_all(&chunk).is_ok() {}
+        // The local port hangs up; the Close must reach the writer's queue even though the
+        // data queue is full, which a blocking send would not allow.
+        let before = written.load(Ordering::SeqCst);
+        drop(peer);
+        for _ in 0..4096 {
+            let _ = gate.send(());
+        }
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while written.load(Ordering::SeqCst) == before && std::time::Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(written.load(Ordering::SeqCst) > before);
+        drop(gate);
         mux.stop();
     }
 }
