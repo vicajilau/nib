@@ -322,15 +322,7 @@ impl NibDaemon {
 
         // 2. Input server, feeding the libei connection
         let events = eis::start(display.eis, display.mapping_id, (width, height)).await?;
-        // Typing is done in the portal session, which the manager holds.
-        let keys = match self
-            .vm_manager
-            .as_ref()
-            .and_then(|manager| manager.session())
-        {
-            Some(session) => keyboard::start(session),
-            None => tokio::sync::mpsc::unbounded_channel().0,
-        };
+        let keys = keyboard::start().await;
         self.input_server = Some(InputServer::start(events, keys, input_port)?);
 
         // 3. GStreamer pipeline on the captured node

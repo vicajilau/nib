@@ -1,5 +1,5 @@
 //! Typing from the device: every key it reports is pressed and released on the computer through
-//! the same portal session that carries the screen.
+//! a portal session of its own.
 //!
 //! The portal takes the key as an X11 keysym, which names the character itself instead of a
 //! position on a particular layout. Text typed on the device therefore comes out the same
@@ -9,10 +9,11 @@
 //! of so that it is let go when the device lets go of it, or goes away without doing so.
 
 use crate::daemon::input_injector::{KeyAction, KeyEvent};
-use ashpd::desktop::remote_desktop::{KeyState, NotifyKeyboardKeysymOptions, RemoteDesktop};
+use ashpd::desktop::remote_desktop::{
+    DeviceType, KeyState, NotifyKeyboardKeysymOptions, RemoteDesktop, SelectDevicesOptions,
+};
 use ashpd::desktop::Session;
 use std::collections::HashSet;
-use std::sync::Arc;
 use tokio::sync::mpsc;
 
 /// What to do on the computer for a [`KeyEvent`], given the keys it is holding: the presses and
@@ -54,18 +55,38 @@ pub fn plan(held: &mut HashSet<u32>, event: KeyEvent) -> Vec<(u32, KeyState)> {
     }
 }
 
+/// Opens a portal session for the keyboard alone.
+///
+/// The session that carries the screen can't be used: once it has connected to libei the portal
+/// refuses its `NotifyKeyboard` calls, as it takes either one way of injecting input or the other.
+async fn open_session() -> Result<(RemoteDesktop, Session<RemoteDesktop>), ashpd::Error> {
+    let remote_desktop = RemoteDesktop::new().await?;
+    let session = remote_desktop.create_session(Default::default()).await?;
+    remote_desktop
+        .select_devices(
+            &session,
+            SelectDevicesOptions::default().set_devices(DeviceType::KEYBOARD),
+        )
+        .await?;
+    remote_desktop
+        .start(&session, None, Default::default())
+        .await?
+        .response()?;
+    Ok((remote_desktop, session))
+}
+
 /// Starts typing whatever is sent to the returned channel, until every sender is dropped. A key
 /// that can't be typed is logged and the rest go on.
-pub fn start(session: Arc<Session<RemoteDesktop>>) -> mpsc::UnboundedSender<KeyEvent> {
+pub async fn start() -> mpsc::UnboundedSender<KeyEvent> {
     let (tx, mut rx) = mpsc::unbounded_channel::<KeyEvent>();
+    let (remote_desktop, session) = match open_session().await {
+        Ok(opened) => opened,
+        Err(e) => {
+            tracing::warn!("Typing from the device is unavailable: {e}");
+            return tx;
+        }
+    };
     tokio::spawn(async move {
-        let remote_desktop = match RemoteDesktop::new().await {
-            Ok(proxy) => proxy,
-            Err(e) => {
-                tracing::warn!("Typing from the device is unavailable: {e}");
-                return;
-            }
-        };
         let mut held = HashSet::new();
         let send = |keysym: u32, state: KeyState| {
             let (remote_desktop, session) = (&remote_desktop, &session);
@@ -92,6 +113,7 @@ pub fn start(session: Arc<Session<RemoteDesktop>>) -> mpsc::UnboundedSender<KeyE
         for (keysym, state) in plan(&mut held, KeyEvent::ReleaseAll) {
             let _ = send(keysym, state).await;
         }
+        let _ = session.close().await;
     });
     tx
 }

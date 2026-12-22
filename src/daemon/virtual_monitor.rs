@@ -45,7 +45,7 @@ pub struct Display {
 
 impl VirtualMonitorManager {
     /// Opens a portal session capturing a new virtual monitor (`Extend`) or an existing one
-    /// (`Mirror`), with touch, pointer and keyboard injection.
+    /// (`Mirror`), with touch and pointer injection.
     pub async fn create_display(&mut self, mode: DisplayMode) -> Result<Display, DaemonError> {
         let remote_desktop = RemoteDesktop::new().await?;
         let session = remote_desktop.create_session(Default::default()).await?;
@@ -53,9 +53,8 @@ impl VirtualMonitorManager {
         remote_desktop
             .select_devices(
                 &session,
-                SelectDevicesOptions::default().set_devices(
-                    DeviceType::POINTER | DeviceType::TOUCHSCREEN | DeviceType::KEYBOARD,
-                ),
+                SelectDevicesOptions::default()
+                    .set_devices(DeviceType::POINTER | DeviceType::TOUCHSCREEN),
             )
             .await?;
 
@@ -141,11 +140,6 @@ impl VirtualMonitorManager {
 
         self.session = Some(session);
         Ok(granted)
-    }
-
-    /// The portal session, for what is not done through libei: typing.
-    pub fn session(&self) -> Option<Arc<Session<RemoteDesktop>>> {
-        self.session.clone()
     }
 
     /// Reports whether the portal session was closed externally (see `session_closed`).
