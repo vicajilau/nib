@@ -62,6 +62,20 @@ impl Backlog {
     }
 }
 
+/// How much waiting for the link counts as the link being behind: the video should drop frames
+/// from here, well before the limit makes the local ports stop being read.
+const CONGESTED_AT: usize = MAX_QUEUED / 2;
+
+/// Whether the link is behind, for whoever produces data that is worth nothing late.
+#[derive(Clone)]
+pub struct Congestion(Arc<Backlog>);
+
+impl Congestion {
+    pub fn is_congested(&self) -> bool {
+        *lock(&self.0.queued) >= CONGESTED_AT
+    }
+}
+
 /// What one end tells the other, in order, on the single pipe all connections share.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Frame {
@@ -347,6 +361,11 @@ impl Mux {
             },
             hello_rx,
         )
+    }
+
+    /// Tells whether the link is behind.
+    pub fn congestion(&self) -> Congestion {
+        Congestion(self.backlog.clone())
     }
 
     /// How many bytes of data are waiting for the link.
@@ -899,6 +918,30 @@ mod tests {
             thread::sleep(Duration::from_millis(10));
         }
         assert!(written.load(Ordering::SeqCst) > before);
+        drop(gate);
+        mux.stop();
+    }
+    #[test]
+    fn the_link_is_reported_behind_when_data_piles_up_and_not_after() {
+        let (listener, ports) = listener();
+        let (mut mux, gate, _written) = slow_link(ports);
+        let congestion = mux.congestion();
+        assert!(!congestion.is_congested());
+        let mut peer = accept_peer(&listener);
+        peer.set_write_timeout(Some(Duration::from_millis(200)))
+            .unwrap();
+        let chunk = vec![7u8; CHUNK];
+        while peer.write_all(&chunk).is_ok() {}
+        assert!(congestion.is_congested(), "queued {}", mux.queued());
+        // Let the link catch up.
+        for _ in 0..4096 {
+            let _ = gate.send(());
+        }
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while congestion.is_congested() && std::time::Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(!congestion.is_congested());
         drop(gate);
         mux.stop();
     }

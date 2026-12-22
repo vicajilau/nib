@@ -5,7 +5,7 @@ use super::link::{SharedLink, TlsLink};
 use super::pairing::{self, PairError};
 use super::tls::{client_config, server_name, Expect, Seen};
 use crate::daemon::auth::Token;
-use crate::daemon::mux::{DeviceHello, Mux};
+use crate::daemon::mux::{Congestion, DeviceHello, Mux};
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use rustls::ClientConnection;
@@ -111,6 +111,11 @@ impl WifiBridge {
 
     pub fn is_alive(&self) -> bool {
         self.mux.is_alive()
+    }
+
+    /// Tells whether the link is behind.
+    pub fn congestion(&self) -> Congestion {
+        self.mux.congestion()
     }
 
     pub fn stop(&mut self) {
