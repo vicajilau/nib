@@ -1,0 +1,302 @@
+//! Starting and stopping streams, pairing, and the sound switches.
+
+use super::*;
+
+/// The display mode the combo row currently shows.
+pub(super) fn selected_mode(row: &adw::ComboRow) -> DisplayMode {
+    match row.selected() {
+        1 => DisplayMode::Mirror,
+        _ => DisplayMode::Extend,
+    }
+}
+
+impl ConnectionStatusPage {
+    /// Stops every currently active device stream and clears the daemon map.
+    pub fn stop_active_stream(&self) {
+        let daemons_ref = self.imp().daemons.clone();
+        glib::MainContext::default().spawn_local(async move {
+            let _guard = TOKIO_RT.enter();
+            let mut active_daemons = {
+                let mut map = daemons_ref.borrow_mut();
+                std::mem::take(&mut *map)
+            };
+            for (_, mut daemon) in active_daemons.drain() {
+                if daemon.is_streaming {
+                    daemon.stop_stream().await;
+                }
+            }
+        });
+    }
+
+    /// Returns whether any device currently has an active stream.
+    pub fn is_streaming(&self) -> bool {
+        if let Ok(daemons) = self.imp().daemons.try_borrow() {
+            return daemons.values().any(|d| d.is_streaming);
+        }
+        false
+    }
+
+    /// Toggles streaming for the first known connected device, if any.
+    pub fn toggle_stream(&self) {
+        let devices = self.imp().known_devices.borrow().clone();
+        if let Some(first_serial) = devices.first() {
+            self.toggle_stream_for_device(first_serial);
+        }
+    }
+
+    /// Shows a message as an in-app toast if the window is focused, otherwise as a GNOME
+    /// desktop notification.
+    pub fn notify_user(&self, message: &str, notification_id: &str) {
+        let is_window_active = self
+            .native()
+            .and_then(|n| n.downcast::<gtk4::Window>().ok())
+            .map(|w| w.is_active())
+            .unwrap_or(false);
+
+        tracing::info!(
+            "notify_user triggered: message='{}', id='{}', is_window_active={}",
+            message,
+            notification_id,
+            is_window_active
+        );
+
+        if is_window_active {
+            tracing::info!("Displaying in-app Libadwaita Toast overlay");
+            self.imp().toast_overlay.add_toast(adw::Toast::new(message));
+        } else if let Some(app) = gio::Application::default() {
+            tracing::info!("Sending GNOME Desktop Notification via GIO Application");
+            let notification = gio::Notification::new("Nib");
+            notification.set_body(Some(message));
+            notification.set_icon(&gio::ThemedIcon::new("dialog-warning-symbolic"));
+            app.send_notification(Some(notification_id), &notification);
+        }
+    }
+
+    /// Tells the user the speaker could not be made, and leaves the switch off so it doesn't
+    /// look as if it were on.
+    pub(super) fn speaker_unavailable(&self) {
+        self.notify_user(i18n::tr("speaker_failed"), "speaker-failed");
+        self.imp().speaker_row.set_active(false);
+    }
+
+    /// Tells the user the microphone could not be made, and leaves the switch off.
+    pub(super) fn microphone_unavailable(&self) {
+        self.notify_user(i18n::tr("mic_failed"), "mic-failed");
+        self.imp().mic_row.set_active(false);
+    }
+
+    /// Makes every connected device a microphone, or none, as the switch now says.
+    pub(super) fn apply_microphone(&self, on: bool) {
+        let failed = self
+            .imp()
+            .daemons
+            .borrow_mut()
+            .values_mut()
+            .filter(|daemon| daemon.is_streaming)
+            .fold(false, |failed, daemon| {
+                if let Err(e) = daemon.set_microphone(on) {
+                    tracing::warn!("The device can't be a microphone: {e}");
+                    return true;
+                }
+                failed
+            });
+        if on && failed {
+            self.microphone_unavailable();
+        }
+    }
+
+    /// Makes every connected device a speaker, or none, as the switch now says.
+    pub(super) fn apply_speaker(&self, on: bool) {
+        let failed = self
+            .imp()
+            .daemons
+            .borrow_mut()
+            .values_mut()
+            .filter(|daemon| daemon.is_streaming)
+            .fold(false, |failed, daemon| {
+                if let Err(e) = daemon.set_speaker(on) {
+                    tracing::warn!("The device can't be a speaker: {e}");
+                    return true;
+                }
+                failed
+            });
+        if on && failed {
+            self.speaker_unavailable();
+        }
+    }
+
+    /// Starts a stream for the given device serial, or stops it if one is already active.
+    /// Reuses per-serial ports so multiple devices can stream concurrently.
+    pub fn toggle_stream_for_device(&self, serial: &str) {
+        // Reserved up front, on the GTK thread, so the slot is claimed before any other device
+        // can be handled and so an exhausted pool is reported instead of failing later inside
+        // the pipeline's `TcpListener::bind`.
+        let Some((v_port, i_port)) = self.ports_for_serial(serial) else {
+            self.notify_user(i18n::tr("no_free_ports"), "no-free-ports");
+            return;
+        };
+
+        let serial_string = serial.to_string();
+        let daemons_ref = self.imp().daemons.clone();
+        let display_mode = selected_mode(&self.imp().mode_row);
+        let self_weak = self.downgrade();
+
+        glib::MainContext::default().spawn_local(async move {
+            let _guard = TOKIO_RT.enter();
+
+            let mut existing_daemon = {
+                let mut daemons = daemons_ref.borrow_mut();
+                daemons.remove(&serial_string)
+            };
+
+            if let Some(mut daemon) = existing_daemon.take() {
+                if daemon.is_streaming {
+                    tracing::info!("Stopping stream for device {}", serial_string);
+                    daemon.stop_stream().await;
+                    return;
+                }
+            }
+
+            // A start can take a while (a device may need to be accepted on its own screen), and
+            // a second click meanwhile must not start another one.
+            let Some(_starting) = StartGuard::new(&serial_string) else {
+                return;
+            };
+            tracing::info!("Starting stream for device {}", serial_string);
+            let config = StreamConfig {
+                display_mode,
+                device_serial: Some(serial_string.clone()),
+                video_port: v_port,
+                input_port: i_port,
+                speaker: settings::load_speaker(),
+                microphone: settings::load_microphone(),
+            };
+
+            let mut daemon = NibDaemon::new(config);
+            match daemon.start_stream().await {
+                Ok(()) => {
+                    let speaker_failed = daemon.speaker_failed();
+                    let mic_failed = daemon.mic_failed();
+                    daemons_ref.borrow_mut().insert(serial_string, daemon);
+                    if speaker_failed {
+                        if let Some(page) = self_weak.upgrade() {
+                            page.speaker_unavailable();
+                        }
+                    }
+                    if mic_failed {
+                        if let Some(page) = self_weak.upgrade() {
+                            page.microphone_unavailable();
+                        }
+                    }
+                }
+                Err(e) => {
+                    if let Some(page) = self_weak.upgrade() {
+                        if e.is_cancelled() {
+                            tracing::info!(
+                                "Stream request cancelled by user for device {}",
+                                serial_string
+                            );
+                            page.notify_user(i18n::tr("stream_cancelled"), "stream-cancel");
+                        } else {
+                            tracing::error!("Failed to start stream for {}: {}", serial_string, e);
+                            page.notify_user(
+                                &format!("{}: {}", i18n::tr("stream_error"), e),
+                                "stream-error",
+                            );
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /// Pairs with a device that is waiting to be paired. The six digits it produces are shown
+    /// here for the user to compare with the device's screen; the device is trusted only if the
+    /// user, and the device's own user, confirm they match.
+    pub fn pair_device(&self, key: &str) {
+        let key = key.to_string();
+        let self_weak = self.downgrade();
+        glib::MainContext::default().spawn_local(async move {
+            let _guard = TOKIO_RT.enter();
+            let Some(_pairing) = StartGuard::new(&key) else {
+                return;
+            };
+            let (code_tx, mut code_rx) =
+                tokio::sync::mpsc::unbounded_channel::<(String, std::sync::mpsc::Sender<bool>)>();
+            let key_for_worker = key.clone();
+            let mut worker = TOKIO_RT.spawn_blocking(move || {
+                crate::daemon::pair_device(&key_for_worker, move |code| {
+                    let (answer_tx, answer_rx) = std::sync::mpsc::channel();
+                    if code_tx.send((code.to_string(), answer_tx)).is_err() {
+                        return false;
+                    }
+                    answer_rx.recv().unwrap_or(false)
+                })
+            });
+            let result = loop {
+                tokio::select! {
+                    Some((code, answer)) = code_rx.recv() => {
+                        let accepted = match self_weak.upgrade() {
+                            Some(page) => page.ask_pairing_code(&code).await,
+                            None => false,
+                        };
+                        let _ = answer.send(accepted);
+                    }
+                    done = &mut worker => break done,
+                }
+            };
+            let Some(page) = self_weak.upgrade() else {
+                return;
+            };
+            match result {
+                Ok(Ok(())) => page.notify_user(i18n::tr("pair_done"), "pair-done"),
+                Ok(Err(e)) => {
+                    tracing::warn!("Pairing failed: {e}");
+                    page.notify_user(
+                        &format!("{}: {}", i18n::tr("pair_failed"), e),
+                        "pair-failed",
+                    );
+                }
+                Err(e) => tracing::error!("Pairing task failed: {e}"),
+            }
+        });
+    }
+
+    /// Asks whether to forget a paired device; forgetting makes it necessary to pair again.
+    pub(super) async fn confirm_forget(&self, name: &str) -> bool {
+        let dialog = adw::AlertDialog::new(
+            Some(&i18n::tr("forget_title").replace("{}", name)),
+            Some(i18n::tr("forget_body")),
+        );
+        dialog.add_responses(&[
+            ("cancel", i18n::tr("forget_cancel")),
+            ("forget", i18n::tr("forget_device")),
+        ]);
+        dialog.set_response_appearance("forget", adw::ResponseAppearance::Destructive);
+        dialog.set_default_response(Some("cancel"));
+        dialog.set_close_response("cancel");
+        dialog.choose_future(Some(self)).await == "forget"
+    }
+
+    /// Shows the pairing code and returns whether the user says it matches the device's.
+    async fn ask_pairing_code(&self, code: &str) -> bool {
+        let dialog = adw::AlertDialog::new(
+            Some(i18n::tr("pair_code_title")),
+            Some(&format!(
+                "{}\n\n<span size=\"xx-large\" weight=\"bold\">{} {}</span>",
+                i18n::tr("pair_code_body"),
+                &code[..code.len() / 2],
+                &code[code.len() / 2..]
+            )),
+        );
+        dialog.set_body_use_markup(true);
+        dialog.add_responses(&[
+            ("differ", i18n::tr("pair_differ")),
+            ("match", i18n::tr("pair_match")),
+        ]);
+        dialog.set_response_appearance("match", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("differ"));
+        dialog.set_close_response("differ");
+        dialog.choose_future(Some(self)).await == "match"
+    }
+}
