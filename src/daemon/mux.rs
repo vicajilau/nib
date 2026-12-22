@@ -488,4 +488,221 @@ mod tests {
         );
         mux.stop();
     }
+    /// A multiplexer whose link can be fed after it has started, and that reports the hello.
+    struct Live {
+        mux: Mux,
+        to_mux: mpsc::Sender<Vec<u8>>,
+        written: Receiver<Vec<u8>>,
+        hello: Receiver<DeviceHello>,
+    }
+
+    impl Live {
+        fn start(ports: HashMap<u16, u16>) -> Self {
+            let (out_tx, written) = mpsc::channel::<Vec<u8>>();
+            let (to_mux, incoming) = mpsc::channel::<Vec<u8>>();
+            let (mux, hello) = Mux::start(
+                move |bytes: &[u8]| out_tx.send(bytes.to_vec()).map_err(std::io::Error::other),
+                move |stop, on_data| {
+                    while !stop.load(Ordering::Relaxed) {
+                        match incoming.recv_timeout(Duration::from_millis(5)) {
+                            Ok(bytes) => on_data(&bytes),
+                            Err(mpsc::RecvTimeoutError::Timeout) => {}
+                            // The device end of the link went away.
+                            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                        }
+                    }
+                    Ok(())
+                },
+                ports,
+            );
+            Live {
+                mux,
+                to_mux,
+                written,
+                hello,
+            }
+        }
+
+        fn send(&self, frame: Frame) {
+            self.to_mux.send(encode(&frame)).unwrap();
+        }
+    }
+
+    /// Opens `channel` towards a fresh local listener and returns the accepted local end.
+    fn open_channel(live: &Live, listener: &TcpListener, channel: u32) -> TcpStream {
+        live.send(Frame::Open {
+            channel,
+            port: 6000,
+        });
+        let (peer, _) = listener.accept().unwrap();
+        peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        peer
+    }
+
+    fn listener() -> (TcpListener, HashMap<u16, u16>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let local = listener.local_addr().unwrap().port();
+        (listener, HashMap::from([(6000, local)]))
+    }
+
+    #[test]
+    fn data_from_the_device_reaches_the_local_port() {
+        let (listener, ports) = listener();
+        let mut live = Live::start(ports);
+        let mut peer = open_channel(&live, &listener, 1);
+        live.send(Frame::Data {
+            channel: 1,
+            payload: b"touch".to_vec(),
+        });
+        let mut got = [0u8; 5];
+        peer.read_exact(&mut got).unwrap();
+        assert_eq!(&got, b"touch");
+        live.mux.stop();
+    }
+
+    #[test]
+    fn channels_do_not_mix_their_data() {
+        let (listener, ports) = listener();
+        let mut live = Live::start(ports);
+        let mut first = open_channel(&live, &listener, 1);
+        let mut second = open_channel(&live, &listener, 2);
+        live.send(Frame::Data {
+            channel: 2,
+            payload: b"two".to_vec(),
+        });
+        live.send(Frame::Data {
+            channel: 1,
+            payload: b"one".to_vec(),
+        });
+        let mut got = [0u8; 3];
+        first.read_exact(&mut got).unwrap();
+        assert_eq!(&got, b"one");
+        second.read_exact(&mut got).unwrap();
+        assert_eq!(&got, b"two");
+        live.mux.stop();
+    }
+
+    #[test]
+    fn the_device_closing_a_channel_closes_the_local_connection() {
+        let (listener, ports) = listener();
+        let mut live = Live::start(ports);
+        let mut peer = open_channel(&live, &listener, 1);
+        live.send(Frame::Close { channel: 1 });
+        let mut buf = [0u8; 1];
+        assert_eq!(peer.read(&mut buf).unwrap(), 0, "expected end of stream");
+        live.mux.stop();
+    }
+
+    #[test]
+    fn the_local_port_hanging_up_tells_the_device() {
+        let (listener, ports) = listener();
+        let mut live = Live::start(ports);
+        let peer = open_channel(&live, &listener, 4);
+        drop(peer);
+        assert_eq!(
+            frames_written(&live.written, 1),
+            vec![Frame::Close { channel: 4 }]
+        );
+        live.mux.stop();
+    }
+
+    #[test]
+    fn a_large_write_arrives_whole_and_in_order() {
+        let (listener, ports) = listener();
+        let mut live = Live::start(ports);
+        let mut peer = open_channel(&live, &listener, 1);
+        let data: Vec<u8> = (0..CHUNK * 5).map(|i| (i % 251) as u8).collect();
+        peer.write_all(&data).unwrap();
+        let mut got = Vec::new();
+        let mut decoder = Decoder::default();
+        while got.len() < data.len() {
+            let bytes = live
+                .written
+                .recv_timeout(Duration::from_secs(2))
+                .expect("more data");
+            for frame in decoder.push(&bytes).unwrap() {
+                match frame {
+                    Frame::Data {
+                        channel: 1,
+                        payload,
+                    } => {
+                        assert!(payload.len() <= CHUNK - HEADER);
+                        got.extend(payload);
+                    }
+                    other => panic!("unexpected frame {other:?}"),
+                }
+            }
+        }
+        assert_eq!(got, data);
+        live.mux.stop();
+    }
+
+    #[test]
+    fn the_hello_reaches_the_receiver_even_when_split() {
+        let (_listener, ports) = listener();
+        let mut live = Live::start(ports);
+        let wire = encode(&Frame::Hello(
+            b"name=Pad\ntablet=1\nwidth=1200\nheight=1920\n".to_vec(),
+        ));
+        let (a, b) = wire.split_at(wire.len() / 2);
+        live.to_mux.send(a.to_vec()).unwrap();
+        live.to_mux.send(b.to_vec()).unwrap();
+        let hello = live.hello.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert_eq!(hello.name, "Pad");
+        assert!(hello.is_tablet);
+        assert_eq!((hello.width, hello.height), (1200, 1920));
+        live.mux.stop();
+    }
+
+    #[test]
+    fn corrupt_data_takes_the_link_down_and_closes_the_connections() {
+        let (listener, ports) = listener();
+        let live = Live::start(ports);
+        let mut peer = open_channel(&live, &listener, 1);
+        // A frame kind that does not exist.
+        live.to_mux.send(vec![99, 0, 0, 0, 0, 0, 0, 0, 0]).unwrap();
+        let mut buf = [0u8; 1];
+        assert_eq!(peer.read(&mut buf).unwrap(), 0);
+        assert!(!live.mux.is_alive());
+    }
+
+    #[test]
+    fn the_link_ending_closes_every_local_connection() {
+        let (listener, ports) = listener();
+        let live = Live::start(ports);
+        let mut first = open_channel(&live, &listener, 1);
+        let mut second = open_channel(&live, &listener, 2);
+        let Live { mux, to_mux, .. } = live;
+        drop(to_mux);
+        let mut buf = [0u8; 1];
+        assert_eq!(first.read(&mut buf).unwrap(), 0);
+        assert_eq!(second.read(&mut buf).unwrap(), 0);
+        assert!(!mux.is_alive());
+    }
+
+    #[test]
+    fn a_failing_link_write_stops_the_multiplexer() {
+        let (mut mux, _hello) = Mux::start(
+            |_: &[u8]| Err(std::io::Error::other("link down")),
+            |stop, on_data| {
+                // An unmapped port makes the multiplexer answer with a Close, which cannot be
+                // written.
+                on_data(&encode(&Frame::Open {
+                    channel: 1,
+                    port: 7777,
+                }));
+                while !stop.load(Ordering::Relaxed) {
+                    thread::sleep(Duration::from_millis(5));
+                }
+                Ok(())
+            },
+            HashMap::new(),
+        );
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        while mux.is_alive() && std::time::Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert!(!mux.is_alive(), "the link stayed up after a failed write");
+        mux.stop();
+    }
 }
