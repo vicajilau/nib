@@ -36,7 +36,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ),
     (
         "wifi_offline",
-        "No está en la red • Abre la app Nib en el dispositivo",
+        "No está en la red • Abre la app Nib en el dispositivo, u olvídalo si ya no existe",
     ),
     ("pair_code_title", "¿La tablet muestra este código?"),
     (

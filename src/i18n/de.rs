@@ -16,7 +16,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("medium_recommended", "Empfohlen"),
     ("medium_stop_to_change", "Beende die Übertragung, um die Verbindung zu wechseln"),
     ("wifi_waiting_pair", "Wartet auf Kopplung • Auf Koppeln tippen"),
-    ("wifi_offline", "Nicht im Netzwerk • Öffne die Nib-App auf dem Gerät"),
+    ("wifi_offline", "Nicht im Netzwerk • Öffne die Nib-App auf dem Gerät oder vergiss es, falls es nicht mehr existiert"),
     ("pair_code_title", "Zeigt das Gerät diesen Code an?"),
     ("pair_code_body", "Vergleiche ihn mit dem Code auf dem Bildschirm des Geräts. Koppeln nur, wenn beide identisch sind."),
     ("pair_match", "Sie stimmen überein"),

@@ -30,7 +30,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_waiting_pair", "Waiting to be paired • Press Pair"),
     (
         "wifi_offline",
-        "Not on the network • Open the Nib app on the device",
+        "Not on the network • Open the Nib app on the device, or forget it if it no longer exists",
     ),
     ("pair_code_title", "Does the device show this code?"),
     (
