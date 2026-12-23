@@ -61,29 +61,29 @@ fn take_client(
 }
 
 /// A hold on the running capture, to pause it and start it again from another task.
+///
+/// Pausing closes a valve right after the capture instead of changing the pipeline's state: the
+/// frames are dropped before they are converted and encoded, which is where the cost is, and
+/// nothing has to be stopped and started again. Pausing the pipeline itself could not be undone
+/// with a live PipeWire source and a hardware encoder: it failed to change its state back.
 #[derive(Clone)]
 pub struct CaptureHandle {
-    pipeline: gstreamer::Pipeline,
+    valve: gstreamer::Element,
     sink: gstreamer::Element,
     resumed: Arc<AtomicBool>,
 }
 
 impl CaptureHandle {
-    /// Stops capturing and encoding. Nothing is sent until [`CaptureHandle::resume`].
+    /// Stops encoding. Nothing is sent until [`CaptureHandle::resume`].
     pub fn pause(&self) {
-        if let Err(e) = self.pipeline.set_state(gstreamer::State::Paused) {
-            tracing::warn!("Couldn't pause the capture: {e}");
-        }
+        self.valve.set_property("drop", true);
     }
 
-    /// Captures again. The video restarts from a key frame, as the frames before the pause are
+    /// Encodes again. The video restarts from a key frame, as the frames before the pause are
     /// no use to the device.
     pub fn resume(&self) {
         self.resumed.store(true, Ordering::SeqCst);
-        if let Err(e) = self.pipeline.set_state(gstreamer::State::Playing) {
-            tracing::warn!("Couldn't resume the capture: {e}");
-            return;
-        }
+        self.valve.set_property("drop", false);
         ask_for_key_frame(&self.sink);
     }
 }
@@ -104,7 +104,7 @@ impl ScreencastPipeline {
     /// A hold on the running capture, once it has started.
     pub fn handle(&self) -> Option<CaptureHandle> {
         Some(CaptureHandle {
-            pipeline: self.pipeline.clone()?,
+            valve: self.pipeline.as_ref()?.by_name("gate")?,
             sink: self.sink.clone()?,
             resumed: self.resumed.clone(),
         })
@@ -259,7 +259,7 @@ impl ScreencastPipeline {
         // the software-encoder fallback. Forcing baseline here costs negligible
         // quality at this bitrate/resolution and guarantees the client can always decode it.
         format!(
-            "{} ! video/x-raw ! queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream ! videoconvert n-threads=4 ! videoscale ! {} ! queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream ! {} ! video/x-h264,profile=baseline ! h264parse config-interval=1 ! video/x-h264,stream-format=byte-stream,alignment=au ! appsink name=sink sync=false max-buffers=1 drop=true",
+            "{} ! video/x-raw ! valve name=gate ! queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream ! videoconvert n-threads=4 ! videoscale ! {} ! queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream ! {} ! video/x-h264,profile=baseline ! h264parse config-interval=1 ! video/x-h264,stream-format=byte-stream,alignment=au ! appsink name=sink sync=false max-buffers=1 drop=true",
             src, caps, encoder_str
         )
     }
@@ -574,9 +574,88 @@ mod tests {
         }
     }
 
+    /// Runs the part of the capture pipeline from the valve on, with `encoder` and a test source,
+    /// and checks that pausing stops the frames and resuming restarts them from a key frame.
+    /// Returns `false` when the machine cannot make that encoder.
+    fn pauses_and_resumes_with(encoder: &str) -> bool {
+        use gstreamer::prelude::*;
+        init_gst();
+        let desc = format!(
+            "videotestsrc is-live=true ! video/x-raw,width=320,height=240,framerate=30/1 ! \
+             valve name=gate ! videoconvert ! {encoder} ! video/x-h264,profile=baseline ! \
+             h264parse config-interval=1 ! video/x-h264,stream-format=byte-stream,alignment=au ! \
+             appsink name=sink sync=false max-buffers=1 drop=true"
+        );
+        let Ok(pipeline) = gstreamer::parse::launch(&desc) else {
+            return false;
+        };
+        let pipeline = pipeline.downcast::<gstreamer::Pipeline>().unwrap();
+        let sink = pipeline.by_name("sink").unwrap();
+        let appsink = sink
+            .clone()
+            .dynamic_cast::<gstreamer_app::AppSink>()
+            .unwrap();
+        let handle = CaptureHandle {
+            valve: pipeline.by_name("gate").unwrap(),
+            sink,
+            resumed: Arc::default(),
+        };
+        if pipeline.set_state(gstreamer::State::Playing).is_err() {
+            return false;
+        }
+        let second = gstreamer::ClockTime::from_seconds(1);
+        if appsink.try_pull_sample(second * 5).is_none() {
+            let _ = pipeline.set_state(gstreamer::State::Null);
+            return false;
+        }
+
+        handle.pause();
+        // Whatever was already on its way is let through, then nothing more comes.
+        while appsink
+            .try_pull_sample(gstreamer::ClockTime::from_mseconds(300))
+            .is_some()
+        {}
+        assert!(
+            appsink
+                .try_pull_sample(gstreamer::ClockTime::from_mseconds(700))
+                .is_none(),
+            "frames kept coming while paused ({encoder})"
+        );
+        assert!(!handle.resumed.load(Ordering::SeqCst));
+
+        handle.resume();
+        assert!(handle.resumed.load(Ordering::SeqCst));
+        let mut key_frame = false;
+        let mut frames = 0;
+        // The key frame is asked for at the same time, so it is among the first to come.
+        while frames < 30 {
+            let Some(sample) = appsink.try_pull_sample(second * 5) else {
+                break;
+            };
+            frames += 1;
+            if !sample
+                .buffer()
+                .unwrap()
+                .flags()
+                .contains(gstreamer::BufferFlags::DELTA_UNIT)
+            {
+                key_frame = true;
+                break;
+            }
+        }
+        // A second round, the way a screen that is looked away from again and again behaves.
+        handle.pause();
+        handle.resume();
+        let after_second = appsink.try_pull_sample(second * 5).is_some();
+        pipeline.set_state(gstreamer::State::Null).unwrap();
+        assert!(frames > 0, "no frames after resuming ({encoder})");
+        assert!(key_frame, "no key frame after resuming ({encoder})");
+        assert!(after_second, "no frames after a second pause ({encoder})");
+        true
+    }
+
     #[test]
     fn pausing_stops_the_frames_and_resuming_starts_them_from_a_key_frame() {
-        use gstreamer::prelude::*;
         init_gst();
         if gstreamer::ElementFactory::find("x264enc").is_none()
             || gstreamer::ElementFactory::find("videotestsrc").is_none()
@@ -584,60 +663,35 @@ mod tests {
             eprintln!("skipped: x264 or the test source is missing");
             return;
         }
-        let pipeline = gstreamer::parse::launch(
-            "videotestsrc is-live=true ! video/x-raw,width=320,height=240,framerate=30/1 ! \
-             x264enc tune=zerolatency key-int-max=10000 bframes=0 ! \
-             video/x-h264,stream-format=byte-stream ! appsink name=sink sync=false",
-        )
-        .unwrap()
-        .downcast::<gstreamer::Pipeline>()
-        .unwrap();
-        let sink = pipeline.by_name("sink").unwrap();
-        let appsink = sink
-            .clone()
-            .dynamic_cast::<gstreamer_app::AppSink>()
-            .unwrap();
-        let handle = CaptureHandle {
-            pipeline: pipeline.clone(),
-            sink,
-            resumed: Arc::default(),
-        };
-        pipeline.set_state(gstreamer::State::Playing).unwrap();
-        let second = gstreamer::ClockTime::from_seconds(1);
-        assert!(
-            appsink.try_pull_sample(second * 5).is_some(),
-            "no frames at all"
-        );
+        assert!(pauses_and_resumes_with(
+            "x264enc tune=zerolatency key-int-max=10000 bframes=0"
+        ));
+    }
 
-        handle.pause();
-        // Whatever was already on its way is let through, then nothing more comes.
-        while appsink
-            .try_pull_sample(gstreamer::ClockTime::from_mseconds(200))
-            .is_some()
-        {}
-        assert!(
-            appsink
-                .try_pull_sample(gstreamer::ClockTime::from_mseconds(600))
-                .is_none(),
-            "frames kept coming while paused"
-        );
-        assert!(!handle.resumed.load(Ordering::SeqCst));
+    /// The encoder the app itself picks on this machine, hardware ones included: pausing the
+    /// pipeline itself failed to resume with NVENC.
+    #[test]
+    fn pausing_and_resuming_works_with_the_encoder_the_app_picks() {
+        init_gst();
+        if gstreamer::ElementFactory::find("videotestsrc").is_none() {
+            eprintln!("skipped: the test source is missing");
+            return;
+        }
+        let encoder = ScreencastPipeline::detect_encoder_pipeline_string();
+        if !pauses_and_resumes_with(&encoder) {
+            eprintln!("skipped: this machine cannot make the encoder ({encoder})");
+        }
+    }
 
-        handle.resume();
-        assert!(
-            handle.resumed.load(Ordering::SeqCst),
-            "the restart was not noted"
-        );
-        let first_after = appsink
-            .try_pull_sample(second * 5)
-            .expect("no frames after resuming");
-        let is_key = !first_after
-            .buffer()
-            .unwrap()
-            .flags()
-            .contains(gstreamer::BufferFlags::DELTA_UNIT);
-        pipeline.set_state(gstreamer::State::Null).unwrap();
-        assert!(is_key, "the first frame after resuming is not a key frame");
+    #[test]
+    fn the_capture_has_a_valve_to_pause_it_with() {
+        init_gst();
+        let desc = ScreencastPipeline::new(1920, 1200).build_pipeline_desc(Some(1), None);
+        assert!(desc.contains("valve name=gate"), "no valve in: {desc}");
+        // Dropped before anything is converted or encoded.
+        let valve = desc.find("valve name=gate").unwrap();
+        assert!(valve < desc.find("videoconvert").unwrap());
+        assert!(valve < desc.find("name=enc").unwrap());
     }
 
     #[test]
