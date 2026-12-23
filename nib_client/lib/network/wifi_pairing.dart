@@ -57,8 +57,18 @@ class WifiPairing extends ChangeNotifier {
   /// How the last attempt ended, until the next one starts.
   PairingResult? result;
 
+  /// The computer that was just paired, until the next attempt starts. Null if the attempt
+  /// failed, or if it paired a computer that was already in the list.
+  PairedComputer? justPaired;
+
   /// Whether a computer has been linked over Wi-Fi right now.
   bool linked = false;
+
+  final _endings = StreamController<PairingResult>.broadcast();
+
+  /// Each time an attempt ends, how it ended. Unlike [result] it is an event: whoever listens
+  /// reacts once, and nothing is left behind to be found later by something that opens after.
+  Stream<PairingResult> get endings => _endings.stream;
 
   Future<void> refresh() async {
     try {
@@ -79,6 +89,7 @@ class WifiPairing extends ChangeNotifier {
 
   Future<void> startPairing() async {
     result = null;
+    justPaired = null;
     waiting = true;
     _windowTimer?.cancel();
     _windowTimer = Timer(windowLength, () {
@@ -116,10 +127,17 @@ class WifiPairing extends ChangeNotifier {
         _windowTimer?.cancel();
         waiting = false;
         code = null;
+        final before = {for (final c in computers) c.fingerprint};
         result = (call.arguments as Map)['success'] == true
             ? PairingResult.paired
             : PairingResult.failed;
         await refresh();
+        if (result == PairingResult.paired) {
+          justPaired = computers
+              .where((c) => !before.contains(c.fingerprint))
+              .firstOrNull;
+        }
+        _endings.add(result!);
       case 'onPairedChanged':
         // A computer told this device to forget it.
         await refresh();
@@ -135,6 +153,7 @@ class WifiPairing extends ChangeNotifier {
   void dispose() {
     _windowTimer?.cancel();
     _channel.setMethodCallHandler(null);
+    _endings.close();
     super.dispose();
   }
 

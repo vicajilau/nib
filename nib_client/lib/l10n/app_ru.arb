@@ -27,6 +27,8 @@
   "wifiComputerName": "Компьютер {id}",
   "wifiPaired": "Компьютер сопряжён",
   "wifiPairFailed": "Сопряжение не завершено",
+  "wifiPairedWith": "Сопряжено с {name}",
+  "wifiPairedNext": "Теперь запустите трансляцию с этого компьютера.",
   "wifiClose": "Закрыть",
   "updateAvailable": "Доступно обновление: {version}",
   "keyboardTooltip": "Клавиатура",

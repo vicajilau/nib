@@ -27,6 +27,8 @@
   "wifiComputerName": "Computer {id}",
   "wifiPaired": "Computer gekoppelt",
   "wifiPairFailed": "Die Kopplung wurde nicht abgeschlossen",
+  "wifiPairedWith": "Mit {name} gekoppelt",
+  "wifiPairedNext": "Starte jetzt den Stream auf diesem Computer.",
   "wifiClose": "Schließen",
   "updateAvailable": "Update verfügbar: {version}",
   "keyboardTooltip": "Tastatur",

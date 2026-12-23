@@ -27,6 +27,8 @@
   "wifiComputerName": "Ordinateur {id}",
   "wifiPaired": "Ordinateur associé",
   "wifiPairFailed": "L'association n'a pas abouti",
+  "wifiPairedWith": "Associé à {name}",
+  "wifiPairedNext": "Lancez maintenant la diffusion depuis cet ordinateur.",
   "wifiClose": "Fermer",
   "updateAvailable": "Mise à jour disponible : {version}",
   "keyboardTooltip": "Clavier",

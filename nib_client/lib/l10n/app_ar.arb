@@ -27,6 +27,8 @@
   "wifiComputerName": "الحاسوب {id}",
   "wifiPaired": "تم إقران الحاسوب",
   "wifiPairFailed": "لم يكتمل الإقران",
+  "wifiPairedWith": "تم الاقتران مع {name}",
+  "wifiPairedNext": "ابدأ البث الآن من ذلك الحاسوب.",
   "wifiClose": "إغلاق",
   "updateAvailable": "يتوفر تحديث: {version}",
   "keyboardTooltip": "لوحة المفاتيح",

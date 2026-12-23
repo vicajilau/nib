@@ -95,6 +95,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wifiPairFailed => '配对未完成';
 
   @override
+  String wifiPairedWith(String name) {
+    return '已与 $name 配对';
+  }
+
+  @override
+  String get wifiPairedNext => '现在请在该电脑上开始串流。';
+
+  @override
   String get wifiClose => '关闭';
 
   @override

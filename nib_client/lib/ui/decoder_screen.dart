@@ -38,6 +38,13 @@ class _DecoderScreenState extends State<DecoderScreen>
 
   /// Whether the dialog with the pairing code is on screen.
   bool _codeDialogOpen = false;
+  bool _wifiPanelOpen = false;
+
+  /// Who was just paired, shown on the waiting screen for a few seconds; empty if the computer
+  /// has no name to show.
+  String? _pairedNotice;
+  Timer? _pairedNoticeTimer;
+  StreamSubscription<PairingResult>? _pairingEndings;
 
   /// Whether the touch guide overlay is currently visible.
   bool _showTouchGuide = false;
@@ -92,6 +99,7 @@ class _DecoderScreenState extends State<DecoderScreen>
 
     _decoderEngine.addListener(_onDecoderStateChanged);
     _wifi = WifiPairing()..addListener(_onWifiChanged);
+    _pairingEndings = _wifi.endings.listen(_onPairingEnded);
     _wifi.refresh();
     _checkForUpdate();
   }
@@ -196,19 +204,30 @@ class _DecoderScreenState extends State<DecoderScreen>
         _wifi,
       ).whenComplete(() => _codeDialogOpen = false);
     }
-    final result = _wifi.result;
-    if (result != null && !_wifi.waiting && _wifi.code == null) {
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result == PairingResult.paired
-                ? l10n.wifiPaired
-                : l10n.wifiPairFailed,
-          ),
-        ),
-      );
-      _wifi.result = null;
+  }
+
+  /// Says how pairing ended. A success is shown on the waiting screen, where the Wi-Fi panel
+  /// closes to; a failure is said by the panel itself, so only one that happens with the panel
+  /// closed needs a message of its own.
+  void _onPairingEnded(PairingResult result) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    if (result == PairingResult.paired) {
+      final computer = _wifi.justPaired;
+      setState(() {
+        _pairedNotice = computer == null
+            ? ''
+            : computer.name ??
+                  l10n.wifiComputerName(computer.fingerprint.substring(0, 8));
+      });
+      _pairedNoticeTimer?.cancel();
+      _pairedNoticeTimer = Timer(const Duration(seconds: 6), () {
+        if (mounted) setState(() => _pairedNotice = null);
+      });
+    } else if (!_wifiPanelOpen) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.wifiPairFailed)));
     }
   }
 
@@ -343,6 +362,8 @@ class _DecoderScreenState extends State<DecoderScreen>
     _releaseHardwareModifiers();
     _typing.dispose();
     _typingFocus.dispose();
+    _pairedNoticeTimer?.cancel();
+    _pairingEndings?.cancel();
     _wifi.removeListener(_onWifiChanged);
     _wifi.dispose();
     _streaming.dispose();
@@ -412,9 +433,12 @@ class _DecoderScreenState extends State<DecoderScreen>
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const CircularProgressIndicator(
-                                      color: Color(0xFF3584E4),
-                                    ),
+                                    if (_pairedNotice != null)
+                                      _PairedNotice(name: _pairedNotice!)
+                                    else
+                                      const CircularProgressIndicator(
+                                        color: Color(0xFF3584E4),
+                                      ),
                                     const SizedBox(height: 16),
                                     Text(
                                       l10n.waitingForHost,
@@ -426,11 +450,16 @@ class _DecoderScreenState extends State<DecoderScreen>
                                     if (_wifi.available) ...[
                                       const SizedBox(height: 24),
                                       OutlinedButton.icon(
-                                        onPressed: () => showWifiPanel(
-                                          context,
-                                          _wifi,
-                                          streaming: _streaming,
-                                        ),
+                                        onPressed: () {
+                                          _wifiPanelOpen = true;
+                                          showWifiPanel(
+                                            context,
+                                            _wifi,
+                                            streaming: _streaming,
+                                          ).whenComplete(
+                                            () => _wifiPanelOpen = false,
+                                          );
+                                        },
                                         icon: const Icon(Icons.wifi),
                                         label: Text(l10n.wifiButton),
                                       ),
@@ -740,6 +769,41 @@ class _DecoderScreenState extends State<DecoderScreen>
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The confirmation shown where the spinner was once a computer has been paired.
+class _PairedNotice extends StatelessWidget {
+  const _PairedNotice({required this.name});
+
+  /// The computer's name, or empty when there is none to show.
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.check_circle, color: Color(0xFF33D17A), size: 56),
+        const SizedBox(height: 12),
+        Text(
+          name.isEmpty ? l10n.wifiPaired : l10n.wifiPairedWith(name),
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.wifiPairedNext,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.white70, fontSize: 15),
+        ),
+      ],
     );
   }
 }

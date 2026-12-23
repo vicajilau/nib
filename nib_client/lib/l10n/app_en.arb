@@ -72,6 +72,16 @@
   },
   "wifiPaired": "Computer paired",
   "wifiPairFailed": "Pairing was not completed",
+  "wifiPairedWith": "Paired with {name}",
+  "@wifiPairedWith": {
+    "description": "Shown on the waiting screen after pairing, naming the computer",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wifiPairedNext": "Now start the stream from that computer.",
   "wifiClose": "Close",
   "updateAvailable": "Update available: {version}",
   "@updateAvailable": {

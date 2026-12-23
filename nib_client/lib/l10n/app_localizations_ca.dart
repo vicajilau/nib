@@ -97,6 +97,14 @@ class AppLocalizationsCa extends AppLocalizations {
   String get wifiPairFailed => 'No s\'ha completat l\'aparellament';
 
   @override
+  String wifiPairedWith(String name) {
+    return 'Aparellat amb $name';
+  }
+
+  @override
+  String get wifiPairedNext => 'Ara inicieu l\'stream des d\'aquest equip.';
+
+  @override
   String get wifiClose => 'Tanca';
 
   @override
