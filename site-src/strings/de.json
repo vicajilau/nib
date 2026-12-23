@@ -88,5 +88,12 @@
  "type_from_the_tablet": "Vom Tablet aus tippen",
  "type_from_the_tablet_text": "Die Tastatur des Tablets oder eine daran angeschlossene tippt auf Ihrem PC, inklusive Akzenten, mit Tastenkürzeln wie Strg+C und Alt+Tab.",
  "window_alt": "Hauptfenster von Nib mit einem verbundenen Tablet, der Schaltfläche Start Stream und den Schaltern für Ton und Mikrofon",
- "window_caption": "Das sehen Sie auf Ihrem PC."
+ "window_caption": "Das sehen Sie auf Ihrem PC.",
+ "changelog": "Änderungen",
+ "changelog_title": "Nib-Änderungen: was jede Version neu bringt",
+ "changelog_description": "Alle Versionen von Nib, die neueste zuerst, mit den jeweiligen Änderungen.",
+ "changelog_heading": "Neu in Nib",
+ "changelog_sub": "Alle Versionen von Nib, die neueste zuerst. Die Hinweise sind auf Englisch.",
+ "changelog_latest": "Neueste",
+ "changelog_on_github": "Version auf GitHub"
 }

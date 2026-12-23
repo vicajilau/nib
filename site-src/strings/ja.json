@@ -88,5 +88,12 @@
  "type_from_the_tablet": "タブレットから入力",
  "type_from_the_tablet_text": "タブレットのキーボード、または接続したキーボードでパソコンに入力できます。アクセント付き文字や、Ctrl+C、Alt+Tab などのショートカットにも対応します。",
  "window_alt": "タブレットが接続された Nib のメインウィンドウ。Start Stream ボタンと、サウンドとマイクのスイッチ",
- "window_caption": "パソコンに表示される画面です。"
+ "window_caption": "パソコンに表示される画面です。",
+ "changelog": "更新履歴",
+ "changelog_title": "Nib の更新履歴：各バージョンの変更点",
+ "changelog_description": "Nib のすべてのリリースを新しい順に、各バージョンの変更点とともに掲載しています。",
+ "changelog_heading": "Nib の新機能",
+ "changelog_sub": "Nib のすべてのリリースを新しい順に掲載しています。リリースノートは英語です。",
+ "changelog_latest": "最新",
+ "changelog_on_github": "GitHub のリリース"
 }

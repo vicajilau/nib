@@ -88,5 +88,12 @@
  "type_from_the_tablet": "태블릿에서 입력",
  "type_from_the_tablet_text": "태블릿의 키보드나 연결된 키보드로 PC에 입력합니다. 악센트 문자와 Ctrl+C, Alt+Tab 같은 단축키도 지원합니다.",
  "window_alt": "태블릿이 연결된 Nib 기본 창. Start Stream 버튼과 소리·마이크 스위치",
- "window_caption": "PC에서 보게 될 화면입니다."
+ "window_caption": "PC에서 보게 될 화면입니다.",
+ "changelog": "변경 내역",
+ "changelog_title": "Nib 변경 내역: 버전별 새로운 점",
+ "changelog_description": "Nib의 모든 릴리스를 최신순으로, 각 버전의 변경 사항과 함께 보여 줍니다.",
+ "changelog_heading": "Nib의 새로운 점",
+ "changelog_sub": "Nib의 모든 릴리스를 최신순으로 보여 줍니다. 릴리스 노트는 영어로 작성되어 있습니다.",
+ "changelog_latest": "최신",
+ "changelog_on_github": "GitHub의 릴리스"
 }

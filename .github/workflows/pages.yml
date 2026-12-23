@@ -10,6 +10,7 @@ on:
       - 'site/**'
       - 'site-src/**'
       - 'scripts/build-site.py'
+      - 'data/dev.victorcarreras.Nib.metainfo.xml'
       - 'scripts/build-apt-repo.sh'
       - 'scripts/build-fdroid-repo.sh'
       - 'scripts/apt-index.html'

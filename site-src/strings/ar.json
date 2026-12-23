@@ -88,5 +88,12 @@
  "type_from_the_tablet": "اكتب من الجهاز اللوحي",
  "type_from_the_tablet_text": "تكتب لوحة مفاتيح الجهاز اللوحي، أو لوحة موصولة به، على حاسوبك، مع الحروف المشكّلة واختصارات مثل Ctrl+C وAlt+Tab.",
  "window_alt": "النافذة الرئيسية لـ Nib مع جهاز لوحي متصل وزر Start Stream ومفاتيح الصوت والميكروفون",
- "window_caption": "هذا ما ستراه على حاسوبك."
+ "window_caption": "هذا ما ستراه على حاسوبك.",
+ "changelog": "الجديد",
+ "changelog_title": "جديد Nib: ما الذي يتغير في كل إصدار",
+ "changelog_description": "كل إصدارات Nib، من الأحدث إلى الأقدم، مع ما تغيّر في كل منها.",
+ "changelog_heading": "الجديد في Nib",
+ "changelog_sub": "كل إصدارات Nib، من الأحدث إلى الأقدم. ملاحظات الإصدارات مكتوبة بالإنجليزية.",
+ "changelog_latest": "الأحدث",
+ "changelog_on_github": "الإصدار على GitHub"
 }

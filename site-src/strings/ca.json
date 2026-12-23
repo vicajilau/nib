@@ -88,5 +88,12 @@
  "type_from_the_tablet": "Escriu des de la tauleta",
  "type_from_the_tablet_text": "El teclat de la tauleta, o un de connectat a ella, escriu al PC, amb accents inclosos i dreceres com Ctrl+C i Alt+Tab.",
  "window_alt": "Finestra principal de Nib amb una tauleta connectada, el botó Start Stream i els interruptors de so i micròfon",
- "window_caption": "El que veuràs al PC."
+ "window_caption": "El que veuràs al PC.",
+ "changelog": "Novetats",
+ "changelog_title": "Novetats de Nib: què canvia en cada versió",
+ "changelog_description": "Totes les versions de Nib, de la més recent a la més antiga, amb el que canvia en cadascuna.",
+ "changelog_heading": "Novetats de Nib",
+ "changelog_sub": "Totes les versions de Nib, de la més recent a la més antiga. Les notes són en anglès.",
+ "changelog_latest": "Última",
+ "changelog_on_github": "Versió a GitHub"
 }

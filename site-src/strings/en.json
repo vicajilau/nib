@@ -88,5 +88,12 @@
  "type_from_the_tablet": "Type from the tablet",
  "type_from_the_tablet_text": "The tablet's keyboard, or one attached to it, types on your PC, accents included, with shortcuts such as Ctrl+C and Alt+Tab.",
  "window_alt": "Nib's main window with a connected tablet, a Start Stream button and the switches for sound and microphone",
- "window_caption": "What you'll see on your PC."
+ "window_caption": "What you'll see on your PC.",
+ "changelog": "Changelog",
+ "changelog_title": "Nib changelog: what's new in every version",
+ "changelog_description": "Every release of Nib, newest first, with what changed in each.",
+ "changelog_heading": "What's new in Nib",
+ "changelog_sub": "Every release of Nib, newest first.",
+ "changelog_latest": "Latest",
+ "changelog_on_github": "Release on GitHub"
 }
