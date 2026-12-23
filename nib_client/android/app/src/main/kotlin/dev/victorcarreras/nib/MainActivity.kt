@@ -42,6 +42,8 @@ class MainActivity : FlutterActivity() {
     private var mediaCodec: MediaCodec? = null
     private var renderThread: Thread? = null
     @Volatile private var isRunning = false
+    /** Whether the screen can be seen. The computer sends no video while it cannot. */
+    @Volatile private var inView = true
     private var socket: Socket? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
@@ -67,6 +69,16 @@ class MainActivity : FlutterActivity() {
         }
         openAccessory(intent)
         startWifi()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        inView = true
+    }
+
+    override fun onStop() {
+        inView = false
+        super.onStop()
     }
 
     override fun onResume() {
@@ -290,7 +302,14 @@ class MainActivity : FlutterActivity() {
                     val dataInputStream = DataInputStream(currentSocket.getInputStream())
 
                     while (isRunning && currentSocket.isConnected && !currentSocket.isClosed) {
-                        val frameLen = dataInputStream.readInt()
+                        // The computer stops sending while the screen is out of view, so a quiet
+                        // link then is not a lost one; keep waiting rather than reporting it.
+                        val frameLen = try {
+                            dataInputStream.readInt()
+                        } catch (e: SocketTimeoutException) {
+                            if (!inView) continue
+                            throw e
+                        }
                         if (frameLen <= 0 || frameLen > 10 * 1024 * 1024) {
                             Log.e(TAG, "Invalid frame length: $frameLen")
                             break

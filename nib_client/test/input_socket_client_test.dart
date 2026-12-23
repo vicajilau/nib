@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,21 +72,92 @@ void main() {
       }
     }
 
+    /// Splits what arrived into packets: TCP may deliver several in one piece.
+    List<Uint8List> packetsIn(List<int> received) => [
+      for (var i = 0; i + 20 <= received.length; i += 20)
+        Uint8List.fromList(received.sublist(i, i + 20)),
+    ];
+
     test('connects and delivers a packet to the host', () async {
-      final received = Completer<Uint8List>();
+      final received = <int>[];
       server.listen((socket) {
-        socket.listen(received.complete);
+        socket.listen(received.addAll);
       });
 
       await client.connect(host: server.address.address, port: server.port);
       expect(client.isConnected, isTrue);
 
       client.sendTouchEvent('DOWN', 0.5, 0.5, 0);
-      final bytes = await received.future.timeout(const Duration(seconds: 5));
+      // The first packet says whether the screen is in view; the touch follows it.
+      await waitUntil(() => received.length >= 40);
+      final touch = packetsIn(
+        received,
+      ).firstWhere((p) => p[1] != InputSocketClient.visibility);
 
-      expect(bytes.length, 20);
-      expect(bytes[0], 0x53);
-      expect(bytes[1], 0x01);
+      expect(touch.length, 20);
+      expect(touch[0], 0x53);
+      expect(touch[1], 0x01);
+    });
+
+    test('tells the host when the screen goes out of view and back', () async {
+      final received = <int>[];
+      server.listen((socket) {
+        socket.listen(received.addAll);
+      });
+      await client.connect(host: server.address.address, port: server.port);
+      await waitUntil(() => received.length >= 20);
+      received.clear(); // what it said on connecting
+
+      client.sendVisibility(false);
+      client.sendVisibility(true);
+      await waitUntil(() => received.length >= 40);
+
+      final packets = packetsIn(received);
+      expect(packets, hasLength(2));
+      expect(packets[0][1], InputSocketClient.visibility);
+      expect(ByteData.sublistView(packets[0]).getUint16(2, Endian.little), 0);
+      expect(packets[1][1], InputSocketClient.visibility);
+      expect(ByteData.sublistView(packets[1]).getUint16(2, Endian.little), 1);
+    });
+
+    test('says the screen is out of view again after reconnecting', () async {
+      final connections = <Socket>[];
+      final received = <int>[];
+      server.listen((socket) {
+        connections.add(socket);
+        socket.listen(received.addAll);
+      });
+      client.sendVisibility(false); // not connected yet
+      await client.connect(host: server.address.address, port: server.port);
+      await waitUntil(() => received.length >= 20);
+      expect(packetsIn(received).first[1], InputSocketClient.visibility);
+      received.clear();
+
+      // The host drops the connection; the client reconnects and says it again.
+      connections.first.destroy();
+      await waitUntil(() => received.length >= 20);
+      final packets = packetsIn(received);
+      expect(packets, isNotEmpty);
+      expect(packets.first[1], InputSocketClient.visibility);
+      expect(
+        ByteData.sublistView(packets.first).getUint16(2, Endian.little),
+        0,
+      );
+    });
+
+    test('says the screen is in view when it connects, if it is', () async {
+      final received = <int>[];
+      server.listen((socket) {
+        socket.listen(received.addAll);
+      });
+      await client.connect(host: server.address.address, port: server.port);
+      await waitUntil(() => received.length >= 20);
+      final packets = packetsIn(received);
+      expect(packets.first[1], InputSocketClient.visibility);
+      expect(
+        ByteData.sublistView(packets.first).getUint16(2, Endian.little),
+        1,
+      );
     });
 
     test('notices when the host closes the connection', () async {

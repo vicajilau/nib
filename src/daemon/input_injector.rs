@@ -28,6 +28,9 @@ pub enum InputEvent {
     /// A key of the device's keyboard. It is the X11 keysym of the character or key, so any
     /// text can be typed whatever the computer's layout is.
     Key { keysym: u32, action: KeyAction },
+    /// Whether the device's screen is in view. Not an input: it goes to whoever decides whether
+    /// the video is worth encoding, and never to the computer's input.
+    Visibility { visible: bool },
 }
 
 /// What happened to a key.
@@ -124,6 +127,7 @@ pub fn parse_binary_packet(bytes: &[u8; PACKET_LEN]) -> Option<InputEvent> {
             };
             is_typeable(keysym).then_some(InputEvent::Key { keysym, action })
         }
+        0x20 => Some(InputEvent::Visibility { visible: slot != 0 }),
         _ => None,
     }
 }
@@ -179,6 +183,7 @@ impl InputServer {
     pub fn start(
         events: mpsc::UnboundedSender<InputEvent>,
         keys: mpsc::UnboundedSender<KeyEvent>,
+        presence: mpsc::UnboundedSender<bool>,
         port: u16,
         token: Token,
     ) -> Result<Self, DaemonError> {
@@ -203,6 +208,7 @@ impl InputServer {
                                 tracing::info!("Input Client Connected from {}", peer);
                                 let events = events.clone();
                                 let keys = keys.clone();
+                                let presence = presence.clone();
                                 let mut stop_rx_client = stop_rx.clone();
                                 let token = token.clone();
 
@@ -237,6 +243,9 @@ impl InputServer {
                                                                 InputEvent::Key { keysym, action } => keys
                                                                     .send(KeyEvent::Key { keysym, action })
                                                                     .is_ok(),
+                                                                InputEvent::Visibility { visible } => {
+                                                                    presence.send(visible).is_ok()
+                                                                }
                                                                 event => events.send(event).is_ok(),
                                                             };
                                                         }
@@ -493,19 +502,21 @@ mod tests {
         u16,
         mpsc::UnboundedReceiver<InputEvent>,
         mpsc::UnboundedReceiver<KeyEvent>,
+        mpsc::UnboundedReceiver<bool>,
     ) {
         let (events, events_rx) = mpsc::unbounded_channel();
         let (keys, keys_rx) = mpsc::unbounded_channel();
+        let (presence, presence_rx) = mpsc::unbounded_channel();
         let port = free_port();
-        let server = InputServer::start(events, keys, port, token.clone()).unwrap();
-        (server, port, events_rx, keys_rx)
+        let server = InputServer::start(events, keys, presence, port, token.clone()).unwrap();
+        (server, port, events_rx, keys_rx, presence_rx)
     }
 
     #[tokio::test]
     async fn keys_from_a_connection_without_the_token_are_dropped() {
         use tokio::io::AsyncWriteExt;
         let token = Token::from_bytes([4; crate::daemon::auth::TOKEN_LEN]);
-        let (mut server, port, mut events, mut keys) = serve(&token);
+        let (mut server, port, mut events, mut keys, _presence) = serve(&token);
         let mut stranger = tokio::net::TcpStream::connect(("127.0.0.1", port))
             .await
             .unwrap();
@@ -524,7 +535,7 @@ mod tests {
     async fn keys_from_a_connection_with_the_wrong_token_are_dropped() {
         use tokio::io::AsyncWriteExt;
         let token = Token::from_bytes([4; crate::daemon::auth::TOKEN_LEN]);
-        let (mut server, port, _events, mut keys) = serve(&token);
+        let (mut server, port, _events, mut keys, _presence) = serve(&token);
         let mut stranger = tokio::net::TcpStream::connect(("127.0.0.1", port))
             .await
             .unwrap();
@@ -542,7 +553,7 @@ mod tests {
     async fn events_from_a_connection_with_the_token_are_forwarded() {
         use tokio::io::AsyncWriteExt;
         let token = Token::from_bytes([4; crate::daemon::auth::TOKEN_LEN]);
-        let (mut server, port, mut events, mut keys) = serve(&token);
+        let (mut server, port, mut events, mut keys, _presence) = serve(&token);
         let mut ours = tokio::net::TcpStream::connect(("127.0.0.1", port))
             .await
             .unwrap();
@@ -557,6 +568,58 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(touch, Some(InputEvent::TouchUp { id: 7 }));
+        server.stop();
+    }
+
+    #[test]
+    fn a_visibility_packet_says_whether_the_screen_is_in_view() {
+        assert_eq!(
+            parse_binary_packet(&packet(0x20, 1, 0.0, 0.0)),
+            Some(InputEvent::Visibility { visible: true })
+        );
+        assert_eq!(
+            parse_binary_packet(&packet(0x20, 0, 0.0, 0.0)),
+            Some(InputEvent::Visibility { visible: false })
+        );
+    }
+
+    #[tokio::test]
+    async fn visibility_goes_to_the_presence_channel_and_never_to_the_input() {
+        use tokio::io::AsyncWriteExt;
+        let token = Token::from_bytes([4; crate::daemon::auth::TOKEN_LEN]);
+        let (mut server, port, mut events, mut keys, mut presence) = serve(&token);
+        let mut ours = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        ours.write_all(token.as_bytes()).await.unwrap();
+        ours.write_all(&packet(0x20, 0, 0.0, 0.0)).await.unwrap();
+        ours.write_all(&packet(0x20, 1, 0.0, 0.0)).await.unwrap();
+        let first = tokio::time::timeout(Duration::from_secs(2), presence.recv())
+            .await
+            .unwrap();
+        let second = tokio::time::timeout(Duration::from_secs(2), presence.recv())
+            .await
+            .unwrap();
+        assert_eq!((first, second), (Some(false), Some(true)));
+        assert!(events.try_recv().is_err(), "it reached the touch input");
+        assert!(keys.try_recv().is_err(), "it reached the keyboard");
+        server.stop();
+    }
+
+    #[tokio::test]
+    async fn visibility_from_a_connection_without_the_token_is_ignored() {
+        use tokio::io::AsyncWriteExt;
+        let token = Token::from_bytes([4; crate::daemon::auth::TOKEN_LEN]);
+        let (mut server, port, _events, _keys, mut presence) = serve(&token);
+        let mut stranger = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        stranger
+            .write_all(&packet(0x20, 0, 0.0, 0.0))
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(presence.try_recv().is_err());
         server.stop();
     }
 }

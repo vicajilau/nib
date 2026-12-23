@@ -9,6 +9,7 @@ pub mod input_injector;
 pub mod keyboard;
 pub mod mic;
 pub mod mux;
+pub mod presence;
 pub mod screencast;
 pub mod sync;
 pub mod usb_transport;
@@ -211,6 +212,8 @@ pub struct NibDaemon {
     vm_manager: Option<VirtualMonitorManager>,
     pipeline: Option<ScreencastPipeline>,
     input_server: Option<InputServer>,
+    /// Pauses and resumes the capture as the device's screen goes out of view and back.
+    presence_task: Option<tokio::task::JoinHandle<()>>,
     /// The device as a speaker, served for as long as the stream lasts.
     audio: Option<AudioServer>,
     /// What the device's sound output is called: its key and the name it shows.
@@ -264,6 +267,7 @@ impl NibDaemon {
             vm_manager: None,
             pipeline: None,
             input_server: None,
+            presence_task: None,
             audio: None,
             audio_names: None,
             mic: None,
@@ -369,7 +373,14 @@ impl NibDaemon {
         // 2. Input server, feeding the libei connection
         let events = eis::start(display.eis, display.mapping_id, (width, height)).await?;
         let keys = keyboard::start().await;
-        self.input_server = Some(InputServer::start(events, keys, input_port, token.clone())?);
+        let (presence_tx, presence_rx) = tokio::sync::mpsc::unbounded_channel();
+        self.input_server = Some(InputServer::start(
+            events,
+            keys,
+            presence_tx.clone(),
+            input_port,
+            token.clone(),
+        )?);
 
         // 3. GStreamer pipeline on the captured node
         if display.mode == DisplayMode::Extend {
@@ -387,7 +398,19 @@ impl NibDaemon {
             Some(display.pipewire_fd),
             token,
             congestion,
+            presence_tx.clone(),
         )?;
+        // The capture stops while the device's screen is out of view, and starts again from a
+        // key frame when it is back.
+        if let Some(capture) = pipeline.handle() {
+            let (pausing, resuming) = (capture.clone(), capture);
+            self.presence_task = Some(tokio::spawn(presence::run(
+                presence_rx,
+                presence::GRACE,
+                move || pausing.pause(),
+                move || resuming.resume(),
+            )));
+        }
         self.pipeline = Some(pipeline);
 
         self.is_streaming = true;
@@ -468,6 +491,9 @@ impl NibDaemon {
     /// session, in that order.
     pub async fn stop_stream(&mut self) {
         tracing::info!("Stopping Nib Display Stream...");
+        if let Some(task) = self.presence_task.take() {
+            task.abort();
+        }
         if let Some(mut server) = self.input_server.take() {
             server.stop();
         }
