@@ -2,6 +2,7 @@ pub mod audio;
 pub mod auth;
 pub mod eis;
 pub mod error;
+pub mod frame_gate;
 pub mod grouping;
 pub mod input_injector;
 pub mod keyboard;
@@ -239,6 +240,13 @@ impl Link {
         }
     }
 
+    fn congestion(&self) -> mux::Congestion {
+        match self {
+            Link::Usb(bridge) => bridge.congestion(),
+            Link::Wifi(bridge) => bridge.congestion(),
+        }
+    }
+
     fn stop(&mut self) {
         match self {
             Link::Usb(bridge) => bridge.stop(),
@@ -366,12 +374,18 @@ impl NibDaemon {
         if display.mode == DisplayMode::Extend {
             screencast::warm_up(display.node_id, display.pipewire_fd, width, height).await?;
         }
+        let congestion = self
+            .link
+            .as_ref()
+            .map(Link::congestion)
+            .ok_or_else(|| DaemonError::other("The link is gone"))?;
         let mut pipeline = ScreencastPipeline::new(width, height);
         pipeline.start(
             video_port,
             Some(display.node_id),
             Some(display.pipewire_fd),
             token,
+            congestion,
         )?;
         self.pipeline = Some(pipeline);
 

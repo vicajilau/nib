@@ -1,4 +1,6 @@
 use crate::daemon::auth::{verify_then, Token};
+use crate::daemon::frame_gate::{ask_for_key_frame, FrameGate, Verdict};
+use crate::daemon::mux::Congestion;
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use gstreamer::prelude::*;
@@ -211,6 +213,7 @@ impl ScreencastPipeline {
         node_id: Option<u32>,
         fd: Option<i32>,
         token: Token,
+        congestion: Congestion,
     ) -> Result<(), DaemonError> {
         gstreamer::init()
             .map_err(|e| DaemonError::other(format!("Failed to init GStreamer: {}", e)))?;
@@ -280,6 +283,7 @@ impl ScreencastPipeline {
         });
 
         let active_stream_sink = active_stream.clone();
+        let mut gate = FrameGate::default();
         appsink.set_callbacks(
             AppSinkCallbacks::builder()
                 .new_sample(move |appsink| {
@@ -287,6 +291,19 @@ impl ScreencastPipeline {
                         .pull_sample()
                         .map_err(|_| gstreamer::FlowError::Error)?;
                     let buffer = sample.buffer().ok_or(gstreamer::FlowError::Error)?;
+                    // A link that cannot keep up gets fewer frames, not later ones.
+                    let is_key = !buffer.flags().contains(gstreamer::BufferFlags::DELTA_UNIT);
+                    match gate.judge(congestion.is_congested(), is_key, std::time::Instant::now()) {
+                        Verdict::Send => {}
+                        Verdict::Drop {
+                            ask_for_key_frame: ask,
+                        } => {
+                            if ask {
+                                ask_for_key_frame(appsink.upcast_ref());
+                            }
+                            return Ok(gstreamer::FlowSuccess::Ok);
+                        }
+                    }
                     let map = buffer
                         .map_readable()
                         .map_err(|_| gstreamer::FlowError::Error)?;

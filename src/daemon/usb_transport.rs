@@ -10,7 +10,7 @@
 //! dependencies. The app side of the pipe is `UsbAccessoryBridge.kt`.
 
 use crate::daemon::auth::Token;
-use crate::daemon::mux::{DeviceHello, Mux};
+use crate::daemon::mux::{Congestion, DeviceHello, Mux};
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use std::collections::HashMap;
@@ -554,6 +554,11 @@ impl UsbBridge {
     /// Whether the link is still up.
     pub fn is_alive(&self) -> bool {
         self.mux.is_alive()
+    }
+
+    /// Tells whether the link is behind.
+    pub fn congestion(&self) -> Congestion {
+        self.mux.congestion()
     }
 
     /// Closes every connection and the pipe, and puts the device back in its normal mode.
