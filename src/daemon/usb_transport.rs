@@ -569,7 +569,9 @@ impl UsbBridge {
                 .into_iter()
                 .find(|d| d.port == self.port && d.is_in_accessory_mode())
             {
-                reset(&device);
+                // The kernel can take a long time to give the call back when the device doesn't
+                // answer, and stopping is done from the interface's own thread.
+                thread::spawn(move || reset(&device));
             }
         }
     }

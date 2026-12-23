@@ -1,5 +1,6 @@
 pub mod audio;
 pub mod auth;
+pub mod away;
 pub mod bitrate;
 pub mod eis;
 pub mod error;
@@ -9,6 +10,7 @@ pub mod input_injector;
 pub mod keyboard;
 pub mod mic;
 pub mod mux;
+pub mod permission;
 pub mod presence;
 pub mod screencast;
 pub mod sync;

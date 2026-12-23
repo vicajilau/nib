@@ -29,6 +29,51 @@ impl ConnectionStatusPage {
         });
     }
 
+    /// Settles the streams that ended without the user stopping them. Those the computer's lock
+    /// or sleep explains are started again once the user is back and the device can be reached,
+    /// and a device that doesn't return soon is given up on. The others are reported as stopped
+    /// from the system.
+    fn restart_after_away(&self, devices: &[String]) {
+        const GIVE_UP: std::time::Duration = std::time::Duration::from_secs(600);
+        const SETTLE: std::time::Duration = std::time::Duration::from_secs(8);
+        let imp = self.imp();
+        let mut to_start = Vec::new();
+        let mut by_the_system = Vec::new();
+        {
+            let mut waiting = imp.to_restart.borrow_mut();
+            waiting.retain(|serial, closed_at| {
+                if crate::daemon::away::explains_a_closed_stream(*closed_at) {
+                    if closed_at.elapsed() > GIVE_UP {
+                        return false;
+                    }
+                    if !crate::daemon::away::is_away() && devices.contains(serial) {
+                        to_start.push(serial.clone());
+                        return false;
+                    }
+                    true
+                } else if closed_at.elapsed() > SETTLE {
+                    by_the_system.push(serial.clone());
+                    false
+                } else {
+                    true
+                }
+            });
+        }
+        for serial in by_the_system {
+            self.notify_user(
+                &format!("{} ({})", i18n::tr("stream_stopped_externally"), serial),
+                &format!("external-stop-{}", serial),
+            );
+        }
+        for serial in to_start {
+            if imp.daemons.borrow().contains_key(&serial) {
+                continue;
+            }
+            tracing::info!("Starting the stream for {} again", serial);
+            self.toggle_stream_for_device(&serial);
+        }
+    }
+
     /// Reconciles the latest device list against known state: stops streams for unplugged
     /// devices, resolves display names/form factor for new devices, and rebuilds the device
     /// rows and tray indicator only if the device set actually changed.
@@ -53,7 +98,7 @@ impl ConnectionStatusPage {
 
         if !externally_stopped_serials.is_empty() {
             let daemons_ref = imp.daemons.clone();
-            let self_weak = self.downgrade();
+            let to_restart = imp.to_restart.clone();
 
             glib::MainContext::default().spawn_local(async move {
                 let _guard = TOKIO_RT.enter();
@@ -68,16 +113,17 @@ impl ConnectionStatusPage {
                             serial
                         );
                         daemon.stop_stream().await;
-                        if let Some(page) = self_weak.upgrade() {
-                            page.notify_user(
-                                &format!("{} ({})", i18n::tr("stream_stopped_externally"), serial),
-                                &format!("external-stop-{}", serial),
-                            );
-                        }
+                        // Whether it was the lock or the user is decided a few polls later, as
+                        // the lock can be announced after the session has closed.
+                        to_restart
+                            .borrow_mut()
+                            .insert(serial, std::time::Instant::now());
                     }
                 }
             });
         }
+
+        self.restart_after_away(&devices);
 
         // Detect devices that were unplugged and stop their active stream daemons
         let unplugged_serials: Vec<String> = {
