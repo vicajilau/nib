@@ -158,6 +158,22 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.3.0" date="2026-12-23">
+      <description>
+        <p>Nib keeps going when you lock the computer, saves power while nobody is looking at the tablet, and asks for permission only once.</p>
+        <ul>
+          <li>Locking the screen or putting the computer to sleep no longer ends the stream for good: it starts again by itself when you are back. Windows that were on the tablet's screen are moved to the main one by GNOME while you are away.</li>
+          <li>Nib remembers the permission you give to share the screen and to type, so GNOME's two dialogs only appear the first time.</li>
+          <li>The computer stops capturing while the tablet's screen is out of view, as when the app is minimised or the screen is off, and carries on as soon as you are back.</li>
+          <li>The video adapts to the connection: when the link falls behind, as Wi-Fi often does, Nib drops frames and lowers the quality instead of lagging more, and raises it again when the link clears.</li>
+          <li>Each tablet's sound output keeps its own volume, instead of all of them sharing one.</li>
+          <li>Pairing a computer is clearer on the tablet: the dialog closes by itself and you see who was paired.</li>
+          <li>The main window opens tall enough to show everything without scrolling.</li>
+          <li>When the app was reinstalled on a tablet, the old Wi-Fi pairing is no longer a mystery: Nib says so and offers to replace it.</li>
+          <li>Stopping a stream no longer freezes the window when the tablet does not answer.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-22">
       <description>
         <p>Fixes a security problem: other programs on the computer could connect to the local ports Nib uses to stream, and type on the computer, take the video of the screen or feed the microphone.</p>
@@ -186,8 +202,7 @@
       <description>
         <p>Nib speaks more languages, and the Android app is now published with every release.</p>
         <ul>
-          <li>The desktop program, the Android app and the website now speak Catalan, French, German, Brazilian Portuguese, Italian, Arabic, Simplified Chinese, Japanese, Russian and Korean.</li>
-          <li>The website opens in the language of your browser the first time you visit.</li>
+          <li>The desktop program and the Android app now speak Catalan, French, German, Brazilian Portuguese, Italian, Arabic, Simplified Chinese, Japanese, Russian and Korean.</li>
           <li>The Android app is published, signed, with every release.</li>
         </ul>
       </description>
