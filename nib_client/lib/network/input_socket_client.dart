@@ -106,8 +106,9 @@ class InputSocketClient {
         cancelOnError: true,
       );
 
-      // A new connection starts with the host believing the screen is in view.
-      if (!_visible) sendVisibility(false);
+      // Say where things stand: the host knows nothing of what happened while the connection
+      // was down, and may be holding the video back for a screen that is in view again.
+      sendVisibility(_visible);
 
       debugPrint('SUCCESS: Input Socket Connected to $host:$port');
     } catch (e) {

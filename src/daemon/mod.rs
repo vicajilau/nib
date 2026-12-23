@@ -377,7 +377,7 @@ impl NibDaemon {
         self.input_server = Some(InputServer::start(
             events,
             keys,
-            presence_tx,
+            presence_tx.clone(),
             input_port,
             token.clone(),
         )?);
@@ -398,6 +398,7 @@ impl NibDaemon {
             Some(display.pipewire_fd),
             token,
             congestion,
+            presence_tx.clone(),
         )?;
         // The capture stops while the device's screen is out of view, and starts again from a
         // key frame when it is back.

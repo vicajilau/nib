@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,28 +72,32 @@ void main() {
       }
     }
 
+    /// Splits what arrived into packets: TCP may deliver several in one piece.
+    List<Uint8List> packetsIn(List<int> received) => [
+      for (var i = 0; i + 20 <= received.length; i += 20)
+        Uint8List.fromList(received.sublist(i, i + 20)),
+    ];
+
     test('connects and delivers a packet to the host', () async {
-      final received = Completer<Uint8List>();
+      final received = <int>[];
       server.listen((socket) {
-        socket.listen(received.complete);
+        socket.listen(received.addAll);
       });
 
       await client.connect(host: server.address.address, port: server.port);
       expect(client.isConnected, isTrue);
 
       client.sendTouchEvent('DOWN', 0.5, 0.5, 0);
-      final bytes = await received.future.timeout(const Duration(seconds: 5));
+      // The first packet says whether the screen is in view; the touch follows it.
+      await waitUntil(() => received.length >= 40);
+      final touch = packetsIn(
+        received,
+      ).firstWhere((p) => p[1] != InputSocketClient.visibility);
 
-      expect(bytes.length, 20);
-      expect(bytes[0], 0x53);
-      expect(bytes[1], 0x01);
+      expect(touch.length, 20);
+      expect(touch[0], 0x53);
+      expect(touch[1], 0x01);
     });
-
-    /// Splits what arrived into packets: TCP may deliver several in one piece.
-    List<Uint8List> packetsIn(List<int> received) => [
-      for (var i = 0; i + 20 <= received.length; i += 20)
-        Uint8List.fromList(received.sublist(i, i + 20)),
-    ];
 
     test('tells the host when the screen goes out of view and back', () async {
       final received = <int>[];
@@ -102,6 +105,8 @@ void main() {
         socket.listen(received.addAll);
       });
       await client.connect(host: server.address.address, port: server.port);
+      await waitUntil(() => received.length >= 20);
+      received.clear(); // what it said on connecting
 
       client.sendVisibility(false);
       client.sendVisibility(true);
@@ -140,17 +145,18 @@ void main() {
       );
     });
 
-    test('says nothing about visibility while the screen is in view', () async {
+    test('says the screen is in view when it connects, if it is', () async {
       final received = <int>[];
       server.listen((socket) {
         socket.listen(received.addAll);
       });
       await client.connect(host: server.address.address, port: server.port);
-      client.sendTouchEvent('DOWN', 0.5, 0.5, 0);
       await waitUntil(() => received.length >= 20);
+      final packets = packetsIn(received);
+      expect(packets.first[1], InputSocketClient.visibility);
       expect(
-        packetsIn(received).every((p) => p[1] != InputSocketClient.visibility),
-        isTrue,
+        ByteData.sublistView(packets.first).getUint16(2, Endian.little),
+        1,
       );
     });
 

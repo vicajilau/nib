@@ -47,6 +47,19 @@ pub struct ScreencastPipeline {
     resumed: Arc<AtomicBool>,
 }
 
+/// Makes `stream` the client the video goes to. A device that asks for the video wants it, so
+/// the capture is woken if it was paused for a screen out of view: the device may have lost the
+/// connection while it was, and then would wait for frames that are not coming.
+fn take_client(
+    active: &Mutex<Option<std::net::TcpStream>>,
+    stream: std::net::TcpStream,
+    wake: &tokio::sync::mpsc::UnboundedSender<bool>,
+) {
+    let _ = stream.set_nodelay(true);
+    *lock(active) = Some(stream);
+    let _ = wake.send(true);
+}
+
 /// A hold on the running capture, to pause it and start it again from another task.
 #[derive(Clone)]
 pub struct CaptureHandle {
@@ -260,6 +273,7 @@ impl ScreencastPipeline {
         fd: Option<i32>,
         token: Token,
         congestion: Congestion,
+        wake: tokio::sync::mpsc::UnboundedSender<bool>,
     ) -> Result<(), DaemonError> {
         gstreamer::init()
             .map_err(|e| DaemonError::other(format!("Failed to init GStreamer: {}", e)))?;
@@ -311,10 +325,10 @@ impl ScreencastPipeline {
                 match listener.accept() {
                     Ok((stream, addr)) => {
                         let active = active_stream_listener.clone();
+                        let wake = wake.clone();
                         verify_then(&token, stream, move |stream| {
                             tracing::info!("Video stream client connected from {}", addr);
-                            let _ = stream.set_nodelay(true);
-                            *lock(&active) = Some(stream);
+                            take_client(&active, stream, &wake);
                         });
                     }
                     Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
@@ -617,5 +631,35 @@ mod tests {
             .contains(gstreamer::BufferFlags::DELTA_UNIT);
         pipeline.set_state(gstreamer::State::Null).unwrap();
         assert!(is_key, "the first frame after resuming is not a key frame");
+    }
+
+    #[test]
+    fn a_new_video_client_replaces_the_old_one_and_wakes_the_capture() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (wake, mut woken) = tokio::sync::mpsc::unbounded_channel();
+        let active = Mutex::new(None);
+
+        let _first_client = std::net::TcpStream::connect(addr).unwrap();
+        let (first, _) = listener.accept().unwrap();
+        take_client(&active, first, &wake);
+        assert!(active.lock().unwrap().is_some());
+        assert_eq!(woken.try_recv().ok(), Some(true));
+
+        let _second_client = std::net::TcpStream::connect(addr).unwrap();
+        let (second, _) = listener.accept().unwrap();
+        let second_peer = second.peer_addr().unwrap();
+        take_client(&active, second, &wake);
+        assert_eq!(
+            active
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .peer_addr()
+                .unwrap(),
+            second_peer
+        );
+        assert_eq!(woken.try_recv().ok(), Some(true));
     }
 }
