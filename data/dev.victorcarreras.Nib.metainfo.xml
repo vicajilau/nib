@@ -160,22 +160,51 @@
   <releases>
     <release version="0.2.1" date="2026-12-22">
       <description>
-        <p>Fixes a security problem: other programs on the computer could connect to the local ports Nib uses to stream, and type on the computer, take the video of the screen or feed the microphone. Each stream now has a secret that only Nib knows, and a connection that does not present it is closed.</p>
+        <p>Fixes a security problem: other programs on the computer could connect to the local ports Nib uses to stream, and type on the computer, take the video of the screen or feed the microphone.</p>
+        <ul>
+          <li>Each stream now has a secret that only Nib knows, and a connection that does not present it is closed.</li>
+          <li>A problem in one device's stream no longer stops the others from being served.</li>
+        </ul>
       </description>
     </release>
     <release version="0.2.0" date="2026-12-22">
       <description>
-        <p>The tablet can now play the computer's sound and act as a microphone for it, and you can type on the computer from the tablet's keyboard. The Android app tells you when a newer version exists. On the tablet, the keyboard and touch guide buttons show when you touch the screen and fade away on their own, and the microphone indicator folds into an icon. Two tablets of the same model are told apart in the sound settings.</p>
+        <p>The tablet can now play the computer's sound, act as its microphone and type on it.</p>
+        <ul>
+          <li>Sound on the tablet: the computer's sound plays on the device, which appears in Settings, Sound.</li>
+          <li>Tablet as a microphone: it is added to the computer's sound inputs and only records while you have it turned on. It no longer holds up stopping a stream.</li>
+          <li>Type on the computer from the tablet's keyboard, or from one attached to it, with a bar of extra keys for shortcuts such as Ctrl+C and Alt+Tab. The extra keys can be hidden.</li>
+          <li>The Android app tells you when a newer version exists, with a bar at the top of the waiting screen.</li>
+          <li>On the tablet, the keyboard and touch guide buttons show when you touch the screen and fade away on their own, and the microphone indicator folds into an icon.</li>
+          <li>Two tablets of the same model are told apart in the sound settings.</li>
+          <li>A device that is not on the network can be forgotten from its row.</li>
+          <li>The Android app can be installed and updated from an F-Droid repository, and the website has a button to download it.</li>
+        </ul>
       </description>
     </release>
     <release version="0.1.1" date="2026-12-21">
       <description>
-        <p>The desktop program, the Android app and the website now speak Catalan, French, German, Brazilian Portuguese, Italian, Arabic, Simplified Chinese, Japanese, Russian and Korean. The Android app is now published, signed, with every release.</p>
+        <p>Nib speaks more languages, and the Android app is now published with every release.</p>
+        <ul>
+          <li>The desktop program, the Android app and the website now speak Catalan, French, German, Brazilian Portuguese, Italian, Arabic, Simplified Chinese, Japanese, Russian and Korean.</li>
+          <li>The website opens in the language of your browser the first time you visit.</li>
+          <li>The Android app is published, signed, with every release.</li>
+        </ul>
       </description>
     </release>
     <release version="0.1.0" date="2026-12-21">
       <description>
-        <p>Initial release.</p>
+        <p>The first release: use an Android tablet or phone as a second display for GNOME.</p>
+        <ul>
+          <li>Extend the desktop with a new monitor, or mirror an existing one. The picture always matches the device's own screen.</li>
+          <li>Over a USB cable, with no USB debugging or developer options on the device, or over Wi-Fi, encrypted and tied to the device you paired with a six-digit code you confirm on both screens.</li>
+          <li>Multitouch, and a stylus that acts as a precise pointer.</li>
+          <li>Hardware-accelerated video when the computer has it, with a software fallback, and the device draws each frame as soon as it is ready.</li>
+          <li>One row for each device, with a menu to choose between its cable and Wi-Fi, and a note of how each is connected.</li>
+          <li>Paired devices can be forgotten, after asking you to confirm.</li>
+          <li>Nib notices when a stream is stopped from GNOME's screen-sharing indicator, and reconnects the device's input if it drops.</li>
+          <li>Installed from a signed apt repository, so it updates with the rest of the system.</li>
+        </ul>
       </description>
     </release>
   </releases>
