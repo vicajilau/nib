@@ -13,6 +13,7 @@ pub mod mux;
 pub mod permission;
 pub mod presence;
 pub mod screencast;
+pub mod slots;
 pub mod sync;
 pub mod usb_transport;
 pub mod virtual_monitor;

@@ -22,13 +22,13 @@ static TOKIO_RT: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
         .expect("Failed to create Tokio runtime")
 });
 
+mod guard;
 mod monitor;
 mod rows;
-mod slots;
 mod stream;
 
+use guard::StartGuard;
 use rows::GroupView;
-use slots::StartGuard;
 use stream::selected_mode;
 
 /// GObject subclass implementation details for `ConnectionStatusPage`.
@@ -58,9 +58,9 @@ mod imp {
         pub mic_row: adw::SwitchRow,
         /// Serials of devices seen on the last device-monitoring poll.
         pub known_devices: Rc<RefCell<Vec<String>>>,
-        /// Port slot reserved for each device serial, released when the device goes away with
-        /// no daemon still attached to it. See `ConnectionStatusPage::ports_for_serial`.
-        pub port_slots: Rc<RefCell<HashMap<String, u16>>>,
+        /// The port pair reserved for each device, released when the device goes away with no
+        /// daemon still attached to it.
+        pub port_slots: Rc<RefCell<crate::daemon::slots::Slots>>,
         /// Cache of resolved (display name, is_tablet) per key, to avoid repeated lookups.
         pub cached_details: Rc<RefCell<HashMap<String, (String, bool)>>>,
         /// Last rendered device info list, used to skip UI rebuilds when nothing changed.

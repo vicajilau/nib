@@ -162,7 +162,10 @@ impl ConnectionStatusPage {
         }
 
         *imp.known_devices.borrow_mut() = devices.clone();
-        self.release_unused_port_slots(&devices);
+        let streaming: Vec<String> = imp.daemons.borrow().keys().cloned().collect();
+        imp.port_slots
+            .borrow_mut()
+            .release_unused(&devices, &streaming);
 
         let mut device_infos = Vec::new();
         for serial in &devices {

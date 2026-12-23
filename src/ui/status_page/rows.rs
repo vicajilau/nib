@@ -88,7 +88,7 @@ impl ConnectionStatusPage {
         } else if !info.available && !info.is_streaming {
             i18n::tr("wifi_offline").to_string()
         } else {
-            match self.ports_for_serial(&info.serial) {
+            match self.imp().port_slots.borrow_mut().ports_for(&info.serial) {
                 Some((v_port, i_port)) => {
                     format!("{} • Ports: Video {} / Input {}", id_label, v_port, i_port)
                 }

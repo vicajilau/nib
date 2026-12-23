@@ -1,7 +1,9 @@
-//! Port slots (which TCP port pair each device streams over) and the guard that stops one
-//! device from being started twice at once.
+//! Which TCP port pair each device streams over.
+//!
+//! Every device gets its own pair of local ports (video and input), so several can stream at
+//! once. Pairs come from a pool of slots, so that two devices can never be handed the same one.
 
-use super::*;
+use std::collections::HashMap;
 
 /// How many devices can hold a port pair at once. Bounds the port range Nib occupies to
 /// 6000..=6019, matching what the client expects.
@@ -23,30 +25,13 @@ fn claim_slot(slots: &mut HashMap<String, u16>, serial: &str) -> Option<u16> {
     Some(slot)
 }
 
-thread_local! {
-    /// Devices whose stream is being started. Only touched from the GTK thread.
-    static STARTING: RefCell<std::collections::HashSet<String>> = RefCell::default();
+/// The port pairs handed out, by device.
+#[derive(Default)]
+pub struct Slots {
+    held: HashMap<String, u16>,
 }
 
-/// Marks a device as starting for as long as it lives.
-pub(super) struct StartGuard(String);
-
-impl StartGuard {
-    /// `None` if that device is already starting.
-    pub(super) fn new(serial: &str) -> Option<Self> {
-        STARTING
-            .with(|s| s.borrow_mut().insert(serial.to_string()))
-            .then(|| Self(serial.to_string()))
-    }
-}
-
-impl Drop for StartGuard {
-    fn drop(&mut self) {
-        STARTING.with(|s| s.borrow_mut().remove(&self.0));
-    }
-}
-
-impl ConnectionStatusPage {
+impl Slots {
     /// Returns the (video, input) TCP port pair reserved for `serial`, claiming the lowest
     /// free slot the first time the device is seen and returning that same pair on every
     /// later call. Returns `None` once all `MAX_DEVICE_SLOTS` slots are taken.
@@ -56,10 +41,9 @@ impl ConnectionStatusPage {
     /// one vendor share a prefix and differ in very few bytes - and the second stream's
     /// `TcpListener::bind` would fail after the session had already been set up. Handing out
     /// slots from a pool makes a collision impossible by construction.
-    pub(super) fn ports_for_serial(&self, serial: &str) -> Option<(u16, u16)> {
-        let mut slots = self.imp().port_slots.borrow_mut();
-        let had_slot = slots.contains_key(serial);
-        match claim_slot(&mut slots, serial) {
+    pub fn ports_for(&mut self, serial: &str) -> Option<(u16, u16)> {
+        let had_slot = self.held.contains_key(serial);
+        match claim_slot(&mut self.held, serial) {
             Some(slot) => {
                 if !had_slot {
                     tracing::info!("Reserved port slot {} for device {}", slot, serial);
@@ -70,21 +54,19 @@ impl ConnectionStatusPage {
                 tracing::warn!(
                     "No free port slot left for device {} ({} slots in use)",
                     serial,
-                    slots.len()
+                    self.held.len()
                 );
                 None
             }
         }
     }
 
-    /// Releases the port slots of devices that are neither connected nor still owned by a
-    /// daemon, so a long-running session doesn't exhaust the pool as devices come and go.
-    /// A device that merely blinks out of the device list while a stream is running keeps its
-    /// slot, since its daemon still holds the bound ports.
-    pub(super) fn release_unused_port_slots(&self, connected: &[String]) {
-        let imp = self.imp();
-        let streaming: Vec<String> = imp.daemons.borrow().keys().cloned().collect();
-        imp.port_slots.borrow_mut().retain(|serial, slot| {
+    /// Releases the slots of devices that are neither connected nor streaming, so a
+    /// long-running session doesn't exhaust the pool as devices come and go. A device that
+    /// merely blinks out of the device list while a stream runs keeps its slot, since the
+    /// stream still holds the bound ports.
+    pub fn release_unused(&mut self, connected: &[String], streaming: &[String]) {
+        self.held.retain(|serial, slot| {
             let keep = connected.contains(serial) || streaming.contains(serial);
             if !keep {
                 tracing::info!("Released port slot {} held by device {}", slot, serial);
