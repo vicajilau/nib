@@ -1,5 +1,6 @@
 pub mod audio;
 pub mod auth;
+pub mod away;
 pub mod bitrate;
 pub mod eis;
 pub mod error;

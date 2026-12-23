@@ -29,6 +29,32 @@ impl ConnectionStatusPage {
         });
     }
 
+    /// Starts again the streams that the computer's lock or sleep ended, once the user is back
+    /// and the device can be reached. A device that doesn't return soon is given up on.
+    fn restart_after_away(&self, devices: &[String]) {
+        const GIVE_UP: std::time::Duration = std::time::Duration::from_secs(600);
+        if crate::daemon::away::is_away() {
+            return;
+        }
+        let ready: Vec<String> = {
+            let mut waiting = self.imp().to_restart.borrow_mut();
+            waiting.retain(|_, since| since.elapsed() < GIVE_UP);
+            waiting
+                .keys()
+                .filter(|serial| devices.contains(serial))
+                .cloned()
+                .collect()
+        };
+        for serial in ready {
+            self.imp().to_restart.borrow_mut().remove(&serial);
+            if self.imp().daemons.borrow().contains_key(&serial) {
+                continue;
+            }
+            tracing::info!("Starting the stream for {} again", serial);
+            self.toggle_stream_for_device(&serial);
+        }
+    }
+
     /// Reconciles the latest device list against known state: stops streams for unplugged
     /// devices, resolves display names/form factor for new devices, and rebuilds the device
     /// rows and tray indicator only if the device set actually changed.
@@ -53,6 +79,8 @@ impl ConnectionStatusPage {
 
         if !externally_stopped_serials.is_empty() {
             let daemons_ref = imp.daemons.clone();
+            let to_restart = imp.to_restart.clone();
+            let by_away = crate::daemon::away::explains_a_closed_stream();
             let self_weak = self.downgrade();
 
             glib::MainContext::default().spawn_local(async move {
@@ -68,6 +96,16 @@ impl ConnectionStatusPage {
                             serial
                         );
                         daemon.stop_stream().await;
+                        if by_away {
+                            tracing::info!(
+                                "The computer was locked or asleep; {} will start again when back",
+                                serial
+                            );
+                            to_restart
+                                .borrow_mut()
+                                .insert(serial, std::time::Instant::now());
+                            continue;
+                        }
                         if let Some(page) = self_weak.upgrade() {
                             page.notify_user(
                                 &format!("{} ({})", i18n::tr("stream_stopped_externally"), serial),
@@ -78,6 +116,8 @@ impl ConnectionStatusPage {
                 }
             });
         }
+
+        self.restart_after_away(&devices);
 
         // Detect devices that were unplugged and stop their active stream daemons
         let unplugged_serials: Vec<String> = {

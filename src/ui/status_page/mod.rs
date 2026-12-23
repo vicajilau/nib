@@ -46,6 +46,9 @@ mod imp {
         pub device_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
         /// Active streaming daemons keyed by device key.
         pub daemons: Rc<RefCell<HashMap<String, NibDaemon>>>,
+        /// Devices whose stream ended because the computer was locked or asleep, with when it
+        /// ended, waiting for the user to be back to be started again.
+        pub to_restart: Rc<RefCell<HashMap<String, std::time::Instant>>>,
         /// Selects between extending the desktop and mirroring the primary display.
         pub mode_row: adw::ComboRow,
         /// Whether the connected devices are also speakers for the computer's sound.
@@ -190,6 +193,7 @@ impl ConnectionStatusPage {
         imp.toast_overlay.set_child(Some(&imp.status_page));
         self.append(&imp.toast_overlay);
 
+        crate::daemon::away::watch();
         self.start_device_monitoring();
     }
 }
