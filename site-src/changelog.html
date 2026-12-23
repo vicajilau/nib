@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="{{html_lang}}" dir="{{dir}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{changelog_title}}</title>
+  <meta name="description" content="{{changelog_description}}">
+  <link rel="canonical" href="{{canonical}}">
+{{hreflangs}}
+  <link rel="icon" type="image/svg+xml" href="{{root}}assets/logo.svg">
+  <meta property="og:title" content="{{changelog_title}}">
+  <meta property="og:description" content="{{changelog_description}}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{canonical}}">
+  <meta property="og:locale" content="{{html_lang}}">
+  <link rel="stylesheet" href="{{root}}style.css">
+{{head_script}}
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="{{home}}"><img src="{{root}}assets/logo.svg" alt="" width="34" height="34"> Nib</a>
+      <nav class="main" aria-label="{{nav_label}}">
+        <a href="{{home}}#features">{{features}}</a>
+        <a href="{{home}}#install">{{install}}</a>
+        <a href="{{home}}#connect">{{connect}}</a>
+        <a href="{{home}}#faq">{{faq}}</a>
+        <a href="{{changelog_href}}" aria-current="page">{{changelog}}</a>
+        <a href="https://github.com/vicajilau/nib">{{github}}</a>
+        {{switcher}}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="changelog">
+      <div class="wrap">
+        <h1>{{changelog_heading}}</h1>
+        <p class="sub">{{changelog_sub}}</p>
+        <div class="timeline">
+{{timeline}}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site">
+    <div class="wrap">
+      <span>{{nib_is_free_software}}</span>
+      <span>{{source_releases_issues}}</span>
+    </div>
+  </footer>
+  <script src="{{root}}main.js" defer></script>
+</body>
+</html>

@@ -11,13 +11,18 @@ at the root and every other language under its own folder, e.g. /es/.
 import html
 import json
 import os
+import posixpath
 import re
 import shutil
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://vicajilau.github.io/nib/"
+METAINFO = ROOT / "data" / "dev.victorcarreras.Nib.metainfo.xml"
+RELEASES_URL = "https://github.com/vicajilau/nib/releases/tag/v"
+CHANGELOG = "changelog/"
 
 # code (folder), html lang tag, writing direction, name shown in the picker
 LANGUAGES = [
@@ -36,8 +41,28 @@ LANGUAGES = [
 ]
 
 
-def url(code):
-    return BASE if code == "en" else f"{BASE}{code}/"
+def url(code, page=""):
+    return (BASE if code == "en" else f"{BASE}{code}/") + page
+
+
+def folder(code, page=""):
+    """Where a page lives, relative to the site's root: English at the root, the rest in folders."""
+    return posixpath.join("" if code == "en" else code, page).rstrip("/")
+
+
+def link(from_code, to_code, page="", to_page=None):
+    """The link from one page to another, relative so the site works from any address.
+
+    Without `to_page` it leads to the same page in another language."""
+    to_page = page if to_page is None else to_page
+    target = posixpath.relpath(folder(to_code, to_page) or ".", folder(from_code, page) or ".")
+    return "./" if target == "." else target + "/"
+
+
+def root_of(code, page=""):
+    """The way up from a page to the site's root, where the stylesheet and images are."""
+    depth = len([part for part in folder(code, page).split("/") if part])
+    return "../" * depth
 
 
 def tags(text):
@@ -58,46 +83,45 @@ def load(code, reference):
     return strings
 
 
-def switcher(current):
-    prefix = "./" if current == "en" else "../"
+def switcher(current, page=""):
     items = []
     for code, tag, _, name in LANGUAGES:
-        href = prefix if code == "en" else f"{prefix}{code}/"
-        if code == "en" and current != "en":
-            href = "../"
         mark = ' aria-current="page"' if code == current else ""
-        items.append(f'<li><a href="{href}" hreflang="{tag}" lang="{tag}"{mark}>{name}</a></li>')
+        items.append(
+            f'<li><a href="{link(current, code, page)}" hreflang="{tag}" lang="{tag}"{mark}>{name}</a></li>'
+        )
     label = next(n for c, _, _, n in LANGUAGES if c == current)
     return f'<details class="langs"><summary>{label}</summary><ul>{"".join(items)}</ul></details>'
 
 
-def hreflangs():
+def hreflangs(page=""):
     lines = [
-        f'  <link rel="alternate" hreflang="{tag}" href="{url(code)}">'
+        f'  <link rel="alternate" hreflang="{tag}" href="{url(code, page)}">'
         for code, tag, _, _ in LANGUAGES
     ]
-    lines.append(f'  <link rel="alternate" hreflang="x-default" href="{url("en")}">')
+    lines.append(f'  <link rel="alternate" hreflang="x-default" href="{url("en", page)}">')
     return "\n".join(lines)
 
 
-def detection_script():
+def detection_script(page=""):
     """Sends a first-time visitor of the English root to the language of their browser.
 
     It runs inline in the head so the page is replaced before it is drawn. A language chosen
     by hand in the picker is remembered (see main.js) and wins over the browser's.
     """
-    folders = {code: f"{code}/" for code, _, _, _ in LANGUAGES if code != "en"}
+    folders = {code: f"{code}/{page}" for code, _, _, _ in LANGUAGES if code != "en"}
     return (
         "  <script>\n"
         "  (function () {\n"
         f"    var folders = {json.dumps(folders)};\n"
+        f"    var root = {json.dumps(root_of('en', page))};\n"
         "    var wanted = [];\n"
         "    try { wanted.push(localStorage.getItem('nib-lang')); } catch (e) {}\n"
         "    if (!wanted[0]) wanted = navigator.languages || [navigator.language];\n"
         "    for (var i = 0; i < wanted.length; i++) {\n"
         "      var code = String(wanted[i] || '').toLowerCase().split('-')[0];\n"
         "      if (code === 'en') return;\n"
-        "      if (folders[code]) { location.replace(folders[code] + location.hash); return; }\n"
+        "      if (folders[code]) { location.replace(root + folders[code] + location.hash); return; }\n"
         "    }\n"
         "  })();\n"
         "  </script>"
@@ -116,20 +140,72 @@ def release_values():
     return {"apk_url": html.escape(url, quote=True), "apk_version_label": label}
 
 
-def render(template, code, tag, direction, strings):
+ALLOWED = {"p", "ul", "ol", "li", "em", "code"}
+
+
+def markup(element):
+    """An AppStream description element as HTML, keeping only the tags the format allows."""
+    if element.tag not in ALLOWED:
+        sys.exit(f"metainfo: <{element.tag}> is not allowed in a release description")
+    inner = html.escape(element.text or "", quote=False)
+    for child in element:
+        inner += markup(child) + html.escape(child.tail or "", quote=False)
+    return f"<{element.tag}>{inner}</{element.tag}>"
+
+
+def releases():
+    """The releases in the metainfo, newest first: (version, date, HTML of what changed)."""
+    found = []
+    for release in ET.parse(METAINFO).getroot().iter("release"):
+        description = release.find("description")
+        body = "".join(markup(child) for child in description) if description is not None else ""
+        found.append((release.get("version"), release.get("date"), body))
+    if not found:
+        sys.exit("metainfo: no releases to build the changelog from")
+    return found
+
+
+def timeline(strings):
+    """The changelog as a timeline: the version and date on one side, what changed on the other."""
+    entries = []
+    for at, (version, date, body) in enumerate(releases()):
+        anchor = "v" + version.replace(".", "-")
+        latest = f'<span class="tag">{strings["changelog_latest"]}</span>' if at == 0 else ""
+        entries.append(
+            f'<article class="release" id="{anchor}">'
+            f'<div class="when"><h2><a href="#{anchor}">{html.escape(version)}</a>{latest}</h2>'
+            f'<time datetime="{html.escape(date)}">{html.escape(date)}</time></div>'
+            f'<div class="what card">{body}'
+            f'<p class="more"><a href="{RELEASES_URL}{html.escape(version)}">'
+            f'{strings["changelog_on_github"]}</a></p></div>'
+            "</article>"
+        )
+    return "\n".join(entries)
+
+
+ATTRIBUTES = (
+    "title", "description", "og_description", "hero_alt", "window_alt", "copied", "nav_label",
+    "changelog_title", "changelog_description",
+)
+
+
+def render(template, code, tag, direction, strings, page=""):
     values = dict(strings)
     values.update(
         html_lang=tag,
         dir=direction,
-        root="" if code == "en" else "../",
-        canonical=url(code),
-        hreflangs=hreflangs(),
-        switcher=switcher(code),
-        head_script=detection_script() if code == "en" else "",
+        root=root_of(code, page),
+        canonical=url(code, page),
+        hreflangs=hreflangs(page),
+        switcher=switcher(code, page),
+        head_script=detection_script(page) if code == "en" else "",
+        home=link(code, code, page, ""),
+        changelog_href=link(code, code, page, CHANGELOG),
+        timeline=timeline(strings) if page else "",
         **release_values(),
     )
     # Attribute values are escaped; body texts are trusted markup written in the JSON files.
-    for key in ("title", "description", "og_description", "hero_alt", "window_alt", "copied", "nav_label"):
+    for key in ATTRIBUTES:
         values[key] = html.escape(values[key], quote=True)
     out = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], template)
     return out
@@ -140,13 +216,16 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "site", out, dirs_exist_ok=True)
     template = (ROOT / "site-src/template.html").read_text("utf-8")
+    changelog = (ROOT / "site-src/changelog.html").read_text("utf-8")
     reference = load("en", None)
     for code, tag, direction, _ in LANGUAGES:
         strings = reference if code == "en" else load(code, reference)
-        page = render(template, code, tag, direction, strings)
-        target = out if code == "en" else out / code
-        target.mkdir(parents=True, exist_ok=True)
-        (target / "index.html").write_text(page, "utf-8")
+        for page, source in (("", template), (CHANGELOG, changelog)):
+            target = out / folder(code, page)
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "index.html").write_text(
+                render(source, code, tag, direction, strings, page), "utf-8"
+            )
     print(f"Built {len(LANGUAGES)} languages into {out}")
 
 

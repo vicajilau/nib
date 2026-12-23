@@ -88,5 +88,12 @@
  "type_from_the_tablet": "在平板电脑上打字",
  "type_from_the_tablet_text": "平板电脑的键盘，或连接到它的键盘，可以在电脑上打字，支持带重音的字符，以及 Ctrl+C、Alt+Tab 等快捷键。",
  "window_alt": "Nib 主窗口：已连接的平板电脑、Start Stream 按钮，以及声音和麦克风的开关",
- "window_caption": "你在电脑上会看到的界面。"
+ "window_caption": "你在电脑上会看到的界面。",
+ "changelog": "更新日志",
+ "changelog_title": "Nib 更新日志：每个版本的新变化",
+ "changelog_description": "Nib 的所有版本，从新到旧，附每个版本的变化。",
+ "changelog_heading": "Nib 的新变化",
+ "changelog_sub": "Nib 的所有版本，从新到旧。发布说明为英文。",
+ "changelog_latest": "最新",
+ "changelog_on_github": "在 GitHub 上查看此版本"
 }

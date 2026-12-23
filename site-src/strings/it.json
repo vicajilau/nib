@@ -88,5 +88,12 @@
  "type_from_the_tablet": "Scrivi dal tablet",
  "type_from_the_tablet_text": "La tastiera del tablet, o una collegata ad esso, scrive sul PC, accenti compresi, con scorciatoie come Ctrl+C e Alt+Tab.",
  "window_alt": "Finestra principale di Nib con un tablet collegato, il pulsante Start Stream e gli interruttori per audio e microfono",
- "window_caption": "Quello che vedrai sul PC."
+ "window_caption": "Quello che vedrai sul PC.",
+ "changelog": "Novità",
+ "changelog_title": "Novità di Nib: cosa cambia in ogni versione",
+ "changelog_description": "Tutte le versioni di Nib, dalla più recente alla più vecchia, con ciò che cambia in ciascuna.",
+ "changelog_heading": "Novità di Nib",
+ "changelog_sub": "Tutte le versioni di Nib, dalla più recente alla più vecchia. Le note sono in inglese.",
+ "changelog_latest": "Ultima",
+ "changelog_on_github": "Versione su GitHub"
 }

@@ -88,5 +88,12 @@
  "type_from_the_tablet": "Digite pelo tablet",
  "type_from_the_tablet_text": "O teclado do tablet, ou um conectado a ele, digita no seu PC, com acentos e atalhos como Ctrl+C e Alt+Tab.",
  "window_alt": "Janela principal do Nib com um tablet conectado, o botão Start Stream e os controles de som e microfone",
- "window_caption": "O que você verá no seu PC."
+ "window_caption": "O que você verá no seu PC.",
+ "changelog": "Novidades",
+ "changelog_title": "Novidades do Nib: o que muda em cada versão",
+ "changelog_description": "Todas as versões do Nib, da mais recente à mais antiga, com o que muda em cada uma.",
+ "changelog_heading": "Novidades do Nib",
+ "changelog_sub": "Todas as versões do Nib, da mais recente à mais antiga. As notas estão em inglês.",
+ "changelog_latest": "Mais recente",
+ "changelog_on_github": "Versão no GitHub"
 }

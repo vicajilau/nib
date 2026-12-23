@@ -24,3 +24,18 @@ document.querySelectorAll('.langs a').forEach((link) => {
     }
   });
 });
+
+// Release dates are written as 2026-12-22 and shown in the reader's language.
+document.querySelectorAll('time[datetime]').forEach((time) => {
+  const date = new Date(time.getAttribute('datetime') + 'T00:00:00');
+  if (Number.isNaN(date.getTime())) return;
+  try {
+    time.textContent = new Intl.DateTimeFormat(document.documentElement.lang, {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(date);
+  } catch {
+    // An unknown language tag keeps the date as written.
+  }
+});
