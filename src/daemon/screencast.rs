@@ -41,6 +41,38 @@ pub struct ScreencastPipeline {
     height: u32,
     pipeline: Option<gstreamer::Pipeline>,
     stop_signal: Option<Arc<AtomicBool>>,
+    /// The end of the pipeline, to ask the encoder for a key frame.
+    sink: Option<gstreamer::Element>,
+    /// Set when the capture starts again after a pause, so the video waits for a key frame.
+    resumed: Arc<AtomicBool>,
+}
+
+/// A hold on the running capture, to pause it and start it again from another task.
+#[derive(Clone)]
+pub struct CaptureHandle {
+    pipeline: gstreamer::Pipeline,
+    sink: gstreamer::Element,
+    resumed: Arc<AtomicBool>,
+}
+
+impl CaptureHandle {
+    /// Stops capturing and encoding. Nothing is sent until [`CaptureHandle::resume`].
+    pub fn pause(&self) {
+        if let Err(e) = self.pipeline.set_state(gstreamer::State::Paused) {
+            tracing::warn!("Couldn't pause the capture: {e}");
+        }
+    }
+
+    /// Captures again. The video restarts from a key frame, as the frames before the pause are
+    /// no use to the device.
+    pub fn resume(&self) {
+        self.resumed.store(true, Ordering::SeqCst);
+        if let Err(e) = self.pipeline.set_state(gstreamer::State::Playing) {
+            tracing::warn!("Couldn't resume the capture: {e}");
+            return;
+        }
+        ask_for_key_frame(&self.sink);
+    }
 }
 
 impl ScreencastPipeline {
@@ -51,7 +83,18 @@ impl ScreencastPipeline {
             height,
             pipeline: None,
             stop_signal: None,
+            sink: None,
+            resumed: Arc::default(),
         }
+    }
+
+    /// A hold on the running capture, once it has started.
+    pub fn handle(&self) -> Option<CaptureHandle> {
+        Some(CaptureHandle {
+            pipeline: self.pipeline.clone()?,
+            sink: self.sink.clone()?,
+            resumed: self.resumed.clone(),
+        })
     }
 
     /// Builds `key=value` property assignments for only the properties `element_name` actually
@@ -286,6 +329,8 @@ impl ScreencastPipeline {
         });
 
         let active_stream_sink = active_stream.clone();
+        let sink_element: gstreamer::Element = appsink.clone().upcast();
+        let resumed = self.resumed.clone();
         let mut gate = FrameGate::default();
         // The video is encoded at what the link can carry, up to the most the app asks for.
         let encoder = pipeline.by_name("enc");
@@ -305,6 +350,9 @@ impl ScreencastPipeline {
                     let is_key = !buffer.flags().contains(gstreamer::BufferFlags::DELTA_UNIT);
                     let congested = congestion.is_congested();
                     let now = std::time::Instant::now();
+                    if resumed.swap(false, Ordering::SeqCst) {
+                        gate.wait_for_key(now);
+                    }
                     if let (Some(kbps), Some(encoder)) = (bitrate.update(congested, now), &encoder)
                     {
                         tracing::debug!("Video bitrate now {kbps} kbit/s");
@@ -370,6 +418,7 @@ impl ScreencastPipeline {
             )));
         }
 
+        self.sink = Some(sink_element);
         self.pipeline = Some(pipeline);
         self.stop_signal = Some(stop_signal);
         Ok(())
@@ -500,5 +549,73 @@ mod tests {
                 )),
             "the encoder does not start at the most: {desc}"
         );
+    }
+
+    /// A real encoder stops producing frames when the capture is paused, and starts again from a
+    /// key frame when it is resumed. Skipped where x264 is missing.
+    #[test]
+    fn pausing_stops_the_frames_and_resuming_starts_them_from_a_key_frame() {
+        use gstreamer::prelude::*;
+        init_gst();
+        if gstreamer::ElementFactory::find("x264enc").is_none()
+            || gstreamer::ElementFactory::find("videotestsrc").is_none()
+        {
+            eprintln!("skipped: x264 or the test source is missing");
+            return;
+        }
+        let pipeline = gstreamer::parse::launch(
+            "videotestsrc is-live=true ! video/x-raw,width=320,height=240,framerate=30/1 ! \
+             x264enc tune=zerolatency key-int-max=10000 bframes=0 ! \
+             video/x-h264,stream-format=byte-stream ! appsink name=sink sync=false",
+        )
+        .unwrap()
+        .downcast::<gstreamer::Pipeline>()
+        .unwrap();
+        let sink = pipeline.by_name("sink").unwrap();
+        let appsink = sink
+            .clone()
+            .dynamic_cast::<gstreamer_app::AppSink>()
+            .unwrap();
+        let handle = CaptureHandle {
+            pipeline: pipeline.clone(),
+            sink,
+            resumed: Arc::default(),
+        };
+        pipeline.set_state(gstreamer::State::Playing).unwrap();
+        let second = gstreamer::ClockTime::from_seconds(1);
+        assert!(
+            appsink.try_pull_sample(second * 5).is_some(),
+            "no frames at all"
+        );
+
+        handle.pause();
+        // Whatever was already on its way is let through, then nothing more comes.
+        while appsink
+            .try_pull_sample(gstreamer::ClockTime::from_mseconds(200))
+            .is_some()
+        {}
+        assert!(
+            appsink
+                .try_pull_sample(gstreamer::ClockTime::from_mseconds(600))
+                .is_none(),
+            "frames kept coming while paused"
+        );
+        assert!(!handle.resumed.load(Ordering::SeqCst));
+
+        handle.resume();
+        assert!(
+            handle.resumed.load(Ordering::SeqCst),
+            "the restart was not noted"
+        );
+        let first_after = appsink
+            .try_pull_sample(second * 5)
+            .expect("no frames after resuming");
+        let is_key = !first_after
+            .buffer()
+            .unwrap()
+            .flags()
+            .contains(gstreamer::BufferFlags::DELTA_UNIT);
+        pipeline.set_state(gstreamer::State::Null).unwrap();
+        assert!(is_key, "the first frame after resuming is not a key frame");
     }
 }

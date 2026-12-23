@@ -29,6 +29,14 @@ pub struct FrameGate {
 }
 
 impl FrameGate {
+    /// Nothing is to be sent until a key frame, for instance after the capture was paused: the
+    /// frames before the pause are no use to the device. The encoder is assumed to have been
+    /// asked already, so it is only asked again after a while.
+    pub fn wait_for_key(&mut self, now: Instant) {
+        self.waiting_for_key = true;
+        self.asked_at = Some(now);
+    }
+
     /// Judges the next frame, given whether the link is behind and whether this frame is a key
     /// frame (one that does not depend on earlier frames).
     pub fn judge(&mut self, congested: bool, is_key_frame: bool, now: Instant) -> Verdict {
@@ -136,6 +144,35 @@ mod tests {
         assert!(!asked(gate.judge(true, false, later(t, 100))));
         assert!(!asked(gate.judge(true, false, later(t, 400))));
         assert!(asked(gate.judge(true, false, later(t, 600))));
+    }
+
+    #[test]
+    fn after_a_pause_only_a_key_frame_goes_out() {
+        let mut gate = FrameGate::default();
+        let t = Instant::now();
+        gate.wait_for_key(t);
+        // The link is fine, but the frames still to come depend on ones the device never saw.
+        assert_eq!(
+            gate.judge(false, false, later(t, 10)),
+            Verdict::Drop {
+                ask_for_key_frame: false
+            }
+        );
+        assert_eq!(gate.judge(false, true, later(t, 20)), Verdict::Send);
+        assert_eq!(gate.judge(false, false, later(t, 30)), Verdict::Send);
+    }
+
+    #[test]
+    fn after_a_pause_the_key_frame_is_asked_for_again_if_it_does_not_come() {
+        let mut gate = FrameGate::default();
+        let t = Instant::now();
+        gate.wait_for_key(t);
+        assert_eq!(
+            gate.judge(false, false, later(t, 700)),
+            Verdict::Drop {
+                ask_for_key_frame: true
+            }
+        );
     }
 
     #[test]

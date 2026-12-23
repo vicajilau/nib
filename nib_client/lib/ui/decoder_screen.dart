@@ -22,7 +22,8 @@ class DecoderScreen extends StatefulWidget {
   State<DecoderScreen> createState() => _DecoderScreenState();
 }
 
-class _DecoderScreenState extends State<DecoderScreen> {
+class _DecoderScreenState extends State<DecoderScreen>
+    with WidgetsBindingObserver {
   late final MediaDecoderEngine _decoderEngine;
   late final InputSocketClient _inputSocket;
   late final StylusInputHandler _stylusHandler;
@@ -74,6 +75,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
   void initState() {
     super.initState();
     _decoderEngine = MediaDecoderEngine();
+    WidgetsBinding.instance.addObserver(this);
     _inputSocket = InputSocketClient();
     _stylusHandler = StylusInputHandler(_inputSocket);
     _typing.selection = const TextSelection.collapsed(offset: 1);
@@ -158,6 +160,16 @@ class _DecoderScreenState extends State<DecoderScreen> {
         if (mounted) setState(() => _micLabelOpen = false);
       });
     }
+  }
+
+  /// Tells the computer when the screen goes out of view (the screen is turned off, or another
+  /// app comes in front) and when it is back, so the computer does not encode video for nobody.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final inView =
+        state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive;
+    _inputSocket.sendVisibility(inView);
   }
 
   void _onDecoderStateChanged() {
@@ -324,6 +336,7 @@ class _DecoderScreenState extends State<DecoderScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controlsTimer?.cancel();
     _micLabelTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);

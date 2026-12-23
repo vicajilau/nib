@@ -21,6 +21,11 @@ class InputSocketClient {
   /// loop, and cleared by the next explicit [connect].
   bool _closedByCaller = false;
 
+  /// Whether the screen is being looked at. The host stops encoding video while it is not, and
+  /// is told again after every reconnection, since it knows nothing of what happened while the
+  /// connection was down.
+  bool _visible = true;
+
   String _host = '127.0.0.1';
   int _port = 6001;
 
@@ -100,6 +105,9 @@ class InputSocketClient {
         onError: (Object e) => _handleDrop('socket error: $e'),
         cancelOnError: true,
       );
+
+      // A new connection starts with the host believing the screen is in view.
+      if (!_visible) sendVisibility(false);
 
       debugPrint('SUCCESS: Input Socket Connected to $host:$port');
     } catch (e) {
@@ -199,6 +207,19 @@ class InputSocketClient {
 
   void sendKeyUp(int keysym) =>
       _sendPacket(buildKeyPacket(keysym, eventType: keyUp));
+
+  /// Event type of the packet that says whether the screen is in view.
+  static const int visibility = 0x20;
+
+  /// Tells the host whether the screen is in view, so it can stop encoding video that nobody
+  /// sees and start again, from a key frame, as soon as it is. Hosts that do not know the
+  /// packet ignore it.
+  void sendVisibility(bool visible) {
+    _visible = visible;
+    _sendPacket(
+      buildBinaryPacket(eventType: visibility, slotOrFlags: visible ? 1 : 0),
+    );
+  }
 
   /// Sends a raw 20-byte binary packet payload over the connected socket.
   void _sendPacket(Uint8List packet) {

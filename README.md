@@ -47,6 +47,7 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 ## Key Features
 
 - **Low-latency video streaming**: Hardware-accelerated H.264 encoding on the host (VA-API / NVENC, with a software fallback) decoded via Android's `MediaCodec` on the device.
+- **Saves power when nobody is looking**: when the tablet's screen is turned off or another app is in front for more than five seconds, the computer stops capturing and encoding video, and starts again from the moment the screen is back. Sound, microphone and typing keep working meanwhile.
 - **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions, using deterministic port-pair allocation (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
 - **No display settings to get right**: the stream is always the size of the device's own screen; you only choose between extending the desktop and mirroring it.
 - **Automatic device classification**: Detects whether a connected Android device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) from the name and screen size the app reports when the device connects.

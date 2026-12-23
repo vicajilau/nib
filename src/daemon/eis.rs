@@ -251,7 +251,7 @@ impl Injector {
                 self.press(false);
             }
             // Typing goes through the portal, so keys never get here.
-            InputEvent::Key { .. } => {}
+            InputEvent::Key { .. } | InputEvent::Visibility { .. } => {}
         }
         self.flush();
     }
