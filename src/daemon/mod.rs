@@ -1,5 +1,6 @@
 pub mod audio;
 pub mod auth;
+pub mod bitrate;
 pub mod eis;
 pub mod error;
 pub mod frame_gate;

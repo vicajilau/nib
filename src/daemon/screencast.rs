@@ -1,4 +1,5 @@
 use crate::daemon::auth::{verify_then, Token};
+use crate::daemon::bitrate::{self, Bitrate};
 use crate::daemon::frame_gate::{ask_for_key_frame, FrameGate, Verdict};
 use crate::daemon::mux::Congestion;
 use crate::daemon::sync::lock;
@@ -72,6 +73,8 @@ impl ScreencastPipeline {
     ///
     /// A hardware encoder is preferred when GStreamer has one; x264 is the software fallback.
     fn detect_encoder_pipeline_string() -> String {
+        let max = bitrate::MAX_KBPS.to_string();
+        let max_bps = (bitrate::MAX_KBPS * 1000).to_string();
         if gstreamer::ElementFactory::find("nvh264enc").is_some() {
             tracing::info!("Selected NVIDIA NVENC Hardware Encoder (nvh264enc) [Zero Latency]");
             let props = Self::supported_properties(
@@ -80,35 +83,35 @@ impl ScreencastPipeline {
                     ("zerolatency", "true"),
                     ("tune", "ultra-low-latency"),
                     ("rc-mode", "cbr"),
-                    ("bitrate", "12000"),
+                    ("bitrate", max.as_str()),
                     ("gop-size", "30"),
                     ("bframes", "0"),
                 ],
             );
-            format!("nvh264enc {}", props)
+            format!("nvh264enc name=enc {}", props)
         } else if gstreamer::ElementFactory::find("vah264enc").is_some() {
             tracing::info!("Selected VA-API Hardware Encoder (vah264enc)");
             let props = Self::supported_properties(
                 "vah264enc",
                 &[
                     ("rate-control", "cbr"),
-                    ("bitrate", "12000"),
+                    ("bitrate", max.as_str()),
                     ("gop-size", "30"),
                     ("bframes", "0"),
                 ],
             );
-            format!("vah264enc {}", props)
+            format!("vah264enc name=enc {}", props)
         } else if gstreamer::ElementFactory::find("vaapih264enc").is_some() {
             tracing::info!("Selected VA-API Hardware Encoder (vaapih264enc)");
             let props = Self::supported_properties(
                 "vaapih264enc",
                 &[
                     ("rate-control", "cbr"),
-                    ("bitrate", "12000"),
+                    ("bitrate", max.as_str()),
                     ("keyframe-period", "30"),
                 ],
             );
-            format!("vaapih264enc {}", props)
+            format!("vaapih264enc name=enc {}", props)
         } else if gstreamer::ElementFactory::find("x264enc").is_some() {
             tracing::info!("Selected x264 Software Encoder (x264enc) [Zero Latency]");
             let props = Self::supported_properties(
@@ -116,7 +119,7 @@ impl ScreencastPipeline {
                 &[
                     ("tune", "zerolatency"),
                     ("speed-preset", "ultrafast"),
-                    ("bitrate", "12000"),
+                    ("bitrate", max.as_str()),
                     ("key-int-max", "30"),
                     ("bframes", "0"),
                     ("threads", "4"),
@@ -124,14 +127,14 @@ impl ScreencastPipeline {
                     ("rc-lookahead", "0"),
                 ],
             );
-            format!("x264enc {}", props)
+            format!("x264enc name=enc {}", props)
         } else {
             tracing::info!("Selected OpenH264 Software Encoder (openh264enc)");
             let props = Self::supported_properties(
                 "openh264enc",
-                &[("gop-size", "30"), ("bitrate", "12000000")],
+                &[("gop-size", "30"), ("bitrate", max_bps.as_str())],
             );
-            format!("openh264enc {}", props)
+            format!("openh264enc name=enc {}", props)
         }
     }
 
@@ -284,6 +287,13 @@ impl ScreencastPipeline {
 
         let active_stream_sink = active_stream.clone();
         let mut gate = FrameGate::default();
+        // The video is encoded at what the link can carry, up to the most the app asks for.
+        let encoder = pipeline.by_name("enc");
+        let units = encoder
+            .as_ref()
+            .and_then(|e| e.factory())
+            .map_or(1, |f| bitrate::units_per_kbps(f.name().as_str()));
+        let mut bitrate = Bitrate::new();
         appsink.set_callbacks(
             AppSinkCallbacks::builder()
                 .new_sample(move |appsink| {
@@ -293,7 +303,14 @@ impl ScreencastPipeline {
                     let buffer = sample.buffer().ok_or(gstreamer::FlowError::Error)?;
                     // A link that cannot keep up gets fewer frames, not later ones.
                     let is_key = !buffer.flags().contains(gstreamer::BufferFlags::DELTA_UNIT);
-                    match gate.judge(congestion.is_congested(), is_key, std::time::Instant::now()) {
+                    let congested = congestion.is_congested();
+                    let now = std::time::Instant::now();
+                    if let (Some(kbps), Some(encoder)) = (bitrate.update(congested, now), &encoder)
+                    {
+                        tracing::debug!("Video bitrate now {kbps} kbit/s");
+                        encoder.set_property_from_str("bitrate", &(kbps * units).to_string());
+                    }
+                    match gate.judge(congested, is_key, now) {
                         Verdict::Send => {}
                         Verdict::Drop {
                             ask_for_key_frame: ask,
@@ -466,5 +483,22 @@ mod tests {
         assert!(desc.contains("width=2560"));
         assert!(desc.contains("height=1600"));
         assert!(desc.contains("pixel-aspect-ratio=1/1"));
+    }
+    #[test]
+    fn the_encoder_is_named_so_its_bitrate_can_follow_the_link() {
+        init_gst();
+        let desc = ScreencastPipeline::new(1920, 1200).build_pipeline_desc(Some(1), None);
+        assert!(
+            desc.contains(" name=enc "),
+            "the encoder has no name: {desc}"
+        );
+        assert!(
+            desc.contains(&format!("bitrate={}", crate::daemon::bitrate::MAX_KBPS))
+                || desc.contains(&format!(
+                    "bitrate={}",
+                    crate::daemon::bitrate::MAX_KBPS * 1000
+                )),
+            "the encoder does not start at the most: {desc}"
+        );
     }
 }
