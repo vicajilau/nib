@@ -52,8 +52,6 @@ impl NibWindow {
         glib::Object::builder()
             .property("application", app)
             .property("title", "Nib")
-            .property("default-width", 800)
-            .property("default-height", 600)
             .build()
     }
 
