@@ -16,7 +16,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("medium_recommended", "Recomendado"),
     ("medium_stop_to_change", "Pare a transmissão para trocar de conexão"),
     ("wifi_waiting_pair", "Aguardando pareamento • Toque em Parear"),
-    ("wifi_offline", "Fora da rede • Abra o app Nib no dispositivo ou esqueça-o se ele não existir mais"),
+    ("wifi_offline", "Fora da rede • Abra o app Nib no dispositivo. Se o app foi reinstalado ou o dispositivo não existe mais, esqueça-o e pareie-o de novo"),
     ("pair_code_title", "O dispositivo mostra este código?"),
     ("pair_code_body", "Compare com o código na tela do dispositivo. Só pareie se forem idênticos."),
     ("pair_match", "São iguais"),
@@ -50,4 +50,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("mic_failed", "Não foi possível configurar o tablet como microfone."),
     ("mode_extend", "Estender"),
     ("mode_mirror", "Espelhar"),
+    ("wifi_reinstalled", "Este dispositivo pode ter sido reinstalado • Substitua este pareamento e abra o Nib no dispositivo para pareá-lo de novo"),
+    ("replace_pairing", "Substituir"),
+    ("replace_next", "Abra o Nib no dispositivo e pareie-o a partir desta lista"),
 ];

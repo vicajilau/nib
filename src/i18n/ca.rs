@@ -36,7 +36,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ),
     (
         "wifi_offline",
-        "No és a la xarxa • Obriu l'app Nib al dispositiu, o oblideu-lo si ja no existeix",
+        "No és a la xarxa • Obriu l'app Nib al dispositiu. Si l'app s'ha reinstal·lat o el dispositiu ja no existeix, oblideu-lo i torneu-lo a aparellar",
     ),
     ("pair_code_title", "El dispositiu mostra aquest codi?"),
     (
@@ -98,4 +98,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("mic_failed", "No s'ha pogut configurar la tauleta com a micròfon."),
     ("mode_extend", "Estén"),
     ("mode_mirror", "Duplica"),
+    ("wifi_reinstalled", "Pot ser que aquest dispositiu s'hagi reinstal·lat • Substituïu aquest aparellament i obriu Nib al dispositiu per aparellar-lo de nou"),
+    ("replace_pairing", "Substitueix"),
+    ("replace_next", "Obriu Nib al dispositiu i aparelleu-lo des d'aquesta llista"),
 ];
