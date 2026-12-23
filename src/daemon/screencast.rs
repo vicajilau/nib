@@ -555,18 +555,25 @@ mod tests {
             desc.contains(" name=enc "),
             "the encoder has no name: {desc}"
         );
-        assert!(
-            desc.contains(&format!("bitrate={}", crate::daemon::bitrate::MAX_KBPS))
-                || desc.contains(&format!(
-                    "bitrate={}",
-                    crate::daemon::bitrate::MAX_KBPS * 1000
-                )),
-            "the encoder does not start at the most: {desc}"
-        );
+
+        // Which properties the encoder gets depends on what the machine can actually make: an
+        // encoder that is installed but cannot be created (a missing library) exposes none, and
+        // so is given none.
+        let encoder = ScreencastPipeline::detect_encoder_pipeline_string();
+        let factory = encoder.split_whitespace().next().unwrap().to_string();
+        let exposes_bitrate = gstreamer::ElementFactory::make(&factory)
+            .build()
+            .is_ok_and(|element| element.has_property("bitrate"));
+        if exposes_bitrate {
+            let max = crate::daemon::bitrate::MAX_KBPS;
+            let units = crate::daemon::bitrate::units_per_kbps(&factory);
+            assert!(
+                desc.contains(&format!("bitrate={}", max * units)),
+                "the encoder does not start at the most: {desc}"
+            );
+        }
     }
 
-    /// A real encoder stops producing frames when the capture is paused, and starts again from a
-    /// key frame when it is resumed. Skipped where x264 is missing.
     #[test]
     fn pausing_stops_the_frames_and_resuming_starts_them_from_a_key_frame() {
         use gstreamer::prelude::*;
