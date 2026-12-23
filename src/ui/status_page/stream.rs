@@ -131,7 +131,7 @@ impl ConnectionStatusPage {
         // Reserved up front, on the GTK thread, so the slot is claimed before any other device
         // can be handled and so an exhausted pool is reported instead of failing later inside
         // the pipeline's `TcpListener::bind`.
-        let Some((v_port, i_port)) = self.ports_for_serial(serial) else {
+        let Some((v_port, i_port)) = self.imp().port_slots.borrow_mut().ports_for(serial) else {
             self.notify_user(i18n::tr("no_free_ports"), "no-free-ports");
             return;
         };
