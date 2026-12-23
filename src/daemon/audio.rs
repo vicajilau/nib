@@ -85,12 +85,16 @@ pub(crate) fn quoted(text: &str) -> String {
 }
 
 /// The properties of the output node, as the recorder takes them.
+///
+/// The `application.id` is what the sound system files a remembered volume under, ahead of the
+/// application's name, which here is always the recorder's. Without it every device's output
+/// would share one volume, and lowering a tablet's would lower every tablet's, for good.
 fn properties(node_name: &str, description: &str) -> String {
     format!(
-        "media.class=Audio/Sink node.name={} node.description={} node.virtual=true \
-         device.icon-name={ICON}",
-        quoted(node_name),
-        quoted(description)
+        "media.class=Audio/Sink node.name={name} node.description={} node.virtual=true \
+         application.id={name} device.icon-name={ICON}",
+        quoted(description),
+        name = quoted(node_name),
     )
 }
 
@@ -338,9 +342,28 @@ mod tests {
             line,
             "media.class=Audio/Sink node.name=\"nib-x\" \
              node.description=\"Nib \u{2013} Tab node.name=evil  x (abcd)\" node.virtual=true \
-             device.icon-name=dev.victorcarreras.Nib"
+             application.id=\"nib-x\" device.icon-name=dev.victorcarreras.Nib"
         );
-        assert_eq!(line.matches('"').count(), 4);
+        assert_eq!(line.matches('"').count(), 6);
+    }
+
+    #[test]
+    fn each_device_has_an_application_id_of_its_own_to_keep_its_volume_apart() {
+        let id = |line: &str| {
+            line.split_whitespace()
+                .find(|part| part.starts_with("application.id="))
+                .map(str::to_string)
+        };
+        let a = properties(&node_name("usb:c10dd0800e5c"), "Nib \u{2013} A");
+        let b = properties(&node_name("usb:a1b2c3d4f6a7"), "Nib \u{2013} B");
+        assert!(id(&a).is_some());
+        assert_ne!(id(&a), id(&b), "two devices share a remembered volume");
+        // The microphone is another thing from the same device's speaker.
+        let mic = crate::daemon::mic::properties(
+            &crate::daemon::mic::node_name("usb:c10dd0800e5c"),
+            "Nib \u{2013} A",
+        );
+        assert_ne!(id(&a), id(&mic));
     }
 
     #[test]

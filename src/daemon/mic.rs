@@ -36,14 +36,15 @@ pub fn node_name(key: &str) -> String {
     format!("{}-mic", crate::daemon::audio::node_name(key))
 }
 
-/// The properties of the input node, as the player takes them.
-fn properties(node_name: &str, description: &str) -> String {
+/// The properties of the input node, as the player takes them. The `application.id` keeps each
+/// device's remembered volume apart from the others', as for the output (see `audio`).
+pub(crate) fn properties(node_name: &str, description: &str) -> String {
     format!(
-        "media.class=Audio/Source node.name={} node.description={} audio.position=[MONO] \
-         device.icon-name={}",
-        quoted(node_name),
+        "media.class=Audio/Source node.name={name} node.description={} audio.position=[MONO] \
+         application.id={name} device.icon-name={}",
         quoted(description),
-        crate::daemon::audio::ICON
+        crate::daemon::audio::ICON,
+        name = quoted(node_name),
     )
 }
 
@@ -366,7 +367,7 @@ mod tests {
             line,
             "media.class=Audio/Source node.name=\"nib-x-mic\" \
              node.description=\"Nib \u{2013} Tab node.name=evil\" audio.position=[MONO] \
-             device.icon-name=dev.victorcarreras.Nib"
+             application.id=\"nib-x-mic\" device.icon-name=dev.victorcarreras.Nib"
         );
     }
 
