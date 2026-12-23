@@ -10,6 +10,7 @@ pub mod input_injector;
 pub mod keyboard;
 pub mod mic;
 pub mod mux;
+pub mod permission;
 pub mod presence;
 pub mod screencast;
 pub mod sync;

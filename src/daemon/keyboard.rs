@@ -12,7 +12,7 @@ use crate::daemon::input_injector::{KeyAction, KeyEvent};
 use ashpd::desktop::remote_desktop::{
     DeviceType, KeyState, NotifyKeyboardKeysymOptions, RemoteDesktop, SelectDevicesOptions,
 };
-use ashpd::desktop::Session;
+use ashpd::desktop::{PersistMode, Session};
 use std::collections::HashSet;
 use tokio::sync::mpsc;
 
@@ -62,16 +62,25 @@ pub fn plan(held: &mut HashSet<u32>, event: KeyEvent) -> Vec<(u32, KeyState)> {
 async fn open_session() -> Result<(RemoteDesktop, Session<RemoteDesktop>), ashpd::Error> {
     let remote_desktop = RemoteDesktop::new().await?;
     let session = remote_desktop.create_session(Default::default()).await?;
+    let remembered = super::permission::load("keyboard");
     remote_desktop
         .select_devices(
             &session,
-            SelectDevicesOptions::default().set_devices(DeviceType::KEYBOARD),
+            SelectDevicesOptions::default()
+                .set_devices(DeviceType::KEYBOARD)
+                .set_persist_mode(PersistMode::ExplicitlyRevoked)
+                .set_restore_token(remembered.as_deref()),
         )
         .await?;
-    remote_desktop
+    let response = remote_desktop
         .start(&session, None, Default::default())
         .await?
         .response()?;
+    tracing::debug!(
+        "Portal restore token for the keyboard: {}",
+        response.restore_token().is_some()
+    );
+    super::permission::save("keyboard", response.restore_token());
     Ok((remote_desktop, session))
 }
 

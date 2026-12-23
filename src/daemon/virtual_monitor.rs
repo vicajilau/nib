@@ -50,11 +50,22 @@ impl VirtualMonitorManager {
         let remote_desktop = RemoteDesktop::new().await?;
         let session = remote_desktop.create_session(Default::default()).await?;
 
+        let purpose = match mode {
+            DisplayMode::Mirror => "display-mirror",
+            DisplayMode::Extend => "display-extend",
+        };
+        let remembered = super::permission::load(purpose);
+        tracing::debug!(
+            "Remembered permission for {purpose}: {}",
+            remembered.is_some()
+        );
         remote_desktop
             .select_devices(
                 &session,
                 SelectDevicesOptions::default()
-                    .set_devices(DeviceType::POINTER | DeviceType::TOUCHSCREEN),
+                    .set_devices(DeviceType::POINTER | DeviceType::TOUCHSCREEN)
+                    .set_persist_mode(PersistMode::ExplicitlyRevoked)
+                    .set_restore_token(remembered.as_deref()),
             )
             .await?;
 
@@ -71,8 +82,7 @@ impl VirtualMonitorManager {
                 SelectSourcesOptions::default()
                     .set_cursor_mode(CursorMode::EMBEDDED)
                     .set_sources(requested)
-                    .set_multiple(false)
-                    .set_persist_mode(PersistMode::DoNot),
+                    .set_multiple(false),
             )
             .await?;
 
@@ -80,6 +90,11 @@ impl VirtualMonitorManager {
             .start(&session, None, Default::default())
             .await?
             .response()?;
+        tracing::debug!(
+            "Portal restore token for {purpose}: {}",
+            response.restore_token().is_some()
+        );
+        super::permission::save(purpose, response.restore_token());
         let stream = response
             .streams()
             .first()
