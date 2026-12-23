@@ -97,6 +97,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get wifiPairFailed => 'O pareamento não foi concluído';
 
   @override
+  String wifiPairedWith(String name) {
+    return 'Pareado com $name';
+  }
+
+  @override
+  String get wifiPairedNext =>
+      'Agora inicie a transmissão a partir desse computador.';
+
+  @override
   String get wifiClose => 'Fechar';
 
   @override

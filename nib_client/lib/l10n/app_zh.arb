@@ -27,6 +27,8 @@
   "wifiComputerName": "电脑 {id}",
   "wifiPaired": "电脑已配对",
   "wifiPairFailed": "配对未完成",
+  "wifiPairedWith": "已与 {name} 配对",
+  "wifiPairedNext": "现在请在该电脑上开始串流。",
   "wifiClose": "关闭",
   "updateAvailable": "有可用更新：{version}",
   "keyboardTooltip": "键盘",

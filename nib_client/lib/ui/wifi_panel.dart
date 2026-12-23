@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
@@ -19,11 +21,47 @@ Future<void> showWifiPanel(
   );
 }
 
-class _WifiPanel extends StatelessWidget {
+class _WifiPanel extends StatefulWidget {
   const _WifiPanel({required this.wifi, required this.streaming});
 
   final WifiPairing wifi;
   final ValueListenable<bool> streaming;
+
+  @override
+  State<_WifiPanel> createState() => _WifiPanelState();
+}
+
+class _WifiPanelState extends State<_WifiPanel> {
+  StreamSubscription<PairingResult>? _endings;
+
+  /// Whether the last attempt made from here failed; said in the panel itself, where the
+  /// person is looking, until they try again.
+  bool _failed = false;
+
+  WifiPairing get wifi => widget.wifi;
+  ValueListenable<bool> get streaming => widget.streaming;
+
+  @override
+  void initState() {
+    super.initState();
+    _endings = wifi.endings.listen((result) {
+      if (!mounted) return;
+      if (result == PairingResult.paired) {
+        // Nothing left to do here: the waiting screen says who was paired.
+        if (ModalRoute.of(context)?.isCurrent == true) {
+          Navigator.of(context).pop();
+        }
+      } else {
+        setState(() => _failed = true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _endings?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,10 +122,32 @@ class _WifiPanel extends StatelessWidget {
               )
             else
               FilledButton.icon(
-                onPressed: wifi.startPairing,
+                onPressed: () {
+                  setState(() => _failed = false);
+                  wifi.startPairing();
+                },
                 icon: const Icon(Icons.wifi),
                 label: Text(l10n.wifiPairStart),
               ),
+            if (_failed && !wifi.waiting) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: Color(0xFFFF7B63),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      l10n.wifiPairFailed,
+                      style: const TextStyle(color: Color(0xFFFF7B63)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 24),
             Text(
               l10n.wifiPairedComputers,

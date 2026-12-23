@@ -97,6 +97,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get wifiPairFailed => 'Сопряжение не завершено';
 
   @override
+  String wifiPairedWith(String name) {
+    return 'Сопряжено с $name';
+  }
+
+  @override
+  String get wifiPairedNext =>
+      'Теперь запустите трансляцию с этого компьютера.';
+
+  @override
   String get wifiClose => 'Закрыть';
 
   @override

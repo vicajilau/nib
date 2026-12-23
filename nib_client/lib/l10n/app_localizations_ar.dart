@@ -97,6 +97,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wifiPairFailed => 'لم يكتمل الإقران';
 
   @override
+  String wifiPairedWith(String name) {
+    return 'تم الاقتران مع $name';
+  }
+
+  @override
+  String get wifiPairedNext => 'ابدأ البث الآن من ذلك الحاسوب.';
+
+  @override
   String get wifiClose => 'إغلاق';
 
   @override

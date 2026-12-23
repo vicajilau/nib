@@ -70,6 +70,44 @@ void main() {
     expect(find.text('Connect over Wi-Fi'), findsNothing);
   });
 
+  Future<void> pairingEnds(bool success) {
+    return TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            MethodCall('onPairingEnded', {'success': success}),
+          ),
+          (_) {},
+        );
+  }
+
+  testWidgets('closes itself once a computer is paired', (tester) async {
+    await open(tester);
+    expect(find.text('Connect over Wi-Fi'), findsOneWidget);
+    await tester.runAsync(() => pairingEnds(true));
+    await tester.pumpAndSettle();
+    expect(find.text('Connect over Wi-Fi'), findsNothing);
+  });
+
+  testWidgets('a failed pairing is said in the panel, which stays open', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.runAsync(() => pairingEnds(false));
+    await tester.pumpAndSettle();
+    expect(find.text('Connect over Wi-Fi'), findsOneWidget);
+    expect(find.text('Pairing was not completed'), findsOneWidget);
+
+    // Trying again clears it.
+    await tester.tap(find.text('Pair a computer'));
+    await tester.pump();
+    expect(find.text('Pairing was not completed'), findsNothing);
+
+    // Leave no pairing window open behind the test.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('the Close button still closes it', (tester) async {
     await open(tester);
     await tester.tap(find.text('Close'));

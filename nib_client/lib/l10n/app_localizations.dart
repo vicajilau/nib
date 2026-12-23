@@ -277,6 +277,18 @@ abstract class AppLocalizations {
   /// **'Pairing was not completed'**
   String get wifiPairFailed;
 
+  /// Shown on the waiting screen after pairing, naming the computer
+  ///
+  /// In en, this message translates to:
+  /// **'Paired with {name}'**
+  String wifiPairedWith(String name);
+
+  /// No description provided for @wifiPairedNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Now start the stream from that computer.'**
+  String get wifiPairedNext;
+
   /// No description provided for @wifiClose.
   ///
   /// In en, this message translates to:

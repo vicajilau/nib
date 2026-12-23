@@ -97,6 +97,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get wifiPairFailed => 'L\'association n\'a pas abouti';
 
   @override
+  String wifiPairedWith(String name) {
+    return 'Associé à $name';
+  }
+
+  @override
+  String get wifiPairedNext =>
+      'Lancez maintenant la diffusion depuis cet ordinateur.';
+
+  @override
   String get wifiClose => 'Fermer';
 
   @override

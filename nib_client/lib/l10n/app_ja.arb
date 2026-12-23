@@ -27,6 +27,8 @@
   "wifiComputerName": "コンピューター {id}",
   "wifiPaired": "コンピューターをペアリングしました",
   "wifiPairFailed": "ペアリングが完了しませんでした",
+  "wifiPairedWith": "{name} とペアリングしました",
+  "wifiPairedNext": "そのコンピューターからストリームを開始してください。",
   "wifiClose": "閉じる",
   "updateAvailable": "アップデートがあります：{version}",
   "keyboardTooltip": "キーボード",

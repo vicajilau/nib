@@ -27,6 +27,8 @@
   "wifiComputerName": "Ordinador {id}",
   "wifiPaired": "Ordinador aparellat",
   "wifiPairFailed": "No s'ha completat l'aparellament",
+  "wifiPairedWith": "Aparellat amb {name}",
+  "wifiPairedNext": "Ara inicieu l'stream des d'aquest equip.",
   "wifiClose": "Tanca",
   "updateAvailable": "Actualització disponible: {version}",
   "keyboardTooltip": "Teclat",

@@ -87,6 +87,46 @@ void main() {
     },
   );
 
+  test(
+    'the computer that was just paired is told apart from the others',
+    () async {
+      final wifi = WifiPairing(channel: channel);
+      await wifi.refresh();
+      final ended = <PairingResult>[];
+      wifi.endings.listen(ended.add);
+
+      paired = [
+        {'fingerprint': 'a' * 64, 'name': 'Study PC'},
+        {'fingerprint': 'c' * 64, 'name': 'Laptop'},
+      ];
+      await fromNative('onPairingEnded', {'success': true});
+      await Future<void>.delayed(Duration.zero);
+      expect(wifi.justPaired, PairedComputer('c' * 64, 'Laptop'));
+      expect(ended, [PairingResult.paired]);
+
+      await wifi.startPairing();
+      expect(wifi.justPaired, isNull, reason: 'a new attempt starts clean');
+    },
+  );
+
+  test('pairing again a computer already listed names no new one', () async {
+    final wifi = WifiPairing(channel: channel);
+    await wifi.refresh();
+    await fromNative('onPairingEnded', {'success': true});
+    expect(wifi.result, PairingResult.paired);
+    expect(wifi.justPaired, isNull);
+  });
+
+  test('a failed pairing names nobody and is announced once', () async {
+    final wifi = WifiPairing(channel: channel);
+    final ended = <PairingResult>[];
+    wifi.endings.listen(ended.add);
+    await fromNative('onPairingEnded', {'success': false});
+    await Future<void>.delayed(Duration.zero);
+    expect(wifi.justPaired, isNull);
+    expect(ended, [PairingResult.failed]);
+  });
+
   test('the list is reloaded when a computer asks to be forgotten', () async {
     final wifi = WifiPairing(channel: channel);
     await wifi.refresh();

@@ -95,6 +95,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get wifiPairFailed => 'ペアリングが完了しませんでした';
 
   @override
+  String wifiPairedWith(String name) {
+    return '$name とペアリングしました';
+  }
+
+  @override
+  String get wifiPairedNext => 'そのコンピューターからストリームを開始してください。';
+
+  @override
   String get wifiClose => '閉じる';
 
   @override

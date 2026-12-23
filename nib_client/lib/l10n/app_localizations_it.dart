@@ -97,6 +97,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get wifiPairFailed => 'Associazione non completata';
 
   @override
+  String wifiPairedWith(String name) {
+    return 'Abbinato a $name';
+  }
+
+  @override
+  String get wifiPairedNext => 'Ora avvia lo stream da quel computer.';
+
+  @override
   String get wifiClose => 'Chiudi';
 
   @override

@@ -95,6 +95,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get wifiPairFailed => '페어링이 완료되지 않았습니다';
 
   @override
+  String wifiPairedWith(String name) {
+    return '$name와(과) 페어링됨';
+  }
+
+  @override
+  String get wifiPairedNext => '이제 해당 컴퓨터에서 스트림을 시작하세요.';
+
+  @override
   String get wifiClose => '닫기';
 
   @override
