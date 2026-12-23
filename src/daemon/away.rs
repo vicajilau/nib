@@ -18,20 +18,27 @@ struct State {
     asleep: bool,
     /// When the computer last stopped being away.
     back_at: Option<Instant>,
+    /// When the computer last became away.
+    began_at: Option<Instant>,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     locked: false,
     asleep: false,
     back_at: None,
+    began_at: None,
 });
 
 fn update(change: impl FnOnce(&mut State)) {
     let mut state = super::sync::lock(&STATE);
     let was_away = state.locked || state.asleep;
     change(&mut state);
-    if was_away && !(state.locked || state.asleep) {
+    let is_away = state.locked || state.asleep;
+    if was_away && !is_away {
         state.back_at = Some(Instant::now());
+    }
+    if !was_away && is_away {
+        state.began_at = Some(Instant::now());
     }
 }
 
@@ -51,11 +58,13 @@ pub fn is_away() -> bool {
     state.locked || state.asleep
 }
 
-/// Whether a stream that has just been found closed was most likely closed by the computer being
-/// locked or put to sleep, rather than by the user.
-pub fn explains_a_closed_stream() -> bool {
+/// Whether a stream that closed at `closed_at` was most likely closed by the computer being
+/// locked or put to sleep, rather than by the user. The desktop can announce the lock a moment
+/// after the session closes, so this can turn true some seconds after the closure.
+pub fn explains_a_closed_stream(closed_at: Instant) -> bool {
     let state = super::sync::lock(&STATE);
-    state.locked || state.asleep || state.back_at.is_some_and(|back| back.elapsed() < AFTERMATH)
+    let near = |moment: Option<Instant>| moment.is_some_and(|m| m + AFTERMATH >= closed_at);
+    state.locked || state.asleep || near(state.back_at) || near(state.began_at)
 }
 
 /// Follows the lock and sleep signals of the desktop for as long as the application runs. Must
@@ -113,9 +122,10 @@ mod tests {
         set_asleep(false);
         assert!(!is_away());
 
+        let long_ago = Instant::now() - AFTERMATH - Duration::from_secs(5);
         set_locked(true);
         assert!(is_away());
-        assert!(explains_a_closed_stream());
+        assert!(explains_a_closed_stream(Instant::now()));
 
         set_asleep(true);
         set_locked(false);
@@ -124,11 +134,21 @@ mod tests {
         set_asleep(false);
         assert!(!is_away());
         assert!(
-            explains_a_closed_stream(),
+            explains_a_closed_stream(Instant::now()),
             "a stream found closed just after coming back still counts"
         );
 
-        update(|s| s.back_at = Some(Instant::now() - AFTERMATH - Duration::from_secs(1)));
-        assert!(!explains_a_closed_stream(), "long after, it was the user");
+        update(|s| {
+            s.back_at = Some(long_ago);
+            s.began_at = Some(long_ago);
+        });
+        assert!(
+            !explains_a_closed_stream(Instant::now()),
+            "long after, it was the user"
+        );
+        assert!(
+            explains_a_closed_stream(long_ago),
+            "a stream that closed during that time was not"
+        );
     }
 }

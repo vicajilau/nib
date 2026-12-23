@@ -29,25 +29,44 @@ impl ConnectionStatusPage {
         });
     }
 
-    /// Starts again the streams that the computer's lock or sleep ended, once the user is back
-    /// and the device can be reached. A device that doesn't return soon is given up on.
+    /// Settles the streams that ended without the user stopping them. Those the computer's lock
+    /// or sleep explains are started again once the user is back and the device can be reached,
+    /// and a device that doesn't return soon is given up on. The others are reported as stopped
+    /// from the system.
     fn restart_after_away(&self, devices: &[String]) {
         const GIVE_UP: std::time::Duration = std::time::Duration::from_secs(600);
-        if crate::daemon::away::is_away() {
-            return;
+        const SETTLE: std::time::Duration = std::time::Duration::from_secs(8);
+        let imp = self.imp();
+        let mut to_start = Vec::new();
+        let mut by_the_system = Vec::new();
+        {
+            let mut waiting = imp.to_restart.borrow_mut();
+            waiting.retain(|serial, closed_at| {
+                if crate::daemon::away::explains_a_closed_stream(*closed_at) {
+                    if closed_at.elapsed() > GIVE_UP {
+                        return false;
+                    }
+                    if !crate::daemon::away::is_away() && devices.contains(serial) {
+                        to_start.push(serial.clone());
+                        return false;
+                    }
+                    true
+                } else if closed_at.elapsed() > SETTLE {
+                    by_the_system.push(serial.clone());
+                    false
+                } else {
+                    true
+                }
+            });
         }
-        let ready: Vec<String> = {
-            let mut waiting = self.imp().to_restart.borrow_mut();
-            waiting.retain(|_, since| since.elapsed() < GIVE_UP);
-            waiting
-                .keys()
-                .filter(|serial| devices.contains(serial))
-                .cloned()
-                .collect()
-        };
-        for serial in ready {
-            self.imp().to_restart.borrow_mut().remove(&serial);
-            if self.imp().daemons.borrow().contains_key(&serial) {
+        for serial in by_the_system {
+            self.notify_user(
+                &format!("{} ({})", i18n::tr("stream_stopped_externally"), serial),
+                &format!("external-stop-{}", serial),
+            );
+        }
+        for serial in to_start {
+            if imp.daemons.borrow().contains_key(&serial) {
                 continue;
             }
             tracing::info!("Starting the stream for {} again", serial);
@@ -80,8 +99,6 @@ impl ConnectionStatusPage {
         if !externally_stopped_serials.is_empty() {
             let daemons_ref = imp.daemons.clone();
             let to_restart = imp.to_restart.clone();
-            let by_away = crate::daemon::away::explains_a_closed_stream();
-            let self_weak = self.downgrade();
 
             glib::MainContext::default().spawn_local(async move {
                 let _guard = TOKIO_RT.enter();
@@ -96,22 +113,11 @@ impl ConnectionStatusPage {
                             serial
                         );
                         daemon.stop_stream().await;
-                        if by_away {
-                            tracing::info!(
-                                "The computer was locked or asleep; {} will start again when back",
-                                serial
-                            );
-                            to_restart
-                                .borrow_mut()
-                                .insert(serial, std::time::Instant::now());
-                            continue;
-                        }
-                        if let Some(page) = self_weak.upgrade() {
-                            page.notify_user(
-                                &format!("{} ({})", i18n::tr("stream_stopped_externally"), serial),
-                                &format!("external-stop-{}", serial),
-                            );
-                        }
+                        // Whether it was the lock or the user is decided a few polls later, as
+                        // the lock can be announced after the session has closed.
+                        to_restart
+                            .borrow_mut()
+                            .insert(serial, std::time::Instant::now());
                     }
                 }
             });
