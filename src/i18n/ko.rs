@@ -25,7 +25,7 @@ pub static STRINGS: &[(&str, &str)] = &[
         "연결을 바꾸려면 스트리밍을 중지하세요",
     ),
     ("wifi_waiting_pair", "페어링 대기 중 • 페어링을 누르세요"),
-    ("wifi_offline", "네트워크에 없음 • 기기에서 Nib 앱을 열거나, 더 이상 없다면 삭제하세요"),
+    ("wifi_offline", "네트워크에 없음 • 기기에서 Nib 앱을 여세요. 앱을 다시 설치했거나 기기가 더 이상 없다면 삭제한 뒤 다시 페어링하세요"),
     ("pair_code_title", "기기에 이 코드가 표시되나요?"),
     (
         "pair_code_body",
@@ -74,4 +74,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("mic_failed", "태블릿을 마이크로 설정할 수 없습니다."),
     ("mode_extend", "확장"),
     ("mode_mirror", "미러링"),
+    ("wifi_reinstalled", "이 기기는 다시 설치되었을 수 있습니다 • 이 페어링을 교체한 다음 기기에서 Nib를 열어 다시 페어링하세요"),
+    ("replace_pairing", "교체"),
+    ("replace_next", "기기에서 Nib를 열고 이 목록에서 페어링하세요"),
 ];

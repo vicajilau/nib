@@ -19,6 +19,8 @@ impl ConnectionStatusPage {
             imp.devices_group.remove(&row);
         }
 
+        let stale = stale_pairings(views, crate::daemon::is_paired_wifi);
+
         if views.is_empty() {
             let row = adw::ActionRow::new();
             row.set_title(i18n::tr("no_devices_title"));
@@ -28,7 +30,7 @@ impl ConnectionStatusPage {
             imp.device_rows.borrow_mut().push(row);
         } else {
             for (view, info) in views.iter().zip(&actives) {
-                let row = self.build_row(view, info);
+                let row = self.build_row(view, info, stale.contains(&info.serial));
                 imp.devices_group.add(&row);
                 imp.device_rows.borrow_mut().push(row);
             }
@@ -51,7 +53,12 @@ impl ConnectionStatusPage {
 
     /// One row: the device, the way it is reached (a menu when there are several), and the
     /// button to start or stop it.
-    pub(super) fn build_row(&self, view: &GroupView, info: &DeviceInfo) -> adw::ActionRow {
+    pub(super) fn build_row(
+        &self,
+        view: &GroupView,
+        info: &DeviceInfo,
+        stale: bool,
+    ) -> adw::ActionRow {
         let row = adw::ActionRow::new();
         let icon_name = if info.is_tablet {
             "tablet-symbolic"
@@ -76,6 +83,8 @@ impl ConnectionStatusPage {
         };
         row.set_subtitle(&if info.pairing {
             i18n::tr("wifi_waiting_pair").to_string()
+        } else if stale {
+            i18n::tr("wifi_reinstalled").to_string()
         } else if !info.available && !info.is_streaming {
             i18n::tr("wifi_offline").to_string()
         } else {
@@ -122,11 +131,39 @@ impl ConnectionStatusPage {
             && crate::daemon::is_paired_wifi(&info.serial)
             && !info.is_streaming
         {
-            row.add_suffix(&self.forget_button(&info.serial, &info.name));
+            if stale {
+                row.add_suffix(&self.replace_button(&info.serial, &info.name));
+            } else {
+                row.add_suffix(&self.forget_button(&info.serial, &info.name));
+            }
         }
 
         row.add_suffix(&btn);
         row
+    }
+
+    /// The button of a pairing that is probably left over from an earlier installation of the app
+    /// on the device: it forgets it, like the other, and says what to do next. The new pairing
+    /// is made the usual way, comparing the code on both screens.
+    pub(super) fn replace_button(&self, serial: &str, name: &str) -> gtk4::Button {
+        let replace = gtk4::Button::with_label(i18n::tr("replace_pairing"));
+        replace.add_css_class("flat");
+        replace.set_valign(gtk4::Align::Center);
+        let serial = serial.to_string();
+        let name = name.to_string();
+        let page = self.clone();
+        replace.connect_clicked(move |_| {
+            let serial = serial.clone();
+            let name = name.clone();
+            let page = page.clone();
+            glib::spawn_future_local(async move {
+                if page.confirm_forget(&name).await {
+                    crate::daemon::forget_device(&serial);
+                    page.notify_user(i18n::tr("replace_next"), &format!("replace-{serial}"));
+                }
+            });
+        });
+        replace
     }
 
     pub(super) fn forget_button(&self, serial: &str, name: &str) -> gtk4::Button {
@@ -253,6 +290,53 @@ pub struct GroupView {
     pub members: Vec<DeviceInfo>,
 }
 
+/// The device of a row that has only one way of reaching it.
+fn alone(view: &GroupView) -> Option<&DeviceInfo> {
+    match view.members.as_slice() {
+        [only] => Some(only),
+        _ => None,
+    }
+}
+
+/// The paired Wi-Fi entries that are probably left over from an earlier installation of the app.
+///
+/// A device's id comes from the certificate the app makes when it is installed, so a reinstalled
+/// app is a new device to the computer, and the old pairing stays behind, never to be reached.
+/// That is suspected of an entry that is paired, out of reach and alone in its row, when a device
+/// with the same name is on a cable whose id is known and is not the entry's. Two tablets of one
+/// model can look the same; that is why the user is asked, not told. Nothing is suspected while
+/// either is streaming.
+fn stale_pairings(views: &[GroupView], is_paired: impl Fn(&str) -> bool) -> HashSet<String> {
+    let mut stale = HashSet::new();
+    for view in views {
+        let Some(old) = alone(view) else { continue };
+        if Connection::of(&old.serial) != Connection::Wifi
+            || !is_paired(&old.serial)
+            || old.available
+            || old.is_streaming
+            || old.pairing
+        {
+            continue;
+        }
+        let replaced = views.iter().any(|other| {
+            alone(other).is_some_and(|new| {
+                Connection::of(&new.serial) == Connection::Usb
+                    && new.available
+                    && !new.is_streaming
+                    && !other
+                        .id
+                        .starts_with(crate::daemon::usb_transport::SERIAL_PREFIX)
+                    && other.id != view.id
+                    && new.name == old.name
+            })
+        });
+        if replaced {
+            stale.insert(old.serial.clone());
+        }
+    }
+    stale
+}
+
 /// Which way of reaching the device to show: the one already streaming, else the one the user
 /// chose if it is still listed, else the first that can be used.
 fn active_index(members: &[DeviceInfo], preferred: Option<&str>) -> usize {
@@ -282,6 +366,85 @@ mod tests {
             available,
             pairing: false,
         }
+    }
+
+    fn view(id: &str, members: Vec<DeviceInfo>) -> GroupView {
+        GroupView {
+            id: id.into(),
+            members,
+        }
+    }
+
+    fn named(serial: &str, name: &str, available: bool) -> DeviceInfo {
+        DeviceInfo {
+            name: name.into(),
+            ..member(serial, available, false)
+        }
+    }
+
+    fn paired(_: &str) -> bool {
+        true
+    }
+
+    #[test]
+    fn a_pairing_left_by_a_reinstalled_app_is_suspected() {
+        let views = [
+            view("5dfd", vec![named("usb:c10d", "Pad", true)]),
+            view("5457", vec![named("wifi:5457", "Pad", false)]),
+        ];
+        assert_eq!(
+            stale_pairings(&views, paired),
+            HashSet::from(["wifi:5457".to_string()])
+        );
+    }
+
+    #[test]
+    fn nothing_is_suspected_when_the_cable_and_wifi_are_one_device() {
+        let views = [view(
+            "5dfd",
+            vec![
+                named("usb:c10d", "Pad", true),
+                named("wifi:5dfd", "Pad", false),
+            ],
+        )];
+        assert!(stale_pairings(&views, paired).is_empty());
+    }
+
+    #[test]
+    fn nothing_is_suspected_without_a_known_id_for_the_cable() {
+        let views = [
+            view("usb:c10d", vec![named("usb:c10d", "Pad", true)]),
+            view("5457", vec![named("wifi:5457", "Pad", false)]),
+        ];
+        assert!(stale_pairings(&views, paired).is_empty());
+    }
+
+    #[test]
+    fn nothing_is_suspected_of_another_name_or_one_in_reach_or_in_use() {
+        let usb = view("5dfd", vec![named("usb:c10d", "Pad", true)]);
+        let other_name = view("5457", vec![named("wifi:5457", "Other", false)]);
+        assert!(stale_pairings(&[usb.clone(), other_name], paired).is_empty());
+
+        let in_reach = view("5457", vec![named("wifi:5457", "Pad", true)]);
+        assert!(stale_pairings(&[usb.clone(), in_reach], paired).is_empty());
+
+        let mut streaming = named("wifi:5457", "Pad", false);
+        streaming.is_streaming = true;
+        assert!(stale_pairings(&[usb.clone(), view("5457", vec![streaming])], paired).is_empty());
+
+        let mut busy = named("usb:c10d", "Pad", true);
+        busy.is_streaming = true;
+        let wifi = view("5457", vec![named("wifi:5457", "Pad", false)]);
+        assert!(stale_pairings(&[view("5dfd", vec![busy]), wifi], paired).is_empty());
+    }
+
+    #[test]
+    fn an_entry_that_is_not_a_pairing_is_never_suspected() {
+        let views = [
+            view("5dfd", vec![named("usb:c10d", "Pad", true)]),
+            view("5457", vec![named("wifi:5457", "Pad", false)]),
+        ];
+        assert!(stale_pairings(&views, |_| false).is_empty());
     }
 
     #[test]

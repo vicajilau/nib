@@ -24,7 +24,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_waiting_pair", "等待配对 • 请点按“配对”"),
     (
         "wifi_offline",
-        "不在网络中 • 请在设备上打开 Nib 应用，如果设备已不存在，请将其忘记",
+        "不在网络中 • 请在设备上打开 Nib 应用。如果应用已重新安装或设备已不存在，请将其忘记并重新配对",
     ),
     ("pair_code_title", "设备上显示的是这个代码吗？"),
     (
@@ -71,4 +71,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("mic_failed", "无法将平板电脑设置为麦克风。"),
     ("mode_extend", "扩展"),
     ("mode_mirror", "镜像"),
+    ("wifi_reinstalled", "此设备可能已重新安装 • 请替换此配对，然后在设备上打开 Nib 重新配对"),
+    ("replace_pairing", "替换"),
+    ("replace_next", "请在设备上打开 Nib，并从此列表中配对"),
 ];

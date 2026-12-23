@@ -36,7 +36,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ),
     (
         "wifi_offline",
-        "No está en la red • Abre la app Nib en el dispositivo, u olvídalo si ya no existe",
+        "No está en la red • Abre la app Nib en el dispositivo. Si la app se reinstaló o el dispositivo ya no existe, olvídalo y vuelve a emparejarlo",
     ),
     ("pair_code_title", "¿La tablet muestra este código?"),
     (
@@ -95,4 +95,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("mic_failed", "No se pudo configurar el tablet como micrófono."),
     ("mode_extend", "Extender"),
     ("mode_mirror", "Duplicar"),
+    ("wifi_reinstalled", "Puede que este dispositivo se haya reinstalado • Sustituye este emparejamiento y abre Nib en el dispositivo para emparejarlo de nuevo"),
+    ("replace_pairing", "Sustituir"),
+    ("replace_next", "Abre Nib en el dispositivo y empareja desde esta lista"),
 ];
