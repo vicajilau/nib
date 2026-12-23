@@ -79,12 +79,32 @@ impl NibWindow {
         main_box.append(&imp.view);
 
         adw::prelude::AdwApplicationWindowExt::set_content(self, Some(&main_box));
+        self.fit_height_to_content(&main_box);
 
         self.connect_close_request(move |win| {
             tracing::info!("Hiding window to top bar indicator...");
             win.set_visible(false);
             glib::Propagation::Stop
         });
+    }
+
+    /// Opens the window tall enough to show everything without scrolling, up to most of the
+    /// screen. Room is left for the device rows, which arrive after the window is built.
+    fn fit_height_to_content(&self, content: &gtk4::Box) {
+        const WIDTH: i32 = 800;
+        const ROOM_FOR_DEVICES: i32 = 160;
+        const MIN_HEIGHT: i32 = 600;
+        let (_, natural, _, _) = content.measure(gtk4::Orientation::Vertical, WIDTH);
+        let screen = gtk4::gdk::Display::default()
+            .and_then(|d| d.monitors().item(0))
+            .and_then(|m| m.downcast::<gtk4::gdk::Monitor>().ok())
+            .map(|m| m.geometry().height())
+            .unwrap_or(1080);
+        let height = (natural + ROOM_FOR_DEVICES)
+            .max(MIN_HEIGHT)
+            .min(screen * 9 / 10);
+        tracing::debug!("Window height: content {natural}, screen {screen}, using {height}");
+        self.set_default_size(WIDTH, height);
     }
 
     /// Toggles active display streaming for the first available connected device.
