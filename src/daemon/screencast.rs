@@ -516,6 +516,28 @@ mod tests {
         assert!(!desc.contains("path="), "unexpected path in: {desc}");
     }
 
+    /// Issue #24: after a renegotiation (a scale change on the virtual monitor) the clock that
+    /// `pipewiresrc` provides stalls and the pipeline stops pulling buffers. Whatever mix of fd and
+    /// node the source is given, the pipeline must stay on the system clock.
+    #[test]
+    fn build_pipeline_desc_never_uses_the_pipewire_clock() {
+        init_gst();
+        let pipeline = ScreencastPipeline::new(2560, 1600);
+        for (node, fd) in [
+            (Some(42), Some(7)),
+            (Some(42), None),
+            (None, Some(7)),
+            (None, None),
+        ] {
+            let desc = pipeline.build_pipeline_desc(node, fd);
+            let source = desc.split('!').next().unwrap_or_default();
+            assert!(
+                source.starts_with("pipewiresrc") && source.contains("provide-clock=false"),
+                "the source must not provide a clock (node {node:?}, fd {fd:?}): {desc}"
+            );
+        }
+    }
+
     #[test]
     fn build_pipeline_desc_has_no_fixed_framerate_constraint() {
         init_gst();
