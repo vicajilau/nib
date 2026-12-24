@@ -72,6 +72,21 @@ impl ConnectionStatusPage {
         }
     }
 
+    /// Shows a message as a toast in the window whether or not it has the focus, and also as a
+    /// desktop notification when it doesn't, for what happens while the user is looking at the
+    /// device or at another window and should find it written down when they come back.
+    pub fn notify_status(&self, message: &str, notification_id: &str) {
+        self.imp().toast_overlay.add_toast(adw::Toast::new(message));
+        let is_window_active = self
+            .native()
+            .and_then(|n| n.downcast::<gtk4::Window>().ok())
+            .map(|w| w.is_active())
+            .unwrap_or(false);
+        if !is_window_active {
+            self.notify_user(message, notification_id);
+        }
+    }
+
     /// Tells the user the speaker could not be made, and leaves the switch off so it doesn't
     /// look as if it were on.
     pub(super) fn speaker_unavailable(&self) {

@@ -9,6 +9,7 @@ const GROUP: &str = "stream";
 const MODE_KEY: &str = "display-mode";
 const SPEAKER_KEY: &str = "speaker";
 const MICROPHONE_KEY: &str = "microphone";
+const RECONNECT_KEY: &str = "reconnect";
 /// Which device id each USB serial turned out to be, learned when a stream is opened over the
 /// cable. It lets the list show a cable entry and a Wi-Fi entry as one device.
 const MEDIUM_GROUP: &str = "preferred-connection";
@@ -72,6 +73,24 @@ pub fn save_microphone(on: bool) {
     file.set_boolean(GROUP, MICROPHONE_KEY, on);
     if let Err(e) = write(&path, &file) {
         tracing::warn!("Couldn't remember the microphone choice: {e}");
+    }
+}
+
+/// Whether a Wi-Fi stream is started again by itself when its link drops and the device comes
+/// back. On unless turned off: the app on an iPhone or iPad stops serving whenever it leaves the
+/// screen, and what the user wants then is to find the stream again.
+pub fn load_reconnect() -> bool {
+    let file = existing(&path());
+    file.boolean(GROUP, RECONNECT_KEY).unwrap_or(true)
+}
+
+/// Remembers whether a dropped Wi-Fi link is reconnected. Failing to is only worth a warning.
+pub fn save_reconnect(on: bool) {
+    let path = path();
+    let file = existing(&path);
+    file.set_boolean(GROUP, RECONNECT_KEY, on);
+    if let Err(e) = write(&path, &file) {
+        tracing::warn!("Couldn't remember the reconnect choice: {e}");
     }
 }
 

@@ -36,7 +36,7 @@
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 
-> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works over Wi-Fi only (there is no USB on iOS): video, sound, microphone and pairing have been tried on an iPhone against a real host. It stops when the app goes to the background and the computer does not reconnect by itself yet, so reopen the app and pair again from the computer if needed. See [Building & Running](#building--running).
+> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works over Wi-Fi only (there is no USB on iOS): video, sound, microphone and pairing have been tried on an iPhone against a real host. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
 
 <p align="center">
   <img src="data/screenshots/main-window.png" width="560" alt="Nib's main window: a connected tablet with Start Stream, the display mode, and the switches for sound and microphone on the tablet">
@@ -195,6 +195,8 @@ What this does not cover: someone who holds a paired device that is unlocked can
 
 GNOME closes the screen-sharing session when the screen locks, and a suspend breaks the link to the device, so the stream ends. Nib notices that this was the lock or the sleep and not you, and starts the stream again once you are back and the device is reachable, without new prompts. If you stop the stream yourself, from Nib or from GNOME's screen-sharing indicator, it stays stopped.
 
+A Wi-Fi link can also drop on its own, for instance when the app on an iPhone goes to the background. With "Reconnect by itself" on, which is the default, Nib starts the stream again when the device is back, and gives up after ten minutes. Turn it off to have to start it yourself. A stream you stop, or stop from GNOME's screen-sharing control, is never restarted.
+
 Windows that were on the tablet's screen are moved to the main screen by GNOME while you are away, and Nib cannot move them back.
 
 The permissions GNOME asks for are remembered in `~/.config/nib/portal-tokens`, a file only your user can read. Delete it to be asked again.
@@ -256,7 +258,7 @@ cd nib_client
 flutter run -d <your device>   # signed with your own Apple ID in Xcode (Runner > Signing)
 ```
 
-iOS has no counterpart of Android's USB accessory mode, so the computer reaches the device over Wi-Fi only. The first launch asks for local network access, which the computer needs to find the device, and microphone access is asked for only when you make the device a microphone. The native code lives in `nib_client/ios/Runner/Nib/` and mirrors the Android files one by one. Its tests run with `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>'`.
+iOS has no counterpart of Android's USB accessory mode, so the computer reaches the device over Wi-Fi only. iOS does not let the app keep serving once it leaves the screen, so keep it open while you use the display. If you switch away, the stream drops and, with "Reconnect by itself" on in the computer's main window, starts again when you come back; the windows that were on the virtual monitor are moved to the main one meanwhile. The first launch asks for local network access, which the computer needs to find the device, and microphone access is asked for only when you make the device a microphone. The native code lives in `nib_client/ios/Runner/Nib/` and mirrors the Android files one by one. Its tests run with `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>'`.
 
 ---
 

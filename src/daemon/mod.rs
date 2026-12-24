@@ -12,6 +12,7 @@ pub mod mic;
 pub mod mux;
 pub mod permission;
 pub mod presence;
+pub mod reconnect;
 pub mod screencast;
 pub mod slots;
 pub mod sync;
@@ -476,6 +477,12 @@ impl NibDaemon {
     /// Whether the speaker was asked for at the start and could not be made.
     pub fn speaker_failed(&self) -> bool {
         self.speaker_failed
+    }
+
+    /// Whether the stream's Wi-Fi link dropped, as when the app on the device goes to the
+    /// background. A cable or a closed portal session is not this.
+    pub fn lost_wifi_link(&self) -> bool {
+        matches!(&self.link, Some(Link::Wifi(bridge)) if !bridge.is_alive())
     }
 
     /// Reports whether this stream's portal session is still open. `false` means it was closed
