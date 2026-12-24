@@ -59,6 +59,14 @@ def metainfo_version() -> str:
     return max(versions, key=version_key)
 
 
+def newest_release_notes() -> str:
+    """The text of the newest release's description, to tell whether it was ever written."""
+    releases = ET.parse(METAINFO).getroot().find("releases")
+    entries = [] if releases is None else list(releases)
+    newest = max(entries, key=lambda r: version_key(r.get("version") or ""), default=None)
+    return "" if newest is None else "".join(newest.itertext())
+
+
 def pubspec_version() -> str:
     match = re.search(r"^version:\s*([^\s+]+)", PUBSPEC.read_text(), re.MULTILINE)
     if not match:
@@ -85,6 +93,10 @@ def main() -> int:
         found["expected (release tag)"] = args.expect
 
     if len(set(found.values())) == 1:
+        # A tagged release must say what changed; bump-version.py leaves a TODO to be replaced.
+        if args.expect and "TODO" in newest_release_notes():
+            print(f"The notes of {args.expect} in the metainfo still say TODO", file=sys.stderr)
+            return 1
         print(f"Version {next(iter(found.values()))} declared consistently")
         return 0
 
