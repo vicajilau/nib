@@ -72,7 +72,14 @@ final class WifiServer {
   func start() throws {
     lock.lock()
     defer { lock.unlock() }
-    if server != nil { return }
+    if server != nil {
+      // A cable listener that failed on its own, say with its port busy for a moment, gets
+      // another try whenever the server is asked to start.
+      if cableServer == nil, let identity = try? WifiIdentity.identity() {
+        startCableListener(identity)
+      }
+      return
+    }
     let identity = try WifiIdentity.identity()
 
     let listener = try NWListener(using: Self.parameters(identity))
