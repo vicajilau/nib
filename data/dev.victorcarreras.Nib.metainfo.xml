@@ -158,6 +158,17 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.4.0" date="2026-12-24">
+      <description>
+        <p>Nib now works with iPhone and iPad, and reconnects by itself when the link to a device drops.</p>
+        <ul>
+          <li>New app for iPhone and iPad. It works over Wi-Fi, since iOS has no cable mode: video, sound, microphone, touch and pairing.</li>
+          <li>When the connection to a Wi-Fi device drops, as when its app goes to the background, Nib shows it and starts the stream again once the device is back. A switch in the main window turns this off.</li>
+          <li>A new Diagnostics entry in the window menu copies a report with the versions, the video encoder and the recent activity, to paste into a bug report. Nothing is sent anywhere.</li>
+          <li>The window menu is translated into all the languages.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-23">
       <description>
         <p>Nib keeps going when you lock the computer, saves power while nobody is looking at the tablet, and asks for permission only once.</p>
