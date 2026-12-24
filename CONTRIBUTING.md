@@ -19,8 +19,8 @@ to run the host app (`cargo run`) and client app (`flutter run`).
 - `src/i18n.rs` — the app's translation lookup (`tr(key)`); see its doc comment for why this
   exists instead of gettext.
 - `nib_client/` — the Flutter/Dart companion app; see its own `README.md` if present, and
-  `nib_client/android/.../MainActivity.kt` for the Android `MediaCodec` decoder that the iOS side
-  still needs an equivalent for.
+  the native halves: `nib_client/android/.../MainActivity.kt` (Android, `MediaCodec`) and
+  `nib_client/ios/Runner/Nib/` (iOS, `VideoToolbox`), which implement the same method channels.
 
 ## Conventions
 

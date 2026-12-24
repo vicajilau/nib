@@ -108,6 +108,30 @@ class AppLocalizationsCa extends AppLocalizations {
   String get wifiClose => 'Tanca';
 
   @override
+  String get wifiThisDevice => 'Aquest dispositiu';
+
+  @override
+  String get wifiRename => 'Canvia el nom';
+
+  @override
+  String get wifiRenameTitle => 'Nom d\'aquest dispositiu';
+
+  @override
+  String get wifiRenameHint =>
+      'És el nom que mostra l\'equip. Diversos dispositius poden dir-se igual: l\'equip els distingeix pel seu id.';
+
+  @override
+  String get wifiRenameSave => 'Desa';
+
+  @override
+  String wifiRenameSuggested(String name) {
+    return 'Fes servir $name';
+  }
+
+  @override
+  String get wifiNameTooLong => 'El nom és massa llarg';
+
+  @override
   String updateAvailable(String version) {
     return 'Actualització disponible: $version';
   }

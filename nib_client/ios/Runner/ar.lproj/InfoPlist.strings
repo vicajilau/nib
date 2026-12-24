@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "يستخدم Nib الشبكة المحلية ليجد الكمبيوتر هذا الجهاز ويستخدمه كشاشة ثانية.";
+"NSMicrophoneUsageDescription" = "يرسل Nib الميكروفون إلى الكمبيوتر فقط عندما تختار هذا الجهاز ميكروفونًا له.";

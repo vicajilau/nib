@@ -36,7 +36,7 @@
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 
-> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client is scaffolded but the native video decoder (VideoToolbox) isn't implemented yet — see [Building & Running](#building--running).
+> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works over Wi-Fi only (there is no USB on iOS): video, sound, microphone and pairing have been tried on an iPhone against a real host. It stops when the app goes to the background and the computer does not reconnect by itself yet, so reopen the app and pair again from the computer if needed. See [Building & Running](#building--running).
 
 <p align="center">
   <img src="data/screenshots/main-window.png" width="560" alt="Nib's main window: a connected tablet with Start Stream, the display mode, and the switches for sound and microphone on the tablet">
@@ -115,7 +115,7 @@ Every channel is a connection on a loopback port of the device (6000 video, 6001
 
 * **Framework:** Flutter (Dart)
 * **Android:** Kotlin plugin using `MediaCodec` + `SurfaceTexture` — implemented and working
-* **iOS / iPadOS:** Swift plugin using `VideoToolbox` + `CVPixelBuffer` — planned, not yet implemented (contributions welcome)
+* **iOS / iPadOS:** Swift code in `nib_client/ios/Runner/Nib/`: `VideoToolbox` + `CVPixelBuffer` into a Flutter texture, Wi-Fi only
 * **Protocol:** the video, input and sound sockets are carried over one multiplexed link: the USB accessory pipe, or a TLS 1.3 connection over Wi-Fi
 
 ---
@@ -247,9 +247,16 @@ Every release also carries a signed APK, so most people can just download it fro
 
 When the app was installed by hand, it asks GitHub once at start whether a newer release exists and, if so, shows an "Update available" button on its waiting screen that opens the download. That request carries nothing but the usual network data and the name "Nib"; it is skipped when F-Droid, Droid-ify, Obtainium or Google Play installed the app, as they handle updates themselves. The video and touch traffic never leaves your cable or your local network.
 
-### Client app (iOS)
+### Client app (iOS / iPadOS)
 
-The Flutter project builds for iOS, but there is no native video decoder yet — the app will connect but won't display video. If you'd like to help implement the `VideoToolbox`/`CVPixelBuffer` decoder plugin, see `nib_client/ios/Runner/AppDelegate.swift` and the Android equivalent in `nib_client/android/app/src/main/kotlin/dev/victorcarreras/nib/MainActivity.kt` for the platform-channel contract to match.
+Needs a Mac with Xcode 15 or later and an iPhone or iPad on iOS 15 or later. The simulator can run the app and pair, but has no real local network or video decoder to speak of, so use a device.
+
+```bash
+cd nib_client
+flutter run -d <your device>   # signed with your own Apple ID in Xcode (Runner > Signing)
+```
+
+iOS has no counterpart of Android's USB accessory mode, so the computer reaches the device over Wi-Fi only. The first launch asks for local network access, which the computer needs to find the device, and microphone access is asked for only when you make the device a microphone. The native code lives in `nib_client/ios/Runner/Nib/` and mirrors the Android files one by one. Its tests run with `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>'`.
 
 ---
 

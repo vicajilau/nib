@@ -106,6 +106,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get wifiClose => '閉じる';
 
   @override
+  String get wifiThisDevice => 'このデバイス';
+
+  @override
+  String get wifiRename => '名前を変更';
+
+  @override
+  String get wifiRenameTitle => 'このデバイスの名前';
+
+  @override
+  String get wifiRenameHint =>
+      'コンピュータに表示される名前です。同じ名前のデバイスがあっても、コンピュータはIDで区別します。';
+
+  @override
+  String get wifiRenameSave => '保存';
+
+  @override
+  String wifiRenameSuggested(String name) {
+    return '$name を使う';
+  }
+
+  @override
+  String get wifiNameTooLong => '名前が長すぎます';
+
+  @override
   String updateAvailable(String version) {
     return 'アップデートがあります：$version';
   }

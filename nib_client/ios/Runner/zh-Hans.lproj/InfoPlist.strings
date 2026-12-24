@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Nib 使用本地网络，以便电脑找到此设备并将其用作第二显示器。";
+"NSMicrophoneUsageDescription" = "仅当你将此设备选为麦克风时，Nib 才会把麦克风声音发送到电脑。";

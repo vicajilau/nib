@@ -16,6 +16,21 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		5AADA857C4C06FD4B514F0DC /* AnnexB.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7797C23A904AA67CA46BDDD9 /* AnnexB.swift */; };
+		88D9B7573036D51BAD6DB117 /* BlockingConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF11EA7759DF4278AF2DE97 /* BlockingConnection.swift */; };
+		5C62DB9D1A6E42916B6E380A /* DeviceDescription.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA565CC920CFE8D5E1151B4 /* DeviceDescription.swift */; };
+		530AF1AB9DB110A80A1B95C4 /* HandshakeLimiter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73366AC8706296C2348FCF7D /* HandshakeLimiter.swift */; };
+		AFF3292A5507D12DC37CE50D /* LinkBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69805BF5DA95344B3C90B769 /* LinkBridge.swift */; };
+		62539735F8B405ADDBB336C8 /* MicSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F911E4CF0F5AEEAB45AA801 /* MicSender.swift */; };
+		8108FD509BF12522C0FAAAF6 /* NibBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40DFE4F6E6F2E9C8B9891AF2 /* NibBridge.swift */; };
+		35B675D32EFABA64E8479F1D /* PairingProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8388BA158AA0C68302966EC6 /* PairingProtocol.swift */; };
+		0F2F970D4148AE8E7E6E3C4F /* SpeakerPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0807094B1E8E52AF2E552CE /* SpeakerPlayer.swift */; };
+		5A127B48157F899D96247F42 /* TrustedComputers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6355BC9383A59085892CD1 /* TrustedComputers.swift */; };
+		B5C7D4C0BE508D6131AE3705 /* VideoDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E3F6598B6FD34436AA728C /* VideoDecoder.swift */; };
+		3CE9151A7EFAF78D6B9870F7 /* WifiIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DCF558B335110D139F08577 /* WifiIdentity.swift */; };
+		3F9BDD3AD530566A6F1CE345 /* WifiServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516CC028C4A3DD4AEE9CDCAB /* WifiServer.swift */; };
+		BD45BC658A0AAC9B17C38542 /* DeviceName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 684A06071994204CB428A5A3 /* DeviceName.swift */; };
+		7C1CC77801CECF82E6CE7666 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 23758EE81BE989386545BF53 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +74,33 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		7797C23A904AA67CA46BDDD9 /* AnnexB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnexB.swift; sourceTree = "<group>"; };
+		3AF11EA7759DF4278AF2DE97 /* BlockingConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockingConnection.swift; sourceTree = "<group>"; };
+		BAA565CC920CFE8D5E1151B4 /* DeviceDescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDescription.swift; sourceTree = "<group>"; };
+		73366AC8706296C2348FCF7D /* HandshakeLimiter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandshakeLimiter.swift; sourceTree = "<group>"; };
+		69805BF5DA95344B3C90B769 /* LinkBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkBridge.swift; sourceTree = "<group>"; };
+		7F911E4CF0F5AEEAB45AA801 /* MicSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicSender.swift; sourceTree = "<group>"; };
+		40DFE4F6E6F2E9C8B9891AF2 /* NibBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NibBridge.swift; sourceTree = "<group>"; };
+		8388BA158AA0C68302966EC6 /* PairingProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingProtocol.swift; sourceTree = "<group>"; };
+		A0807094B1E8E52AF2E552CE /* SpeakerPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakerPlayer.swift; sourceTree = "<group>"; };
+		9B6355BC9383A59085892CD1 /* TrustedComputers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedComputers.swift; sourceTree = "<group>"; };
+		59E3F6598B6FD34436AA728C /* VideoDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDecoder.swift; sourceTree = "<group>"; };
+		5DCF558B335110D139F08577 /* WifiIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiIdentity.swift; sourceTree = "<group>"; };
+		516CC028C4A3DD4AEE9CDCAB /* WifiServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiServer.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
+		684A06071994204CB428A5A3 /* DeviceName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceName.swift; sourceTree = "<group>"; };
+		F5FBB1DBFF675577A3164084 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		30998A95039B5EBE63E701A1 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		E9F2ACED3094599A62268828 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		7D397F1BBB0CB686A0D1AE2B /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1E25B30CA218AC5EDDFA32B /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		B1B6DEDE9FAF50CF3E6453C7 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		CE548DA14C838960CDA850EE /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		3022BB6BC7B049A472F6298D /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		33145D1772BAAD1E5C02E8DA /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		9F36253E7AF1E5D54F1D97CE /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		4863451BDB53EBBC93653EE9 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = zh-Hans; path = zh-Hans.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		0A8967E8E55585EF4F0C73EC /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -73,6 +115,27 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		DB0F6F37EBEB6EA094891243 /* Nib */ = {
+			isa = PBXGroup;
+			children = (
+				7797C23A904AA67CA46BDDD9 /* AnnexB.swift */,
+				684A06071994204CB428A5A3 /* DeviceName.swift */,
+				3AF11EA7759DF4278AF2DE97 /* BlockingConnection.swift */,
+				BAA565CC920CFE8D5E1151B4 /* DeviceDescription.swift */,
+				73366AC8706296C2348FCF7D /* HandshakeLimiter.swift */,
+				69805BF5DA95344B3C90B769 /* LinkBridge.swift */,
+				7F911E4CF0F5AEEAB45AA801 /* MicSender.swift */,
+				40DFE4F6E6F2E9C8B9891AF2 /* NibBridge.swift */,
+				8388BA158AA0C68302966EC6 /* PairingProtocol.swift */,
+				A0807094B1E8E52AF2E552CE /* SpeakerPlayer.swift */,
+				9B6355BC9383A59085892CD1 /* TrustedComputers.swift */,
+				59E3F6598B6FD34436AA728C /* VideoDecoder.swift */,
+				5DCF558B335110D139F08577 /* WifiIdentity.swift */,
+				516CC028C4A3DD4AEE9CDCAB /* WifiServer.swift */,
+			);
+			path = Nib;
+			sourceTree = "<group>";
+		};
 		331C8082294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -119,11 +182,14 @@
 				97C146FD1CF9000F007C117D /* Assets.xcassets */,
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
 				97C147021CF9000F007C117D /* Info.plist */,
+				23758EE81BE989386545BF53 /* InfoPlist.strings */,
+				A1B2C3D4E5F60718293A4B5C /* Runner.entitlements */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				DB0F6F37EBEB6EA094891243 /* Nib */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -198,6 +264,17 @@
 			knownRegions = (
 				en,
 				Base,
+				es,
+				ca,
+				de,
+				fr,
+				it,
+				pt,
+				ru,
+				ja,
+				ko,
+				zh-Hans,
+				ar,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
@@ -226,6 +303,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */,
+				7C1CC77801CECF82E6CE7666 /* InfoPlist.strings in Resources */,
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
@@ -284,6 +362,20 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				5AADA857C4C06FD4B514F0DC /* AnnexB.swift in Sources */,
+				BD45BC658A0AAC9B17C38542 /* DeviceName.swift in Sources */,
+				88D9B7573036D51BAD6DB117 /* BlockingConnection.swift in Sources */,
+				5C62DB9D1A6E42916B6E380A /* DeviceDescription.swift in Sources */,
+				530AF1AB9DB110A80A1B95C4 /* HandshakeLimiter.swift in Sources */,
+				AFF3292A5507D12DC37CE50D /* LinkBridge.swift in Sources */,
+				62539735F8B405ADDBB336C8 /* MicSender.swift in Sources */,
+				8108FD509BF12522C0FAAAF6 /* NibBridge.swift in Sources */,
+				35B675D32EFABA64E8479F1D /* PairingProtocol.swift in Sources */,
+				0F2F970D4148AE8E7E6E3C4F /* SpeakerPlayer.swift in Sources */,
+				5A127B48157F899D96247F42 /* TrustedComputers.swift in Sources */,
+				B5C7D4C0BE508D6131AE3705 /* VideoDecoder.swift in Sources */,
+				3CE9151A7EFAF78D6B9870F7 /* WifiIdentity.swift in Sources */,
+				3F9BDD3AD530566A6F1CE345 /* WifiServer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -312,6 +404,25 @@
 				97C147001CF9000F007C117D /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		23758EE81BE989386545BF53 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F5FBB1DBFF675577A3164084 /* en */,
+				30998A95039B5EBE63E701A1 /* es */,
+				E9F2ACED3094599A62268828 /* ca */,
+				7D397F1BBB0CB686A0D1AE2B /* de */,
+				A1E25B30CA218AC5EDDFA32B /* fr */,
+				B1B6DEDE9FAF50CF3E6453C7 /* it */,
+				CE548DA14C838960CDA850EE /* pt */,
+				3022BB6BC7B049A472F6298D /* ru */,
+				33145D1772BAAD1E5C02E8DA /* ja */,
+				9F36253E7AF1E5D54F1D97CE /* ko */,
+				4863451BDB53EBBC93653EE9 /* zh-Hans */,
+				0A8967E8E55585EF4F0C73EC /* ar */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
@@ -360,7 +471,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
@@ -382,6 +493,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.victorcarreras.nib;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -486,7 +598,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -537,7 +649,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = iphoneos;
@@ -561,6 +673,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.victorcarreras.nib;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -583,6 +696,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.victorcarreras.nib;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";

@@ -22,6 +22,20 @@ class PairedComputer {
   int get hashCode => Object.hash(fingerprint, name);
 }
 
+/// The name this device is listed under on the computer.
+class DeviceName {
+  const DeviceName({required this.name, required this.suggested});
+
+  /// The name in use: the one the person chose, or the suggestion.
+  final String name;
+
+  /// The name the app suggests, e.g. the model of the device.
+  final String suggested;
+}
+
+/// How a request to rename the device ended.
+enum RenameResult { saved, empty, tooLong, failed }
+
 /// How the last pairing attempt ended.
 enum PairingResult { paired, failed }
 
@@ -54,6 +68,9 @@ class WifiPairing extends ChangeNotifier {
   /// The computers that are trusted.
   List<PairedComputer> computers = const [];
 
+  /// The name of this device, or null where it can't be changed (the native side then picks it).
+  DeviceName? deviceName;
+
   /// How the last attempt ended, until the next one starts.
   PairingResult? result;
 
@@ -84,7 +101,42 @@ class WifiPairing extends ChangeNotifier {
     } on Exception catch (e) {
       debugPrint('Wi-Fi state unavailable: $e');
     }
+    try {
+      final entry = await _channel.invokeMapMethod<String, dynamic>(
+        'deviceName',
+      );
+      deviceName = entry == null
+          ? null
+          : DeviceName(
+              name: entry['name'] as String,
+              suggested: entry['suggested'] as String,
+            );
+    } on MissingPluginException {
+      // This platform names the device itself.
+      deviceName = null;
+    } on Exception catch (e) {
+      debugPrint('Device name unavailable: $e');
+    }
     notifyListeners();
+  }
+
+  /// Gives the device a name, or with `null` goes back to the suggested one.
+  Future<RenameResult> rename(String? name) async {
+    try {
+      final answer = await _channel.invokeMethod<String>('setDeviceName', {
+        'name': name,
+      });
+      await refresh();
+      return switch (answer) {
+        'saved' => RenameResult.saved,
+        'empty' => RenameResult.empty,
+        'tooLong' => RenameResult.tooLong,
+        _ => RenameResult.failed,
+      };
+    } on Exception catch (e) {
+      debugPrint('Could not rename the device: $e');
+      return RenameResult.failed;
+    }
   }
 
   Future<void> startPairing() async {

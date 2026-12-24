@@ -24,6 +24,14 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_nib._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Nib uses the local network so your computer can find this device and use it as a second display.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Nib sends the microphone to your computer only when you choose this device as its microphone.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

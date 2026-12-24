@@ -106,6 +106,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get wifiClose => '닫기';
 
   @override
+  String get wifiThisDevice => '이 기기';
+
+  @override
+  String get wifiRename => '이름 변경';
+
+  @override
+  String get wifiRenameTitle => '이 기기의 이름';
+
+  @override
+  String get wifiRenameHint =>
+      '컴퓨터에 표시되는 이름입니다. 이름이 같은 기기가 있어도 컴퓨터가 ID로 구분합니다.';
+
+  @override
+  String get wifiRenameSave => '저장';
+
+  @override
+  String wifiRenameSuggested(String name) {
+    return '$name 사용';
+  }
+
+  @override
+  String get wifiNameTooLong => '이름이 너무 깁니다';
+
+  @override
   String updateAvailable(String version) {
     return '업데이트 가능: $version';
   }

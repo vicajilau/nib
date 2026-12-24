@@ -83,6 +83,21 @@
   },
   "wifiPairedNext": "Now start the stream from that computer.",
   "wifiClose": "Close",
+  "wifiThisDevice": "This device",
+  "wifiRename": "Rename",
+  "wifiRenameTitle": "Name of this device",
+  "wifiRenameHint": "This is the name the computer shows. Devices can share a name: the computer tells them apart by their id.",
+  "wifiRenameSave": "Save",
+  "wifiRenameSuggested": "Use {name}",
+  "wifiNameTooLong": "The name is too long",
+  "@wifiRenameSuggested": {
+    "description": "Button that goes back to the suggested name of the device",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "updateAvailable": "Update available: {version}",
   "@updateAvailable": {
     "description": "Button shown when a newer version of the app has been released",
