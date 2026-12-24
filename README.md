@@ -48,7 +48,10 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 
 - **Low-latency video streaming**: Hardware-accelerated H.264 encoding on the host (VA-API / NVENC, with a software fallback) decoded via Android's `MediaCodec` on the device.
 - **Saves power when nobody is looking**: when the tablet's screen is turned off or another app is in front for more than five seconds, the computer stops capturing and encoding video, and starts again from the moment the screen is back. Sound, microphone and typing keep working meanwhile.
-- **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions, using deterministic port-pair allocation (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
+- **Keeps going when you lock the computer**: locking the screen or putting the computer to sleep ends the stream, because GNOME closes the screen-sharing session. Nib starts it again by itself once you are back and the device is reachable, without new prompts.
+- **Asks for permission once**: the screen and keyboard permissions GNOME asks for are remembered, so its two dialogs only appear the first time.
+- **Follows the connection**: when the link falls behind, as Wi-Fi often does, Nib drops whole video frames and lowers the quality instead of lagging further, and raises it again when the link clears.
+- **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions: each device gets its own port pair from a pool (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
 - **No display settings to get right**: the stream is always the size of the device's own screen; you only choose between extending the desktop and mirroring it.
 - **Automatic device classification**: Detects whether a connected Android device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) from the name and screen size the app reports when the device connects.
 - **Touch & stylus**: the tablet is a real multitouch screen to the desktop, so GNOME's own
@@ -184,9 +187,21 @@ What this does not cover: someone who holds a paired device that is unlocked can
 
 **Sound.** When a stream starts, a new output with the name of the device appears in Settings → Sound. Choose it there, for all sound or for one app, and it plays on the device. Switch **Sound on the tablet** off in the main window to leave it out. It needs PipeWire, which current GNOME desktops already use.
 
-**Typing.** Tap the keyboard button at the top left of the device's screen to bring up its keyboard, and what you type appears on the computer. The button below it shows or hides the extra keys bar, and the choice is remembered. Tap a modifier such as Ctrl and then a key to send a shortcut like Ctrl+C. A keyboard attached to the device works as well, with its shortcuts, arrows and function keys. Typing needs its own permission: GNOME can show a second prompt when a stream starts, one for the screen and one for the keyboard.
+**Typing.** Tap the keyboard button at the top left of the device's screen to bring up its keyboard, and what you type appears on the computer. The button below it shows or hides the extra keys bar, and the choice is remembered. Tap a modifier such as Ctrl and then a key to send a shortcut like Ctrl+C. A keyboard attached to the device works as well, with its shortcuts, arrows and function keys. Typing needs its own permission: the first time, GNOME shows two prompts when a stream starts, one for the screen and one for the keyboard.
 
 **Microphone.** Switch **Tablet as microphone** on in the main window and the tablet shows up as an input in Settings → Sound. The first time, Android asks the device for permission to record; until you grant it nothing is sent. While the microphone is being sent, a red "Microphone on" tag shows on the device's screen. Switching the option off, or stopping the stream, ends the recording at once. Android only lets an app record while it is in front, so keep Nib open on the device.
+
+### Locking, sleeping and permissions
+
+GNOME closes the screen-sharing session when the screen locks, and a suspend breaks the link to the device, so the stream ends. Nib notices that this was the lock or the sleep and not you, and starts the stream again once you are back and the device is reachable, without new prompts. If you stop the stream yourself, from Nib or from GNOME's screen-sharing indicator, it stays stopped.
+
+Windows that were on the tablet's screen are moved to the main screen by GNOME while you are away, and Nib cannot move them back.
+
+The permissions GNOME asks for are remembered in `~/.config/nib/portal-tokens`, a file only your user can read. Delete it to be asked again.
+
+### If something goes wrong
+
+Choose **Diagnostics** in the main menu: it shows the versions, the desktop, the video encoder, what is connected and the recent log, so you can read it and copy it into an [issue](https://github.com/vicajilau/nib/issues). Serial numbers and fingerprints are shortened, and Nib sends nothing anywhere.
 
 ### One row per device
 
