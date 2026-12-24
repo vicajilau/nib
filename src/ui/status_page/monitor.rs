@@ -135,7 +135,7 @@ impl ConnectionStatusPage {
                         // the lock can be announced after the session has closed.
                         if cause == Cause::Link {
                             if let Some(page) = waiting_notice.as_ref().and_then(|p| p.upgrade()) {
-                                page.notify_user(
+                                page.notify_status(
                                     i18n::tr("waiting_for_device"),
                                     &format!("waiting-{}", serial),
                                 );
