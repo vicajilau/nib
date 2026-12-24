@@ -6,6 +6,7 @@
 mod application;
 mod config;
 mod daemon;
+mod diagnostics;
 mod i18n;
 mod indicator;
 mod settings;
@@ -21,7 +22,9 @@ use gtk4::prelude::ApplicationExtManual;
 /// loop. UI string translation is handled by `crate::i18n`, not gettext (see its doc comment).
 fn main() -> glib::ExitCode {
     // Set up logging
-    tracing_subscriber::fmt::init();
+    tracing_subscriber::fmt()
+        .with_writer(diagnostics::Tee)
+        .init();
 
     tracing::info!("Starting Nib v{}", config::VERSION);
 

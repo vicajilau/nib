@@ -95,4 +95,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_reinstalled", "このデバイスは再インストールされた可能性があります • このペアリングを置き換え、デバイスで Nib を開いて再度ペアリングしてください"),
     ("replace_pairing", "置き換える"),
     ("replace_next", "デバイスで Nib を開き、このリストからペアリングしてください"),
+    ("menu_about", "Nib について"),
+    ("menu_diagnostics", "診断情報"),
+    ("diagnostics_title", "不具合報告用の診断情報"),
+    ("diagnostics_body", "コピーされる内容です。共有する前にお読みください。バージョン、ビデオエンコーダー、接続されているもの、最近の動作が含まれます。シリアル番号とフィンガープリントは短縮されています。Nib はどこにも何も送信しません。"),
+    ("diagnostics_copy", "コピー"),
+    ("diagnostics_close", "閉じる"),
+    ("diagnostics_copied", "診断情報をコピーしました"),
 ];

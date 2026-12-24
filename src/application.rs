@@ -5,6 +5,7 @@ use libadwaita::prelude::*;
 use libadwaita::subclass::prelude::*;
 
 use crate::config;
+use crate::i18n;
 use crate::window::NibWindow;
 
 use crate::indicator::IndicatorManager;
@@ -90,6 +91,13 @@ impl NibApplication {
         });
         self.add_action(&about_action);
 
+        let diagnostics_action = gio::SimpleAction::new("diagnostics", None);
+        let app = self.clone();
+        diagnostics_action.connect_activate(move |_, _| {
+            app.show_diagnostics();
+        });
+        self.add_action(&diagnostics_action);
+
         let toggle_stream_action = gio::SimpleAction::new("toggle-stream", None);
         let app = self.clone();
         toggle_stream_action.connect_activate(move |_, _| {
@@ -161,6 +169,56 @@ impl NibApplication {
                 }
             }
         }
+    }
+
+    /// Shows what would go into a bug report and offers to copy it. Nothing leaves the
+    /// computer unless the person pastes it somewhere.
+    fn show_diagnostics(&self) {
+        let Some(window) = self.active_window() else {
+            return;
+        };
+        let report = crate::diagnostics::report();
+
+        let text = gtk4::TextView::new();
+        text.set_editable(false);
+        text.set_cursor_visible(false);
+        text.set_monospace(true);
+        text.set_wrap_mode(gtk4::WrapMode::WordChar);
+        text.set_left_margin(8);
+        text.set_right_margin(8);
+        text.set_top_margin(8);
+        text.set_bottom_margin(8);
+        text.buffer().set_text(&report);
+        let scroll = gtk4::ScrolledWindow::new();
+        scroll.set_child(Some(&text));
+        scroll.set_min_content_height(320);
+        scroll.set_min_content_width(520);
+        scroll.add_css_class("card");
+
+        let dialog = adw::AlertDialog::new(
+            Some(i18n::tr("diagnostics_title")),
+            Some(i18n::tr("diagnostics_body")),
+        );
+        dialog.set_extra_child(Some(&scroll));
+        dialog.add_responses(&[
+            ("close", i18n::tr("diagnostics_close")),
+            ("copy", i18n::tr("diagnostics_copy")),
+        ]);
+        dialog.set_response_appearance("copy", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("copy"));
+        dialog.set_close_response("close");
+
+        let parent = window.clone();
+        dialog.connect_response(None, move |_, response| {
+            if response != "copy" {
+                return;
+            }
+            parent.clipboard().set_text(&report);
+            if let Some(nib_win) = parent.downcast_ref::<NibWindow>() {
+                nib_win.notify(i18n::tr("diagnostics_copied"), "diagnostics-copied");
+            }
+        });
+        dialog.present(Some(&window));
     }
 
     /// Displays the native Libadwaita About dialog.

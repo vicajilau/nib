@@ -77,4 +77,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_reinstalled", "이 기기는 다시 설치되었을 수 있습니다 • 이 페어링을 교체한 다음 기기에서 Nib를 열어 다시 페어링하세요"),
     ("replace_pairing", "교체"),
     ("replace_next", "기기에서 Nib를 열고 이 목록에서 페어링하세요"),
+    ("menu_about", "Nib 정보"),
+    ("menu_diagnostics", "진단 정보"),
+    ("diagnostics_title", "오류 보고용 진단 정보"),
+    ("diagnostics_body", "복사될 내용입니다. 공유하기 전에 읽어 보세요. 버전, 비디오 인코더, 연결된 장치, 최근 활동이 들어 있습니다. 일련번호와 지문은 줄여서 표시됩니다. Nib는 어디로도 아무것도 보내지 않습니다."),
+    ("diagnostics_copy", "복사"),
+    ("diagnostics_close", "닫기"),
+    ("diagnostics_copied", "진단 정보를 복사했습니다"),
 ];

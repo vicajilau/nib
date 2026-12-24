@@ -66,8 +66,12 @@ impl NibWindow {
         menu_button.set_tooltip_text(Some("Main Menu"));
 
         let menu = gio::Menu::new();
-        menu.append(Some("About Nib"), Some("app.about"));
-        menu.append(Some("Quit"), Some("app.quit"));
+        menu.append(
+            Some(crate::i18n::tr("menu_diagnostics")),
+            Some("app.diagnostics"),
+        );
+        menu.append(Some(crate::i18n::tr("menu_about")), Some("app.about"));
+        menu.append(Some(crate::i18n::tr("tray_quit")), Some("app.quit"));
         menu_button.set_menu_model(Some(&menu));
 
         header_bar.pack_end(&menu_button);
@@ -103,6 +107,11 @@ impl NibWindow {
             .min(screen * 9 / 10);
         tracing::debug!("Window height: content {natural}, screen {screen}, using {height}");
         self.set_default_size(WIDTH, height);
+    }
+
+    /// Tells the user something, as a toast in the window.
+    pub fn notify(&self, message: &str, id: &str) {
+        self.imp().view.notify_user(message, id);
     }
 
     /// Toggles active display streaming for the first available connected device.

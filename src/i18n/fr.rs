@@ -53,4 +53,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_reinstalled", "Cet appareil a peut-être été réinstallé • Remplacez cette association, puis ouvrez Nib sur l'appareil pour l'associer à nouveau"),
     ("replace_pairing", "Remplacer"),
     ("replace_next", "Ouvrez Nib sur l'appareil et associez-le depuis cette liste"),
+    ("menu_about", "À propos de Nib"),
+    ("menu_diagnostics", "Diagnostic"),
+    ("diagnostics_title", "Diagnostic pour un rapport de bogue"),
+    ("diagnostics_body", "Voici ce qui sera copié. Relisez-le avant de le partager : il indique les versions, l'encodeur vidéo, ce qui est connecté et l'activité récente. Les numéros de série et les empreintes sont raccourcis. Nib n'envoie rien nulle part."),
+    ("diagnostics_copy", "Copier"),
+    ("diagnostics_close", "Fermer"),
+    ("diagnostics_copied", "Diagnostic copié"),
 ];

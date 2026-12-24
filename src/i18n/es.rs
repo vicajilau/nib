@@ -98,4 +98,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_reinstalled", "Puede que este dispositivo se haya reinstalado • Sustituye este emparejamiento y abre Nib en el dispositivo para emparejarlo de nuevo"),
     ("replace_pairing", "Sustituir"),
     ("replace_next", "Abre Nib en el dispositivo y empareja desde esta lista"),
+    ("menu_about", "Acerca de Nib"),
+    ("menu_diagnostics", "Diagnóstico"),
+    ("diagnostics_title", "Diagnóstico para un informe de error"),
+    ("diagnostics_body", "Esto es lo que se copiará. Léelo antes de compartirlo: incluye las versiones, el codificador de vídeo, lo que está conectado y la actividad reciente. Los números de serie y las huellas están acortados. Nib no envía nada a ninguna parte."),
+    ("diagnostics_copy", "Copiar"),
+    ("diagnostics_close", "Cerrar"),
+    ("diagnostics_copied", "Diagnóstico copiado"),
 ];
