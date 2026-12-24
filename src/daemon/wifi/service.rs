@@ -5,8 +5,10 @@
 //! device and `wifipair:<mDNS name>` for one that is waiting to be paired.
 
 use super::bridge::{pair, PairedDevice, PairingFailure, WifiBridge};
+use super::cable;
 use super::discovery::{Discovery, Found};
 use super::identity::{Fingerprint, Identity};
+use super::link::Wire;
 use super::trust::{TrustStore, TrustedDevice, CAP_POINTER};
 use crate::daemon::auth::Token;
 use crate::daemon::mux::DeviceHello;
@@ -161,6 +163,25 @@ fn fingerprint_of(key: &str) -> Option<Fingerprint> {
     Fingerprint::from_hex(key.strip_prefix(KEY_PREFIX)?)
 }
 
+/// The entries for paired devices that are on a USB cable with Nib open, each another way of
+/// reaching a device that also has its Wi-Fi entry. Only paired devices are offered: pairing is
+/// done over Wi-Fi.
+pub fn cable_keys() -> Vec<String> {
+    if let Ok(identity) = identity() {
+        cable::watch(identity);
+    }
+    let trusted: Vec<Fingerprint> = lock(&TRUST)
+        .devices()
+        .iter()
+        .map(|d| d.fingerprint)
+        .collect();
+    cable::present()
+        .iter()
+        .filter(|f| trusted.contains(f))
+        .map(cable::key_for)
+        .collect()
+}
+
 /// Every Wi-Fi entry to list: each paired device, whether or not it is on the network right
 /// now, and each device on the network that is waiting to be paired.
 pub fn keys() -> Vec<String> {
@@ -190,6 +211,13 @@ pub fn is_pairing(key: &str) -> bool {
 
 /// Display name of a Wi-Fi entry, and whether it can be used right now.
 pub fn details(key: &str) -> (String, bool) {
+    if let Some(fingerprint) = cable::fingerprint_of(key) {
+        let name = lock(&TRUST)
+            .get(&fingerprint)
+            .map(|d| d.name.clone())
+            .unwrap_or_else(|| "Apple device".to_string());
+        return (name, cable::device_of(&fingerprint).is_some());
+    }
     if let Some(fullname) = key.strip_prefix(PAIR_PREFIX) {
         let name = seen()
             .into_iter()
@@ -260,6 +288,24 @@ pub fn connect(
         }
         other => other,
     }
+}
+
+/// Connects to a paired device through the USB cable it is plugged in with.
+pub fn connect_cable(
+    key: &str,
+    ports: HashMap<u16, u16>,
+    token: Token,
+) -> Result<(WifiBridge, DeviceHello), DaemonError> {
+    let fingerprint = cable::fingerprint_of(key)
+        .ok_or_else(|| DaemonError::other("This isn't a device on a cable"))?;
+    if lock(&TRUST).get(&fingerprint).is_none() {
+        return Err(DaemonError::other("This device is no longer paired"));
+    }
+    let id = cable::device_of(&fingerprint).ok_or_else(|| {
+        DaemonError::other("The device isn't on the cable. Plug it in and open the Nib app on it")
+    })?;
+    let wire = crate::daemon::usbmuxd::connect(id, cable::DEVICE_PORT).map(Wire::Tunnel);
+    WifiBridge::connect_over(wire, &*identity()?, fingerprint, ports, token)
 }
 
 /// Pairs with a device that is waiting to be paired. `confirm` gets the six digits and says

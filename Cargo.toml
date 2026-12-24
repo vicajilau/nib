@@ -57,7 +57,7 @@ over the cable without USB debugging."""
 depends = "$auto, gstreamer1.0-plugins-base, gstreamer1.0-plugins-bad, gstreamer1.0-pipewire, pipewire-bin"
 # x264enc is the software encoder, used when there is no hardware one. The portal backend is
 # what shows the screen-sharing prompt.
-recommends = "gstreamer1.0-plugins-ugly, xdg-desktop-portal-gnome"
+recommends = "gstreamer1.0-plugins-ugly, xdg-desktop-portal-gnome, usbmuxd"
 maintainer-scripts = "data/debian"
 assets = [
     ["target/release/nib", "usr/bin/", "755"],

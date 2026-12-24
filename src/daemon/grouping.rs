@@ -61,7 +61,10 @@ pub fn group(keys: &[String], id_of: impl Fn(&str) -> Option<String>) -> Vec<Gro
 /// The device id a key stands for: the start of the fingerprint for a paired Wi-Fi device, and
 /// for a cable entry what was learned about its serial the last time a stream was opened.
 pub fn id_of(key: &str, learned: impl Fn(&str) -> Option<String>) -> Option<String> {
-    if let Some(fingerprint) = key.strip_prefix("wifi:") {
+    if let Some(fingerprint) = key
+        .strip_prefix("wifi:")
+        .or_else(|| key.strip_prefix(crate::daemon::wifi::cable::KEY_PREFIX))
+    {
         return fingerprint.get(..16).map(str::to_ascii_lowercase);
     }
     learned(key.strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)?)
@@ -91,6 +94,16 @@ mod tests {
         let groups = group(&list, |k| id_of(k, learned));
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].keys, vec!["usb:c10dd0800e5c".to_string(), wifi()]);
+    }
+
+    #[test]
+    fn an_iphone_on_a_cable_joins_its_wifi_entry_with_the_cable_first() {
+        let cable = format!("iosusb:{ID}{}", "0".repeat(48));
+        let list = vec![wifi(), cable.clone()];
+        let groups = group(&list, |k| id_of(k, learned));
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].id, ID);
+        assert_eq!(groups[0].keys, vec![cable, wifi()]);
     }
 
     #[test]

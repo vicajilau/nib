@@ -36,7 +36,7 @@
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 
-> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works over Wi-Fi only (there is no USB on iOS): video, sound, microphone and pairing have been tried on an iPhone against a real host. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
+> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works over Wi-Fi, and over the USB cable once the device is paired (through `usbmuxd`, the service Xcode also uses): video, sound, microphone and pairing have been tried on an iPhone against a real host. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
 
 <p align="center">
   <img src="data/screenshots/main-window.png" width="560" alt="Nib's main window: a connected tablet with Start Stream, the display mode, and the switches for sound and microphone on the tablet">
@@ -115,7 +115,7 @@ Every channel is a connection on a loopback port of the device (6000 video, 6001
 
 * **Framework:** Flutter (Dart)
 * **Android:** Kotlin plugin using `MediaCodec` + `SurfaceTexture` — implemented and working
-* **iOS / iPadOS:** Swift code in `nib_client/ios/Runner/Nib/`: `VideoToolbox` + `CVPixelBuffer` into a Flutter texture, Wi-Fi only
+* **iOS / iPadOS:** Swift code in `nib_client/ios/Runner/Nib/`: `VideoToolbox` + `CVPixelBuffer` into a Flutter texture, over Wi-Fi or the USB cable through `usbmuxd`
 * **Protocol:** the video, input and sound sockets are carried over one multiplexed link: the USB accessory pipe, or a TLS 1.3 connection over Wi-Fi
 
 ---
@@ -161,6 +161,12 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=usb
 ```
 
 Then unplug and replug the device.
+
+### iPhone and iPad over the cable
+
+iOS has no counterpart of Android's accessory mode, but a cable still works through `usbmuxd`, the service that Xcode and Finder use to talk to a device and that most distributions already run (the `.deb` recommends the `usbmuxd` package). Pair the device over Wi-Fi first, below; from then on, with Nib open on the device and the cable plugged in, the same device offers USB as another way to reach it, and the cable is used by default. If the device asks whether to trust the computer, accept.
+
+It needs no udev rule and no network. The connection is the same encrypted, authenticated one as over Wi-Fi: it reaches a port that only the cable can reach, and the computer still checks the device's certificate.
 
 ### Over Wi-Fi
 
@@ -258,7 +264,7 @@ cd nib_client
 flutter run -d <your device>   # signed with your own Apple ID in Xcode (Runner > Signing)
 ```
 
-iOS has no counterpart of Android's USB accessory mode, so the computer reaches the device over Wi-Fi only. iOS does not let the app keep serving once it leaves the screen, so keep it open while you use the display. If you switch away, the stream drops and, with "Reconnect by itself" on in the computer's main window, starts again when you come back; the windows that were on the virtual monitor are moved to the main one meanwhile. The first launch asks for local network access, which the computer needs to find the device, and microphone access is asked for only when you make the device a microphone. The native code lives in `nib_client/ios/Runner/Nib/` and mirrors the Android files one by one. Its tests run with `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>'`.
+iOS has no counterpart of Android's USB accessory mode, so the computer reaches the device over Wi-Fi, or over the cable through `usbmuxd` once paired: the app also listens on port 6100 of its own loopback interface, which only that tunnel reaches. iOS does not let the app keep serving once it leaves the screen, so keep it open while you use the display. If you switch away, the stream drops and, with "Reconnect by itself" on in the computer's main window, starts again when you come back; the windows that were on the virtual monitor are moved to the main one meanwhile. The first launch asks for local network access, which the computer needs to find the device, and microphone access is asked for only when you make the device a microphone. The native code lives in `nib_client/ios/Runner/Nib/` and mirrors the Android files one by one. Its tests run with `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>'`.
 
 ---
 

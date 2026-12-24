@@ -1,7 +1,7 @@
 //! Streaming to, and pairing with, a device over Wi-Fi.
 
 use super::identity::{Fingerprint, Identity};
-use super::link::{SharedLink, TlsLink};
+use super::link::{SharedLink, TlsLink, Wire};
 use super::pairing::{self, PairError};
 use super::tls::{client_config, server_name, Expect, Seen};
 use crate::daemon::auth::Token;
@@ -44,15 +44,29 @@ fn open(
     expect: Expect,
     purpose: u8,
 ) -> Result<(SharedLink, Seen), DaemonError> {
+    open_over(Wire::tcp(addr), identity, expect, purpose)
+}
+
+/// Like `open`, over a connection that was made some other way. It is given as it came out, so a
+/// failure to make it is reported as one to open the secure connection, which it is for the user.
+fn open_over(
+    wire: std::io::Result<Wire>,
+    identity: &Identity,
+    expect: Expect,
+    purpose: u8,
+) -> Result<(SharedLink, Seen), DaemonError> {
     let (config, seen) =
         client_config(identity, expect).map_err(|e| DaemonError::other(e.to_string()))?;
     let conn = ClientConnection::new(Arc::new(config), server_name())
         .map_err(|e| DaemonError::other(e.to_string()))?;
-    let link = Arc::new(TlsLink::connect(addr, conn).map_err(|e| {
-        DaemonError::other(format!(
-            "Couldn't open a secure connection to the device: {e}"
-        ))
-    })?);
+    let link = Arc::new(
+        wire.and_then(|w| TlsLink::connect_over(w, conn))
+            .map_err(|e| {
+                DaemonError::other(format!(
+                    "Couldn't open a secure connection to the device: {e}"
+                ))
+            })?,
+    );
     let answer = link.with_stream(ANSWER_TIMEOUT, |s| -> std::io::Result<u8> {
         s.write_all(&[purpose])?;
         s.flush()?;
@@ -91,7 +105,18 @@ impl WifiBridge {
         ports: HashMap<u16, u16>,
         token: Token,
     ) -> Result<(Self, DeviceHello), DaemonError> {
-        let (link, _) = open(addr, identity, Expect::Known(device), PURPOSE_STREAM)?;
+        Self::connect_over(Wire::tcp(addr), identity, device, ports, token)
+    }
+
+    /// The same over a connection made some other way, such as a tunnel through a cable.
+    pub fn connect_over(
+        wire: std::io::Result<Wire>,
+        identity: &Identity,
+        device: Fingerprint,
+        ports: HashMap<u16, u16>,
+        token: Token,
+    ) -> Result<(Self, DeviceHello), DaemonError> {
+        let (link, _) = open_over(wire, identity, Expect::Known(device), PURPOSE_STREAM)?;
         let writer = link.clone();
         let reader = link.clone();
         let (mux, hello_rx) = Mux::start(
@@ -119,9 +144,10 @@ impl WifiBridge {
     }
 
     pub fn stop(&mut self) {
-        if self.mux.stop() {
-            self.link.close();
-        }
+        // The link goes first: closing it wakes the thread that waits on it, which the others
+        // are waited for with.
+        self.link.close();
+        self.mux.stop();
     }
 }
 
@@ -129,6 +155,25 @@ impl Drop for WifiBridge {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// Finds out which device answers on a connection, by the certificate it presents. Nothing else
+/// is exchanged: the connection is closed as soon as the handshake is done, and the device
+/// treats that as a visitor that left. Whether the device is trusted is for the caller to say.
+pub fn identify(
+    wire: std::io::Result<Wire>,
+    identity: &Identity,
+) -> Result<Fingerprint, DaemonError> {
+    let (config, seen) =
+        client_config(identity, Expect::Pairing).map_err(|e| DaemonError::other(e.to_string()))?;
+    let conn = ClientConnection::new(Arc::new(config), server_name())
+        .map_err(|e| DaemonError::other(e.to_string()))?;
+    let link = wire
+        .and_then(|w| TlsLink::connect_over(w, conn))
+        .map_err(|e| DaemonError::other(format!("Couldn't open a secure connection: {e}")))?;
+    link.close();
+    let fingerprint = *lock(&seen);
+    fingerprint.ok_or_else(|| DaemonError::other("The device presented no certificate"))
 }
 
 /// Tells a paired device to forget this computer, so both sides stop trusting each other. The
@@ -251,12 +296,15 @@ mod tests {
     }
 
     /// Reads what the connection is for and answers as a device that agrees.
-    fn purpose(tls: &mut TabletStream) -> u8 {
+    fn purpose<S: Read + Write>(tls: &mut StreamOwned<ServerConnection, S>) -> u8 {
         purpose_answered(tls, ACCEPTED)
     }
 
     /// Reads what the connection is for and answers with `status`.
-    fn purpose_answered(tls: &mut TabletStream, status: u8) -> u8 {
+    fn purpose_answered<S: Read + Write>(
+        tls: &mut StreamOwned<ServerConnection, S>,
+        status: u8,
+    ) -> u8 {
         let mut byte = [0u8; 1];
         tls.read_exact(&mut byte).unwrap();
         tls.write_all(&[status]).unwrap();
@@ -335,6 +383,77 @@ mod tests {
         }
         assert!(!bridge.is_alive());
         bridge.stop();
+    }
+
+    /// A stand-in for a device behind a cable: the other end of a pair of connected sockets.
+    fn tunnel_to_tablet(
+        identity: &Identity,
+        script: impl FnOnce(&mut StreamOwned<ServerConnection, std::os::unix::net::UnixStream>)
+            + Send
+            + 'static,
+    ) -> (Wire, JoinHandle<()>) {
+        let (near, far) = std::os::unix::net::UnixStream::pair().unwrap();
+        let (config, _) = server_config(identity, None);
+        let handle = thread::spawn(move || {
+            let conn = ServerConnection::new(Arc::new(config)).unwrap();
+            script(&mut StreamOwned::new(conn, far));
+        });
+        (Wire::Tunnel(near), handle)
+    }
+
+    #[test]
+    fn a_device_behind_a_tunnel_is_identified_by_its_certificate() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let (wire, tablet_thread) = tunnel_to_tablet(&device, |tls| {
+            let mut byte = [0u8; 1];
+            // Only the handshake happens; then the computer leaves.
+            let _ = tls.read(&mut byte);
+        });
+        let fingerprint = identify(Ok(wire), &pc).unwrap();
+        tablet_thread.join().unwrap();
+        assert_eq!(fingerprint, device.fingerprint());
+    }
+
+    #[test]
+    fn a_device_behind_a_tunnel_streams_like_one_on_the_network() {
+        let pc = Identity::generate("pc").unwrap();
+        let device = Identity::generate("tablet").unwrap();
+        let (wire, tablet_thread) = tunnel_to_tablet(&device, |tls| {
+            assert_eq!(purpose(tls), PURPOSE_STREAM);
+            tls.write_all(&encode(&Frame::Hello(HELLO.to_vec())))
+                .unwrap();
+            tls.flush().unwrap();
+            // Stays until the computer closes the link.
+            let mut buf = [0u8; 64];
+            while tls.read(&mut buf).map(|n| n > 0).unwrap_or(false) {}
+        });
+        let (mut bridge, hello) = WifiBridge::connect_over(
+            Ok(wire),
+            &pc,
+            device.fingerprint(),
+            HashMap::new(),
+            Token::generate().unwrap(),
+        )
+        .unwrap();
+        assert_eq!((hello.width, hello.height), (2560, 1600));
+        assert!(bridge.is_alive());
+        bridge.stop();
+        tablet_thread.join().unwrap();
+    }
+
+    #[test]
+    fn a_tunnel_that_could_not_be_made_is_an_error() {
+        let pc = Identity::generate("pc").unwrap();
+        let refused = Err(std::io::Error::from(std::io::ErrorKind::ConnectionRefused));
+        let result = WifiBridge::connect_over(
+            refused,
+            &pc,
+            pc.fingerprint(),
+            HashMap::new(),
+            Token::generate().unwrap(),
+        );
+        assert!(result.is_err());
     }
 
     #[test]

@@ -70,7 +70,7 @@
  "do_i_need_to": "USB デバッグを有効にする必要はありますか？",
  "no_over_the_cable": "いいえ。ケーブル接続では、開発者向けオプションが不要な Android のアクセサリーモードを使います。パッケージが小さな udev ルールをインストールし、ユーザーがデバイスを開けるようにします。",
  "does_it_work_with": "iPad や iPhone でも使えますか？",
- "ios_answer": "はい、ただし Wi-Fi のみです。iOS には USB モードがないためです。アプリはまだ App Store にありません。Xcode を入れた Mac でソースからビルドします。手順は <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a> にあります。ペアリング、ビデオ、サウンド、マイクが使えます。",
+ "ios_answer": "はい。Wi-Fi で使えるほか、ペアリング後は USB ケーブルでも使えます。iOS には Android のようなアクセサリモードがないため、ケーブルは Xcode も使う usbmuxd サービスを経由します。アプリはまだ App Store にありません。Xcode を入れた Mac でソースからビルドします。手順は <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a> にあります。ペアリング、ビデオ、サウンド、マイクが使えます。",
  "can_i_use_more": "複数のデバイスを同時に使えますか？",
  "yes_each_device_gets": "はい。各デバイスには専用のポートのペアが割り当てられるので、複数のタブレットやスマートフォンで同時に配信できます。",
  "is_my_screen_sent": "画面はインターネットに送られますか？",

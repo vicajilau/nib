@@ -70,7 +70,7 @@
  "do_i_need_to": "Preciso ativar a depuração USB?",
  "no_over_the_cable": "Não. Pelo cabo o Nib usa o modo acessório do Android, que não exige opções do desenvolvedor. O pacote instala uma pequena regra udev para que seu usuário possa abrir o dispositivo.",
  "does_it_work_with": "Funciona com iPad ou iPhone?",
- "ios_answer": "Sim, só por Wi-Fi, porque o iOS não tem modo USB. A app ainda não está na App Store: compila-se a partir do código num Mac com Xcode, e os passos estão no <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>. O emparelhamento, o vídeo, o som e o microfone funcionam.",
+ "ios_answer": "Sim. Por Wi-Fi e, depois de emparelhado, por cabo USB: o iOS não tem um modo acessório como o do Android, por isso o cabo passa pelo serviço usbmuxd, o mesmo que o Xcode usa. A app ainda não está na App Store: compila-se a partir do código num Mac com Xcode, e os passos estão no <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>. O emparelhamento, o vídeo, o som e o microfone funcionam.",
  "can_i_use_more": "Posso usar mais de um dispositivo ao mesmo tempo?",
  "yes_each_device_gets": "Sim. Cada dispositivo recebe seu próprio par de portas, então vários tablets ou celulares podem transmitir ao mesmo tempo.",
  "is_my_screen_sent": "Minha tela é enviada pela internet?",

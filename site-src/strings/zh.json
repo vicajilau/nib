@@ -70,7 +70,7 @@
  "do_i_need_to": "需要开启 USB 调试吗？",
  "no_over_the_cable": "不需要。通过数据线时，Nib 使用 Android 的配件模式，无需开发者选项。软件包会安装一条小的 udev 规则，让你的用户可以打开设备。",
  "does_it_work_with": "能用于 iPad 或 iPhone 吗？",
- "ios_answer": "可以，但只能通过 Wi-Fi，因为 iOS 没有 USB 模式。该应用尚未上架 App Store：需要在装有 Xcode 的 Mac 上从源码构建，步骤见 <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>。配对、视频、声音和麦克风均可使用。",
+ "ios_answer": "可以。通过 Wi-Fi，配对之后也可以通过 USB 线：iOS 没有像 Android 那样的配件模式，所以数据线走的是 Xcode 也在使用的 usbmuxd 服务。该应用尚未上架 App Store：需要在装有 Xcode 的 Mac 上从源码构建，步骤见 <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>。配对、视频、声音和麦克风均可使用。",
  "can_i_use_more": "可以同时使用多台设备吗？",
  "yes_each_device_gets": "可以。每台设备有自己的一对端口，因此多台平板或手机可以同时投屏。",
  "is_my_screen_sent": "我的屏幕会通过互联网传输吗？",

@@ -283,6 +283,20 @@ final class WifiServerTests: XCTestCase {
     XCTAssertEqual(try ask(port: target, purpose: 4), 1, "a paired computer is accepted")
     XCTAssertEqual(try ask(port: target, purpose: 2), 0, "pairing needs an open window")
   }
+
+  func testTheUsbCablePortAnswersLikeTheWifiOne() throws {
+    let trusted = TrustedComputers(defaults: UserDefaults(suiteName: "nib_test_\(UUID().uuidString)")!)
+    let server = WifiServer(describe: { "" }, listener: Quiet(), trusted: trusted)
+    try server.start()
+    defer { server.stop() }
+    // The cable listener is only reached from the device's own loopback interface, which is
+    // where this test connects from, as `usbmuxd` does.
+    Thread.sleep(forTimeInterval: 1)
+
+    XCTAssertEqual(try ask(port: WifiServer.cablePort, purpose: 4), 0, "an unknown computer is refused")
+    trusted.add(WifiIdentity.hex(try WifiIdentity.fingerprint()), name: "Self")
+    XCTAssertEqual(try ask(port: WifiServer.cablePort, purpose: 4), 1, "a paired computer is accepted")
+  }
 }
 
 final class DeviceNameTests: XCTestCase {

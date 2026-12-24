@@ -71,6 +71,14 @@ impl ConnectionStatusPage {
             .strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)
         {
             Some(id) => format!("USB: {}", id),
+            None if crate::daemon::wifi::cable::is_key(&info.serial) => format!(
+                "USB: {}",
+                info.serial
+                    .chars()
+                    .skip(crate::daemon::wifi::cable::KEY_PREFIX.len())
+                    .take(8)
+                    .collect::<String>()
+            ),
             None if crate::daemon::Connection::of(&info.serial)
                 == crate::daemon::Connection::Wifi =>
             {
