@@ -70,7 +70,7 @@
  "do_i_need_to": "Cal activar la depuració USB?",
  "no_over_the_cable": "No. Pel cable, Nib usa el mode accessori d'Android, que no necessita opcions de desenvolupador. El paquet instal·la una petita regla udev perquè el vostre usuari pugui obrir el dispositiu.",
  "does_it_work_with": "Funciona amb un iPad o un iPhone?",
- "ios_answer": "Sí, només per Wi-Fi, perquè iOS no té mode USB. L'app encara no és a l'App Store: es compila des del codi en un Mac amb Xcode, i els passos són al <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>. Funcionen l'aparellament, el vídeo, el so i el micròfon.",
+ "ios_answer": "Sí. Per Wi-Fi i, un cop aparellat, per cable USB: iOS no té un mode accessori com el d'Android, així que el cable passa pel servei usbmuxd, el mateix que fa servir Xcode. L'app encara no és a l'App Store: es compila des del codi en un Mac amb Xcode, i els passos són al <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>. Funcionen l'aparellament, el vídeo, el so i el micròfon.",
  "can_i_use_more": "Puc usar més d'un dispositiu alhora?",
  "yes_each_device_gets": "Sí. Cada dispositiu té el seu propi parell de ports, de manera que diverses tauletes o mòbils poden transmetre alhora.",
  "is_my_screen_sent": "S'envia la pantalla per internet?",

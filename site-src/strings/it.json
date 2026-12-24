@@ -70,7 +70,7 @@
  "do_i_need_to": "Devo attivare il debug USB?",
  "no_over_the_cable": "No. Via cavo Nib usa la modalità accessorio di Android, che non richiede opzioni sviluppatore. Il pacchetto installa una piccola regola udev perché il tuo utente possa aprire il dispositivo.",
  "does_it_work_with": "Funziona con un iPad o un iPhone?",
- "ios_answer": "Sì, solo via Wi-Fi, perché iOS non ha una modalità USB. L'app non è ancora nell'App Store: si compila dai sorgenti su un Mac con Xcode, e i passaggi sono nel <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>. Funzionano associazione, video, audio e microfono.",
+ "ios_answer": "Sì. Via Wi-Fi e, una volta associato, via cavo USB: iOS non ha una modalità accessorio come Android, quindi il cavo passa dal servizio usbmuxd, lo stesso che usa Xcode. L'app non è ancora nell'App Store: si compila dai sorgenti su un Mac con Xcode, e i passaggi sono nel <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>. Funzionano associazione, video, audio e microfono.",
  "can_i_use_more": "Posso usare più di un dispositivo alla volta?",
  "yes_each_device_gets": "Sì. Ogni dispositivo ha la propria coppia di porte, quindi più tablet o telefoni possono trasmettere contemporaneamente.",
  "is_my_screen_sent": "Il mio schermo viene inviato via internet?",

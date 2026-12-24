@@ -12,6 +12,9 @@ Every item says what to do and what should happen.
 - [ ] **Wi-Fi.** Start a stream over Wi-Fi from a device that was paired earlier. Video and touch work.
 - [ ] **Extend and mirror.** Both modes start, and the picture matches the device's own screen.
 - [ ] **Stop and start again** three times in a row. No dialog hangs, and the window does not freeze.
+- [ ] **iPhone or iPad on a cable.** With `usbmuxd` running, pair the device over Wi-Fi, plug it in
+      and open Nib on it. Its row offers USB as well, and a stream over it shows video and takes touch.
+      Unplug it and the stream goes back to waiting for the device.
 - [ ] **Unplug the cable** while streaming. The stream stops and the row goes back to normal.
 
 ## Leaving and coming back

@@ -70,7 +70,7 @@
  "do_i_need_to": "Muss ich USB-Debugging aktivieren?",
  "no_over_the_cable": "Nein. Über das Kabel nutzt Nib den Zubehörmodus von Android, der keine Entwickleroptionen braucht. Das Paket installiert eine kleine udev-Regel, damit dein Benutzer das Gerät öffnen kann.",
  "does_it_work_with": "Funktioniert es mit einem iPad oder iPhone?",
- "ios_answer": "Ja, nur über WLAN, weil iOS keinen USB-Modus hat. Die App ist noch nicht im App Store: Man baut sie aus dem Quelltext auf einem Mac mit Xcode, die Schritte stehen im <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>. Kopplung, Video, Ton und Mikrofon funktionieren.",
+ "ios_answer": "Ja. Über WLAN und, sobald gekoppelt, über das USB-Kabel: iOS hat keinen Zubehörmodus wie Android, deshalb läuft das Kabel über den Dienst usbmuxd, den auch Xcode nutzt. Die App ist noch nicht im App Store: Man baut sie aus dem Quelltext auf einem Mac mit Xcode, die Schritte stehen im <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>. Kopplung, Video, Ton und Mikrofon funktionieren.",
  "can_i_use_more": "Kann ich mehrere Geräte gleichzeitig nutzen?",
  "yes_each_device_gets": "Ja. Jedes Gerät bekommt ein eigenes Portpaar, sodass mehrere Tablets oder Smartphones gleichzeitig übertragen können.",
  "is_my_screen_sent": "Wird mein Bildschirm über das Internet gesendet?",

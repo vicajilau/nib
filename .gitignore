@@ -19,3 +19,7 @@
 *.jks
 *.keystore
 *.asc.secret
+
+# Python bytecode
+__pycache__/
+*.pyc

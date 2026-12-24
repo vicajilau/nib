@@ -70,7 +70,7 @@
  "do_i_need_to": "USB 디버깅을 켜야 하나요?",
  "no_over_the_cable": "아니요. 케이블 연결 시 Nib는 개발자 옵션이 필요 없는 Android의 액세서리 모드를 사용합니다. 패키지가 작은 udev 규칙을 설치해 사용자가 기기를 열 수 있게 합니다.",
  "does_it_work_with": "iPad나 iPhone에서도 되나요?",
- "ios_answer": "네, 다만 Wi-Fi로만 됩니다. iOS에는 USB 모드가 없기 때문입니다. 앱은 아직 App Store에 없습니다. Xcode가 있는 Mac에서 소스로 빌드해야 하며, 방법은 <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>에 있습니다. 페어링, 비디오, 소리, 마이크가 동작합니다.",
+ "ios_answer": "네. Wi-Fi로 되고, 페어링한 뒤에는 USB 케이블로도 됩니다. iOS에는 Android 같은 액세서리 모드가 없어서, 케이블은 Xcode도 쓰는 usbmuxd 서비스를 거칩니다. 앱은 아직 App Store에 없습니다. Xcode가 있는 Mac에서 소스로 빌드해야 하며, 방법은 <a href=\"https://github.com/vicajilau/nib#client-app-ios--ipados\">README</a>에 있습니다. 페어링, 비디오, 소리, 마이크가 동작합니다.",
  "can_i_use_more": "한 번에 기기를 여러 대 쓸 수 있나요?",
  "yes_each_device_gets": "네. 각 기기는 자신만의 포트 쌍을 받으므로 여러 태블릿이나 휴대폰이 동시에 스트리밍할 수 있습니다.",
  "is_my_screen_sent": "화면이 인터넷으로 전송되나요?",

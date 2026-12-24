@@ -5,6 +5,7 @@
 #![allow(dead_code)]
 
 pub mod bridge;
+pub mod cable;
 pub mod discovery;
 pub mod identity;
 pub mod link;

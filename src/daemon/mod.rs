@@ -17,6 +17,7 @@ pub mod screencast;
 pub mod slots;
 pub mod sync;
 pub mod usb_transport;
+pub mod usbmuxd;
 pub mod virtual_monitor;
 pub mod wifi;
 
@@ -55,6 +56,7 @@ pub fn list_devices() -> Vec<String> {
         }
     }
     devices.extend(wifi_service::keys());
+    devices.extend(wifi_service::cable_keys());
     devices
 }
 
@@ -82,7 +84,7 @@ pub enum Connection {
 
 impl Connection {
     pub fn of(serial: &str) -> Self {
-        if serial.starts_with(usb_transport::SERIAL_PREFIX) {
+        if serial.starts_with(usb_transport::SERIAL_PREFIX) || wifi::cable::is_key(serial) {
             Connection::Usb
         } else {
             Connection::Wifi
@@ -146,7 +148,10 @@ pub fn forget_device(key: &str) {
 
 /// Display name and whether it is a tablet, for a device from `list_devices`.
 pub fn device_details(serial: &str) -> (String, bool) {
-    if wifi_service::is_paired_key(serial) || wifi_service::is_pair_key(serial) {
+    if wifi_service::is_paired_key(serial)
+        || wifi_service::is_pair_key(serial)
+        || wifi::cable::is_key(serial)
+    {
         return (wifi_service::details(serial).0, true);
     }
     if serial.starts_with(usb_transport::SERIAL_PREFIX) {
@@ -174,6 +179,10 @@ mod connection_tests {
         assert_eq!(
             Connection::of("wifipair:Nib._nib._tcp.local."),
             Connection::Wifi
+        );
+        assert_eq!(
+            Connection::of(&format!("iosusb:{}", "a".repeat(64))),
+            Connection::Usb
         );
     }
 }
@@ -294,6 +303,7 @@ impl NibDaemon {
         let serial_key = self.config.device_serial.clone().unwrap_or_default();
         let over_usb = serial_key.starts_with(usb_transport::SERIAL_PREFIX);
         let over_wifi = wifi_service::is_paired_key(&serial_key);
+        let over_cable = wifi::cable::is_key(&serial_key);
         // Programs on this computer can reach loopback too; only connections that start with this
         // token are served. It is new for every stream and never leaves this process.
         let token = auth::Token::generate().map_err(|e| {
@@ -346,9 +356,13 @@ impl NibDaemon {
                 crate::settings::save_device_id(serial, id);
             }
             landscape_even(hello.width, hello.height)
-        } else if over_wifi {
+        } else if over_wifi || over_cable {
             let (bridge, hello) = tokio::task::spawn_blocking(move || {
-                wifi_service::connect(&serial_key, ports, link_token)
+                if over_cable {
+                    wifi_service::connect_cable(&serial_key, ports, link_token)
+                } else {
+                    wifi_service::connect(&serial_key, ports, link_token)
+                }
             })
             .await
             .map_err(|e| DaemonError::other(e.to_string()))??;

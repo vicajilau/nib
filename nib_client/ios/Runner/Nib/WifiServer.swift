@@ -26,6 +26,10 @@ final class WifiServer {
   private static let handshakeTimeout: TimeInterval = 10
   private static let pairingTimeout: TimeInterval = 150
   private static let windowLength: TimeInterval = 120
+  /// The port a computer reaches over the USB cable. The cable is a tunnel through `usbmuxd`, whose
+  /// connections arrive on the device's own loopback interface, so nothing on a network can reach
+  /// this port, and the computer knows it without having to discover it.
+  static let cablePort: UInt16 = 6100
 
   private let describe: () -> String
   private weak var listener: WifiServerListener?
@@ -36,6 +40,7 @@ final class WifiServer {
   private var advertising = false
   private var windowTimer: DispatchWorkItem?
   private var server: NWListener?
+  private var cableServer: NWListener?
 
   init(
     describe: @escaping () -> String, listener: WifiServerListener,
@@ -67,9 +72,72 @@ final class WifiServer {
   func start() throws {
     lock.lock()
     defer { lock.unlock() }
-    if server != nil { return }
+    if server != nil {
+      // A cable listener that failed on its own, say with its port busy for a moment, gets
+      // another try whenever the server is asked to start.
+      if cableServer == nil, let identity = try? WifiIdentity.identity() {
+        startCableListener(identity)
+      }
+      return
+    }
     let identity = try WifiIdentity.identity()
 
+    let listener = try NWListener(using: Self.parameters(identity))
+    listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
+    listener.stateUpdateHandler = { [weak self, weak listener] state in
+      switch state {
+      case .ready:
+        NSLog("NibWifi: listening on port \(listener?.port?.rawValue ?? 0)")
+      case .failed(let error):
+        NSLog("NibWifi: the listener failed: \(error)")
+        self?.listenerStopped(listener)
+      default:
+        break
+      }
+    }
+    server = listener
+    listener.service = makeService()
+    listener.start(queue: nibNetworkQueue)
+    startCableListener(identity)
+  }
+
+  /// A second listener for the USB cable. The cable is a bonus: if it can't start, Wi-Fi goes on.
+  /// Call with the lock held.
+  private func startCableListener(_ identity: SecIdentity) {
+    guard cableServer == nil else { return }
+    do {
+      let parameters = try Self.parameters(identity)
+      parameters.requiredInterfaceType = .loopback
+      // The app goes to the background and comes back, and the port must be there again at once.
+      parameters.allowLocalEndpointReuse = true
+      let cable = try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: Self.cablePort)!)
+      cable.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
+      cable.stateUpdateHandler = { [weak self, weak cable] state in
+        switch state {
+        case .ready:
+          NSLog("NibWifi: listening for the USB cable on port \(Self.cablePort)")
+        case .failed(let error):
+          NSLog("NibWifi: the USB cable listener failed: \(error)")
+          self?.cableStopped(cable)
+        default:
+          break
+        }
+      }
+      cableServer = cable
+      cable.start(queue: nibNetworkQueue)
+    } catch {
+      NSLog("NibWifi: the USB cable listener could not start: \(error)")
+    }
+  }
+
+  private func cableStopped(_ stopped: NWListener?) {
+    lock.lock()
+    if cableServer === stopped { cableServer = nil }
+    lock.unlock()
+  }
+
+  /// TLS 1.3 with this device's identity, and the options of the connections it serves.
+  private static func parameters(_ identity: SecIdentity) throws -> NWParameters {
     let tls = NWProtocolTLS.Options()
     let options = tls.securityProtocolOptions
     sec_protocol_options_set_min_tls_protocol_version(options, .TLSv13)
@@ -94,22 +162,7 @@ final class WifiServer {
     tcp.keepaliveIdle = 5
     tcp.keepaliveInterval = 2
     tcp.keepaliveCount = 3
-    let listener = try NWListener(using: NWParameters(tls: tls, tcp: tcp))
-    listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
-    listener.stateUpdateHandler = { [weak self, weak listener] state in
-      switch state {
-      case .ready:
-        NSLog("NibWifi: listening on port \(listener?.port?.rawValue ?? 0)")
-      case .failed(let error):
-        NSLog("NibWifi: the listener failed: \(error)")
-        self?.listenerStopped(listener)
-      default:
-        break
-      }
-    }
-    server = listener
-    listener.service = makeService()
-    listener.start(queue: nibNetworkQueue)
+    return NWParameters(tls: tls, tcp: tcp)
   }
 
   func stop() {
@@ -117,8 +170,11 @@ final class WifiServer {
     lock.lock()
     let listener = server
     server = nil
+    let cable = cableServer
+    cableServer = nil
     lock.unlock()
     listener?.cancel()
+    cable?.cancel()
     LinkBridge.closeActive()
   }
 
