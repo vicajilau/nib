@@ -41,14 +41,18 @@ final class WifiServer {
   private var windowTimer: DispatchWorkItem?
   private var server: NWListener?
   private var cableServer: NWListener?
+  /// Fixed for the app. Tests pass 0 to get a free one, because the app hosting them has already
+  /// taken the real port.
+  private let wantedCablePort: UInt16
 
   init(
     describe: @escaping () -> String, listener: WifiServerListener,
-    trusted: TrustedComputers = TrustedComputers()
+    trusted: TrustedComputers = TrustedComputers(), cablePort: UInt16 = WifiServer.cablePort
   ) {
     self.describe = describe
     self.listener = listener
     self.trusted = trusted
+    self.wantedCablePort = cablePort
   }
 
   func pairedComputers() -> [Computer] { trusted.list() }
@@ -60,6 +64,13 @@ final class WifiServer {
     lock.lock()
     defer { lock.unlock() }
     return server?.port?.rawValue
+  }
+
+  /// The port the USB cable listener is on, once it is ready.
+  var cableListeningPort: UInt16? {
+    lock.lock()
+    defer { lock.unlock() }
+    return cableServer?.port?.rawValue
   }
 
   /// Whether the server is up, as opposed to stopped or failed.
@@ -110,12 +121,12 @@ final class WifiServer {
       parameters.requiredInterfaceType = .loopback
       // The app goes to the background and comes back, and the port must be there again at once.
       parameters.allowLocalEndpointReuse = true
-      let cable = try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: Self.cablePort)!)
+      let cable = try NWListener(using: parameters, on: NWEndpoint.Port(rawValue: wantedCablePort)!)
       cable.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
       cable.stateUpdateHandler = { [weak self, weak cable] state in
         switch state {
         case .ready:
-          NSLog("NibWifi: listening for the USB cable on port \(Self.cablePort)")
+          NSLog("NibWifi: listening for the USB cable on port \(cable?.port?.rawValue ?? 0)")
         case .failed(let error):
           NSLog("NibWifi: the USB cable listener failed: \(error)")
           self?.cableStopped(cable)
