@@ -295,6 +295,48 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get wifiClose;
 
+  /// No description provided for @wifiThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get wifiThisDevice;
+
+  /// No description provided for @wifiRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get wifiRename;
+
+  /// No description provided for @wifiRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of this device'**
+  String get wifiRenameTitle;
+
+  /// No description provided for @wifiRenameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the name the computer shows. Devices can share a name: the computer tells them apart by their id.'**
+  String get wifiRenameHint;
+
+  /// No description provided for @wifiRenameSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get wifiRenameSave;
+
+  /// Button that goes back to the suggested name of the device
+  ///
+  /// In en, this message translates to:
+  /// **'Use {name}'**
+  String wifiRenameSuggested(String name);
+
+  /// No description provided for @wifiNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The name is too long'**
+  String get wifiNameTooLong;
+
   /// Button shown when a newer version of the app has been released
   ///
   /// In en, this message translates to:

@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Nib uses the local network so your computer can find this device and use it as a second display.";
+"NSMicrophoneUsageDescription" = "Nib sends the microphone to your computer only when you choose this device as its microphone.";

@@ -109,6 +109,9 @@ class UpdateChecker {
   /// The newer release, or null when the app is up to date, was installed by something that
   /// updates it, or the check failed for any reason.
   Future<AvailableUpdate?> check() async {
+    // On iOS the App Store or TestFlight keeps the app up to date, and a release asset from
+    // GitHub could not be installed anyway.
+    if (Platform.isIOS) return null;
     try {
       final info = await channel.invokeMapMethod<String, String?>('info');
       final version = info?['version'];

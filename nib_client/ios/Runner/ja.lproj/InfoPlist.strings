@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Nib はローカルネットワークを使い、コンピュータがこのデバイスを見つけてセカンドディスプレイとして使えるようにします。";
+"NSMicrophoneUsageDescription" = "Nib は、このデバイスをマイクとして選んだときにのみ、マイクの音声をコンピュータに送信します。";

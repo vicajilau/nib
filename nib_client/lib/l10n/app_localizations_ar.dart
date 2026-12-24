@@ -108,6 +108,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wifiClose => 'إغلاق';
 
   @override
+  String get wifiThisDevice => 'هذا الجهاز';
+
+  @override
+  String get wifiRename => 'إعادة التسمية';
+
+  @override
+  String get wifiRenameTitle => 'اسم هذا الجهاز';
+
+  @override
+  String get wifiRenameHint =>
+      'هذا هو الاسم الذي يعرضه الكمبيوتر. يمكن أن تتشابه أسماء الأجهزة، فالكمبيوتر يميّزها بمعرّفها.';
+
+  @override
+  String get wifiRenameSave => 'حفظ';
+
+  @override
+  String wifiRenameSuggested(String name) {
+    return 'استخدام $name';
+  }
+
+  @override
+  String get wifiNameTooLong => 'الاسم طويل جدًا';
+
+  @override
   String updateAvailable(String version) {
     return 'يتوفر تحديث: $version';
   }

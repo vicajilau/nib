@@ -106,6 +106,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wifiClose => '关闭';
 
   @override
+  String get wifiThisDevice => '此设备';
+
+  @override
+  String get wifiRename => '重命名';
+
+  @override
+  String get wifiRenameTitle => '此设备的名称';
+
+  @override
+  String get wifiRenameHint => '这是电脑上显示的名称。多个设备可以同名，电脑会通过 ID 区分它们。';
+
+  @override
+  String get wifiRenameSave => '保存';
+
+  @override
+  String wifiRenameSuggested(String name) {
+    return '使用 $name';
+  }
+
+  @override
+  String get wifiNameTooLong => '名称太长';
+
+  @override
   String updateAvailable(String version) {
     return '有可用更新：$version';
   }

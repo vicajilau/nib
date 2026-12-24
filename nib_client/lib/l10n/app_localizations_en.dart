@@ -108,6 +108,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wifiClose => 'Close';
 
   @override
+  String get wifiThisDevice => 'This device';
+
+  @override
+  String get wifiRename => 'Rename';
+
+  @override
+  String get wifiRenameTitle => 'Name of this device';
+
+  @override
+  String get wifiRenameHint =>
+      'This is the name the computer shows. Devices can share a name: the computer tells them apart by their id.';
+
+  @override
+  String get wifiRenameSave => 'Save';
+
+  @override
+  String wifiRenameSuggested(String name) {
+    return 'Use $name';
+  }
+
+  @override
+  String get wifiNameTooLong => 'The name is too long';
+
+  @override
   String updateAvailable(String version) {
     return 'Update available: $version';
   }

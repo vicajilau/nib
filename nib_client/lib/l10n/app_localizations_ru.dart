@@ -109,6 +109,30 @@ class AppLocalizationsRu extends AppLocalizations {
   String get wifiClose => 'Закрыть';
 
   @override
+  String get wifiThisDevice => 'Это устройство';
+
+  @override
+  String get wifiRename => 'Переименовать';
+
+  @override
+  String get wifiRenameTitle => 'Название этого устройства';
+
+  @override
+  String get wifiRenameHint =>
+      'Так устройство отображается на компьютере. Названия могут совпадать: компьютер различает устройства по идентификатору.';
+
+  @override
+  String get wifiRenameSave => 'Сохранить';
+
+  @override
+  String wifiRenameSuggested(String name) {
+    return 'Использовать $name';
+  }
+
+  @override
+  String get wifiNameTooLong => 'Название слишком длинное';
+
+  @override
   String updateAvailable(String version) {
     return 'Доступно обновление: $version';
   }

@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Nib utilise le réseau local pour que votre ordinateur trouve cet appareil et l'utilise comme second écran.";
+"NSMicrophoneUsageDescription" = "Nib envoie le micro à votre ordinateur uniquement lorsque vous choisissez cet appareil comme micro.";

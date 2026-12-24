@@ -1,0 +1,2 @@
+"NSLocalNetworkUsageDescription" = "Nib는 컴퓨터가 이 기기를 찾아 보조 디스플레이로 사용할 수 있도록 로컬 네트워크를 사용합니다.";
+"NSMicrophoneUsageDescription" = "Nib는 이 기기를 마이크로 선택했을 때만 마이크 소리를 컴퓨터로 보냅니다.";

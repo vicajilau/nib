@@ -8,6 +8,8 @@ void main() {
   const channel = MethodChannel('test/wifi');
   final calls = <MethodCall>[];
   var available = true;
+  Map<String, Object?>? deviceName;
+  var renameAnswer = 'saved';
   var paired = <Map<String, String?>>[
     {'fingerprint': 'a' * 64, 'name': 'Study PC'},
   ];
@@ -15,6 +17,8 @@ void main() {
   setUp(() {
     calls.clear();
     available = true;
+    deviceName = null;
+    renameAnswer = 'saved';
     paired = [
       {'fingerprint': 'a' * 64, 'name': 'Study PC'},
     ];
@@ -26,6 +30,10 @@ void main() {
               return available;
             case 'paired':
               return paired;
+            case 'deviceName':
+              return deviceName;
+            case 'setDeviceName':
+              return renameAnswer;
           }
           return null;
         });
@@ -178,4 +186,49 @@ void main() {
     expect(WifiPairing.formatCode('108806'), '108 806');
     expect(WifiPairing.formatCode('12'), '12');
   });
+
+  test(
+    'the device name is read when the platform lets it be changed',
+    () async {
+      deviceName = {
+        'name': 'Office iPad',
+        'suggested': 'iPad Pro 11-inch (M5)',
+      };
+      final wifi = WifiPairing(channel: channel);
+      await wifi.refresh();
+      expect(wifi.deviceName?.name, 'Office iPad');
+      expect(wifi.deviceName?.suggested, 'iPad Pro 11-inch (M5)');
+      wifi.dispose();
+    },
+  );
+
+  test(
+    'a platform that names the device itself has no name to change',
+    () async {
+      final wifi = WifiPairing(channel: channel);
+      await wifi.refresh();
+      expect(wifi.deviceName, isNull);
+      wifi.dispose();
+    },
+  );
+
+  test(
+    'renaming sends the name, or null for the suggestion, and says how it went',
+    () async {
+      final wifi = WifiPairing(channel: channel);
+      expect(await wifi.rename('Kitchen'), RenameResult.saved);
+      expect(calls.lastWhere((c) => c.method == 'setDeviceName').arguments, {
+        'name': 'Kitchen',
+      });
+      await wifi.rename(null);
+      expect(calls.lastWhere((c) => c.method == 'setDeviceName').arguments, {
+        'name': null,
+      });
+      renameAnswer = 'tooLong';
+      expect(await wifi.rename('x'), RenameResult.tooLong);
+      renameAnswer = 'empty';
+      expect(await wifi.rename(''), RenameResult.empty);
+      wifi.dispose();
+    },
+  );
 }
