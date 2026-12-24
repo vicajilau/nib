@@ -246,8 +246,22 @@ final class WifiServerTests: XCTestCase {
     func onPairedChanged() {}
   }
 
-  /// Connects as a computer and sends one purpose byte; returns the answer, if any.
+  /// Connects as a computer and sends one purpose byte, and returns the answer.
+  /// A listener that was just started may not be ready yet, and a loaded runner can be slow to
+  /// finish a handshake, so a connection that doesn't get through is tried again for a while.
   private func ask(port: UInt16, purpose: UInt8) throws -> UInt8 {
+    let deadline = Date().addingTimeInterval(40)
+    while true {
+      do {
+        return try askOnce(port: port, purpose: purpose)
+      } catch let error as LinkError {
+        if Date() >= deadline { throw error }
+        Thread.sleep(forTimeInterval: 0.3)
+      }
+    }
+  }
+
+  private func askOnce(port: UInt16, purpose: UInt8) throws -> UInt8 {
     let tls = NWProtocolTLS.Options()
     let options = tls.securityProtocolOptions
     sec_protocol_options_set_min_tls_protocol_version(options, .TLSv13)
@@ -257,10 +271,10 @@ final class WifiServerTests: XCTestCase {
       NWConnection(
         host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!,
         using: NWParameters(tls: tls, tcp: NWProtocolTCP.Options())))
-    try link.start(timeout: 10)
+    try link.start(timeout: 5)
     defer { link.close() }
     try link.write(Data([purpose]))
-    link.readTimeout = 10
+    link.readTimeout = 5
     return try link.readExactly(1)[0]
   }
 
@@ -275,8 +289,6 @@ final class WifiServerTests: XCTestCase {
       if port == nil || port == 0 { port = nil; Thread.sleep(forTimeInterval: 0.1) }
     }
     let target = try XCTUnwrap(port)
-    // The handshake itself needs the listener to be ready.
-    Thread.sleep(forTimeInterval: 0.5)
 
     XCTAssertEqual(try ask(port: target, purpose: 4), 0, "an unknown computer is refused")
     trusted.add(WifiIdentity.hex(try WifiIdentity.fingerprint()), name: "Self")
@@ -286,16 +298,23 @@ final class WifiServerTests: XCTestCase {
 
   func testTheUsbCablePortAnswersLikeTheWifiOne() throws {
     let trusted = TrustedComputers(defaults: UserDefaults(suiteName: "nib_test_\(UUID().uuidString)")!)
-    let server = WifiServer(describe: { "" }, listener: Quiet(), trusted: trusted)
+    let server = WifiServer(
+      describe: { "" }, listener: Quiet(), trusted: trusted, cablePort: 0)
     try server.start()
     defer { server.stop() }
     // The cable listener is only reached from the device's own loopback interface, which is
-    // where this test connects from, as `usbmuxd` does.
-    Thread.sleep(forTimeInterval: 1)
+    // where this test connects from, as `usbmuxd` does. The real port is already taken by the
+    // app that hosts the tests, so this one asks for any free port.
+    var port: UInt16?
+    for _ in 0..<100 where port == nil {
+      port = server.cableListeningPort
+      if port == nil || port == 0 { port = nil; Thread.sleep(forTimeInterval: 0.1) }
+    }
+    let target = try XCTUnwrap(port)
 
-    XCTAssertEqual(try ask(port: WifiServer.cablePort, purpose: 4), 0, "an unknown computer is refused")
+    XCTAssertEqual(try ask(port: target, purpose: 4), 0, "an unknown computer is refused")
     trusted.add(WifiIdentity.hex(try WifiIdentity.fingerprint()), name: "Self")
-    XCTAssertEqual(try ask(port: WifiServer.cablePort, purpose: 4), 1, "a paired computer is accepted")
+    XCTAssertEqual(try ask(port: target, purpose: 4), 1, "a paired computer is accepted")
   }
 }
 
