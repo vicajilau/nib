@@ -29,39 +29,48 @@ impl ConnectionStatusPage {
         });
     }
 
-    /// Settles the streams that ended without the user stopping them. Those the computer's lock
-    /// or sleep explains are started again once the user is back and the device can be reached,
-    /// and a device that doesn't return soon is given up on. The others are reported as stopped
-    /// from the system.
+    /// Settles the streams that ended without the user stopping them, as `reconnect::judge`
+    /// decides: those the computer's lock or sleep explains, and Wi-Fi links that dropped when
+    /// the user asked for them to be reconnected, are started again once the device can be
+    /// reached; a device that doesn't return soon is given up on; the others are reported.
     fn restart_after_away(&self, devices: &[String]) {
-        const GIVE_UP: std::time::Duration = std::time::Duration::from_secs(600);
-        const SETTLE: std::time::Duration = std::time::Duration::from_secs(8);
+        use crate::daemon::reconnect::{judge, Situation, Verdict};
         let imp = self.imp();
+        let auto_reconnect = imp.reconnect_row.is_active();
         let mut to_start = Vec::new();
-        let mut by_the_system = Vec::new();
+        let mut reports = Vec::new();
         {
             let mut waiting = imp.to_restart.borrow_mut();
-            waiting.retain(|serial, closed_at| {
-                if crate::daemon::away::explains_a_closed_stream(*closed_at) {
-                    if closed_at.elapsed() > GIVE_UP {
-                        return false;
-                    }
-                    if !crate::daemon::away::is_away() && devices.contains(serial) {
+            waiting.retain(|serial, closed| {
+                let verdict = judge(&Situation {
+                    cause: closed.cause,
+                    elapsed: closed.at.elapsed(),
+                    explained_by_away: crate::daemon::away::explains_a_closed_stream(closed.at),
+                    away_now: crate::daemon::away::is_away(),
+                    reachable: devices.contains(serial) && crate::daemon::is_available(serial),
+                    auto_reconnect,
+                });
+                match verdict {
+                    Verdict::Wait => true,
+                    Verdict::GiveUp => false,
+                    Verdict::Start => {
                         to_start.push(serial.clone());
-                        return false;
+                        false
                     }
-                    true
-                } else if closed_at.elapsed() > SETTLE {
-                    by_the_system.push(serial.clone());
-                    false
-                } else {
-                    true
+                    Verdict::Report => {
+                        reports.push((serial.clone(), closed.cause));
+                        false
+                    }
                 }
             });
         }
-        for serial in by_the_system {
+        for (serial, cause) in reports {
+            let message = match cause {
+                Cause::Link => i18n::tr("device_disconnected"),
+                Cause::Portal => i18n::tr("stream_stopped_externally"),
+            };
             self.notify_user(
-                &format!("{} ({})", i18n::tr("stream_stopped_externally"), serial),
+                &format!("{} ({})", message, serial),
                 &format!("external-stop-{}", serial),
             );
         }
@@ -87,22 +96,31 @@ impl ConnectionStatusPage {
         // through nib's "Stop stream" control. Without this, `is_streaming` stays stuck true
         // and the device keeps showing as connected even though the phone/tablet already
         // disconnected on its end.
-        let externally_stopped_serials: Vec<String> = {
+        let externally_stopped_serials: Vec<(String, Cause)> = {
             let daemons = imp.daemons.borrow();
             daemons
                 .iter()
                 .filter(|(_, d)| d.is_streaming && !d.is_session_alive())
-                .map(|(serial, _)| serial.clone())
+                .map(|(serial, d)| {
+                    let cause = if d.lost_wifi_link() {
+                        Cause::Link
+                    } else {
+                        Cause::Portal
+                    };
+                    (serial.clone(), cause)
+                })
                 .collect()
         };
 
         if !externally_stopped_serials.is_empty() {
             let daemons_ref = imp.daemons.clone();
             let to_restart = imp.to_restart.clone();
+            let waiting_notice = (imp.reconnect_row.is_active() && !crate::daemon::away::is_away())
+                .then(|| self.downgrade());
 
             glib::MainContext::default().spawn_local(async move {
                 let _guard = TOKIO_RT.enter();
-                for serial in externally_stopped_serials {
+                for (serial, cause) in externally_stopped_serials {
                     let daemon_opt = {
                         let mut map = daemons_ref.borrow_mut();
                         map.remove(&serial)
@@ -115,9 +133,21 @@ impl ConnectionStatusPage {
                         daemon.stop_stream().await;
                         // Whether it was the lock or the user is decided a few polls later, as
                         // the lock can be announced after the session has closed.
-                        to_restart
-                            .borrow_mut()
-                            .insert(serial, std::time::Instant::now());
+                        if cause == Cause::Link {
+                            if let Some(page) = waiting_notice.as_ref().and_then(|p| p.upgrade()) {
+                                page.notify_user(
+                                    i18n::tr("waiting_for_device"),
+                                    &format!("waiting-{}", serial),
+                                );
+                            }
+                        }
+                        to_restart.borrow_mut().insert(
+                            serial,
+                            Closed {
+                                at: std::time::Instant::now(),
+                                cause,
+                            },
+                        );
                     }
                 }
             });

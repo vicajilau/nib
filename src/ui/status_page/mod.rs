@@ -1,4 +1,5 @@
 use crate::config;
+use crate::daemon::reconnect::Cause;
 use crate::daemon::virtual_monitor::DisplayMode;
 use crate::daemon::{Connection, NibDaemon, StreamConfig};
 use crate::i18n;
@@ -31,6 +32,13 @@ use guard::StartGuard;
 use rows::GroupView;
 use stream::selected_mode;
 
+/// A stream that ended without the user stopping it: when, and what ended it.
+#[derive(Clone, Copy)]
+pub struct Closed {
+    at: std::time::Instant,
+    cause: Cause,
+}
+
 /// GObject subclass implementation details for `ConnectionStatusPage`.
 mod imp {
     use super::*;
@@ -46,16 +54,18 @@ mod imp {
         pub device_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
         /// Active streaming daemons keyed by device key.
         pub daemons: Rc<RefCell<HashMap<String, NibDaemon>>>,
-        /// Devices whose stream ended without the user stopping it, with when it ended. Each is
-        /// started again if the computer's lock or sleep explains it, or reported as stopped
-        /// from the system if not.
-        pub to_restart: Rc<RefCell<HashMap<String, std::time::Instant>>>,
+        /// Devices whose stream ended without the user stopping it. Each is started again if the
+        /// computer's lock or sleep explains it, or if its Wi-Fi link dropped and the user asked
+        /// for that, and is reported as stopped if not.
+        pub to_restart: Rc<RefCell<HashMap<String, Closed>>>,
         /// Selects between extending the desktop and mirroring the primary display.
         pub mode_row: adw::ComboRow,
         /// Whether the connected devices are also speakers for the computer's sound.
         pub speaker_row: adw::SwitchRow,
         /// Whether the connected devices are also microphones for the computer.
         pub mic_row: adw::SwitchRow,
+        /// Whether a Wi-Fi stream is started again after its link drops.
+        pub reconnect_row: adw::SwitchRow,
         /// Serials of devices seen on the last device-monitoring poll.
         pub known_devices: Rc<RefCell<Vec<String>>>,
         /// The port pair reserved for each device, released when the device goes away with no
@@ -169,6 +179,16 @@ impl ConnectionStatusPage {
             }
         });
         mode_group.add(&imp.mic_row);
+
+        imp.reconnect_row.set_title(i18n::tr("reconnect_title"));
+        imp.reconnect_row
+            .set_subtitle(i18n::tr("reconnect_subtitle"));
+        imp.reconnect_row
+            .add_prefix(&gtk4::Image::from_icon_name("view-refresh-symbolic"));
+        imp.reconnect_row.set_active(settings::load_reconnect());
+        imp.reconnect_row
+            .connect_active_notify(|row| settings::save_reconnect(row.is_active()));
+        mode_group.add(&imp.reconnect_row);
 
         let gestures_group = adw::PreferencesGroup::new();
         gestures_group.set_title(i18n::tr("gestures_group_title"));
