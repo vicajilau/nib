@@ -158,6 +158,15 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.5.0" date="2026-12-24">
+      <description>
+        <p>iPhone and iPad now work over a USB cable too.</p>
+        <ul>
+          <li>Once an iPhone or iPad is paired over Wi-Fi, plugging it in and opening Nib on it offers the cable as another way to reach it, and uses it by default. It goes through the usbmuxd service, which most systems already run, and needs no network.</li>
+          <li>Ending a connection no longer risks leaving the window waiting.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-24">
       <description>
         <p>Nib now works with iPhone and iPad, and reconnects by itself when the link to a device drops.</p>
