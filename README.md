@@ -32,11 +32,11 @@
   <img src="https://img.shields.io/badge/languages-12-blue" alt="12 languages">
 </p>
 
-**Nib** is an open-source desktop app for **GNOME**. It turns an **Android tablet or phone** into a low-latency external secondary display with multitouch and stylus support.
+**Nib** is an open-source desktop app for **GNOME**. It turns an **Android tablet or phone**, or an iPhone or iPad, into a low-latency external secondary display with multitouch and stylus support.
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 
-> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works over Wi-Fi, and over the USB cable once the device is paired (through `usbmuxd`, the service Xcode also uses): video, sound, microphone and pairing have been tried on an iPhone against a real host. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
+> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works too, over Wi-Fi and over the USB cable once the device is paired (through `usbmuxd`, the service Xcode also uses): video, sound, microphone and pairing have been tried on an iPhone against a real host. It is not in the App Store yet, so it is built from source on a Mac. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
 
 <p align="center">
   <img src="data/screenshots/main-window.png" width="560" alt="Nib's main window: a connected tablet with Start Stream, the display mode, and the switches for sound and microphone on the tablet">
@@ -46,14 +46,14 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 
 ## Key Features
 
-- **Low-latency video streaming**: Hardware-accelerated H.264 encoding on the host (VA-API / NVENC, with a software fallback) decoded via Android's `MediaCodec` on the device.
+- **Low-latency video streaming**: Hardware-accelerated H.264 encoding on the host (VA-API / NVENC, with a software fallback) decoded by the device's own video chip (`MediaCodec` on Android, `VideoToolbox` on iOS).
 - **Saves power when nobody is looking**: when the tablet's screen is turned off or another app is in front for more than five seconds, the computer stops capturing and encoding video, and starts again from the moment the screen is back. Sound, microphone and typing keep working meanwhile.
 - **Keeps going when you lock the computer**: locking the screen or putting the computer to sleep ends the stream, because GNOME closes the screen-sharing session. Nib starts it again by itself once you are back and the device is reachable, without new prompts.
 - **Asks for permission once**: the screen and keyboard permissions GNOME asks for are remembered, so its two dialogs only appear the first time.
 - **Follows the connection**: when the link falls behind, as Wi-Fi often does, Nib drops whole video frames and lowers the quality instead of lagging further, and raises it again when the link clears.
 - **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions: each device gets its own port pair from a pool (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
 - **No display settings to get right**: the stream is always the size of the device's own screen; you only choose between extending the desktop and mirroring it.
-- **Automatic device classification**: Detects whether a connected Android device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) from the name and screen size the app reports when the device connects.
+- **Automatic device classification**: Detects whether a connected device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) from the name and screen size the app reports when the device connects.
 - **Touch & stylus**: the tablet is a real multitouch screen to the desktop, so GNOME's own
   touch handling applies: tap, drag, long press. Multi-finger gestures depend on the device, since
   many Android tablets keep three-finger swipes for themselves. The stylus
@@ -78,18 +78,18 @@ graph TD
         A --> W[PipeWire: virtual output & input]
     end
 
-    subgraph Transport ["Multiplexed link: USB accessory or Wi-Fi (TLS 1.3)"]
+    subgraph Transport ["Multiplexed link: USB accessory, usbmuxd cable tunnel or Wi-Fi (TLS 1.3)"]
         V[Video: host to device]
         I[Input: device to host]
         SO[Sound: host to device]
         MI[Microphone: device to host]
     end
 
-    subgraph Client ["Nib Client (Flutter + Kotlin)"]
-        G[MediaDecoderEngine - MediaCodec] --> J[Android Texture]
+    subgraph Client ["Nib Client (Flutter + Kotlin or Swift)"]
+        G["Video decoder - MediaCodec / VideoToolbox"] --> J[Texture]
         H[InputSocketClient - touch, stylus & keys]
-        P[SpeakerPlayer - AudioTrack]
-        R[MicSender - AudioRecord]
+        P["SpeakerPlayer - AudioTrack / AVAudioEngine"]
+        R["MicSender - AudioRecord / AVAudioEngine"]
     end
 
     D --> V --> G
@@ -116,7 +116,7 @@ Every channel is a connection on a loopback port of the device (6000 video, 6001
 * **Framework:** Flutter (Dart)
 * **Android:** Kotlin plugin using `MediaCodec` + `SurfaceTexture` — implemented and working
 * **iOS / iPadOS:** Swift code in `nib_client/ios/Runner/Nib/`: `VideoToolbox` + `CVPixelBuffer` into a Flutter texture, over Wi-Fi or the USB cable through `usbmuxd`
-* **Protocol:** the video, input and sound sockets are carried over one multiplexed link: the USB accessory pipe, or a TLS 1.3 connection over Wi-Fi
+* **Protocol:** the video, input and sound sockets are carried over one multiplexed link: the USB accessory pipe (Android), or a TLS 1.3 connection over Wi-Fi or, for an iPhone or iPad, through the cable with `usbmuxd`
 
 ---
 
@@ -147,7 +147,9 @@ You can also run Nib from source (see [Building & Running](#building--running)).
 
 ## Getting Started
 
-Nib reaches your Android device over a USB cable or over your Wi-Fi network. Install the Nib app on the device first (see [Client app (Android)](#client-app-android)), then:
+Nib reaches an Android or iOS device over a USB cable or over your Wi-Fi network. Install the Nib app on the device first (see [Client app (Android)](#client-app-android) or [Client app (iOS / iPadOS)](#client-app-ios--ipados)).
+
+### Android over the cable
 
 1. Connect the device to your computer with a USB cable.
 2. Open the Nib app on the device (or accept the prompt Android shows when it is plugged in).
@@ -181,11 +183,11 @@ The device then appears in the list with the **Wi-Fi** label, ready to stream. P
 How it is protected:
 
 - Everything goes through TLS 1.3, and each side only trusts the certificate it was paired with. Names and addresses on the network are never trusted.
-- The device's private key lives in the Android Keystore and cannot be exported.
+- The device's private key stays on the device: in the Android Keystore, where it cannot be exported, or in the iOS Keychain, restricted to that device.
 - The desktop opens no network port. Only the device listens, and it refuses every computer it was not paired with before any data is exchanged.
 - The device is only discoverable while Nib is open on its screen. Pairing needs the device's pairing window to be open, which lasts two minutes, and a code both people confirm.
 
-A pairing lets the computer use the device as a screen and play its sound there, and lets the device send its touch, stylus and keyboard input to the computer. The microphone is separate: nothing is recorded unless you switch **Tablet as microphone** on at the computer, and the device asks Android for permission to record the first time.
+A pairing lets the computer use the device as a screen and play its sound there, and lets the device send its touch, stylus and keyboard input to the computer. The microphone is separate: nothing is recorded unless you switch **Tablet as microphone** on at the computer, and the device asks for permission to record the first time.
 
 What this does not cover: someone who holds a paired device that is unlocked can use it as paired, and a network that isolates its clients from each other (many guest networks) will keep the two from finding each other. In that case use the cable.
 
@@ -195,7 +197,7 @@ What this does not cover: someone who holds a paired device that is unlocked can
 
 **Typing.** Tap the keyboard button at the top left of the device's screen to bring up its keyboard, and what you type appears on the computer. The button below it shows or hides the extra keys bar, and the choice is remembered. Tap a modifier such as Ctrl and then a key to send a shortcut like Ctrl+C. A keyboard attached to the device works as well, with its shortcuts, arrows and function keys. Typing needs its own permission: the first time, GNOME shows two prompts when a stream starts, one for the screen and one for the keyboard.
 
-**Microphone.** Switch **Tablet as microphone** on in the main window and the tablet shows up as an input in Settings → Sound. The first time, Android asks the device for permission to record; until you grant it nothing is sent. While the microphone is being sent, a red "Microphone on" tag shows on the device's screen. Switching the option off, or stopping the stream, ends the recording at once. Android only lets an app record while it is in front, so keep Nib open on the device.
+**Microphone.** Switch **Tablet as microphone** on in the main window and the tablet shows up as an input in Settings → Sound. The first time, the device asks for permission to record; until you grant it nothing is sent. While the microphone is being sent, a red "Microphone on" tag shows on the device's screen. Switching the option off, or stopping the stream, ends the recording at once. Android only lets an app record while it is in front, so keep Nib open on the device.
 
 ### Locking, sleeping and permissions
 
