@@ -125,6 +125,16 @@ impl ScreencastPipeline {
             .join(" ")
     }
 
+    /// The name of the H.264 encoder that will be used, the same one `detect_encoder_pipeline_string`
+    /// picks, for reports.
+    pub fn preferred_encoder() -> &'static str {
+        let _ = gstreamer::init();
+        ["nvh264enc", "vah264enc", "vaapih264enc", "x264enc"]
+            .into_iter()
+            .find(|name| gstreamer::ElementFactory::find(name).is_some())
+            .unwrap_or("openh264enc")
+    }
+
     /// Auto-detects and returns configured H.264 encoder string with zero-latency parameters.
     ///
     /// A hardware encoder is preferred when GStreamer has one; x264 is the software fallback.
@@ -547,6 +557,15 @@ mod tests {
         assert!(desc.contains("height=1600"));
         assert!(desc.contains("pixel-aspect-ratio=1/1"));
     }
+    #[test]
+    fn the_reported_encoder_is_the_one_the_pipeline_uses() {
+        let pipeline = ScreencastPipeline::detect_encoder_pipeline_string();
+        assert_eq!(
+            pipeline.split_whitespace().next(),
+            Some(ScreencastPipeline::preferred_encoder())
+        );
+    }
+
     #[test]
     fn the_encoder_is_named_so_its_bitrate_can_follow_the_link() {
         init_gst();

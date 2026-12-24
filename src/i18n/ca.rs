@@ -101,4 +101,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_reinstalled", "Pot ser que aquest dispositiu s'hagi reinstal·lat • Substituïu aquest aparellament i obriu Nib al dispositiu per aparellar-lo de nou"),
     ("replace_pairing", "Substitueix"),
     ("replace_next", "Obriu Nib al dispositiu i aparelleu-lo des d'aquesta llista"),
+    ("menu_about", "Quant a Nib"),
+    ("menu_diagnostics", "Diagnòstic"),
+    ("diagnostics_title", "Diagnòstic per a un informe d'error"),
+    ("diagnostics_body", "Això és el que es copiarà. Llegiu-ho abans de compartir-ho: inclou les versions, el codificador de vídeo, el que està connectat i l'activitat recent. Els números de sèrie i les empremtes estan escurçats. Nib no envia res enlloc."),
+    ("diagnostics_copy", "Copia"),
+    ("diagnostics_close", "Tanca"),
+    ("diagnostics_copied", "Diagnòstic copiat"),
 ];

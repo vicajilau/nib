@@ -71,4 +71,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_reinstalled", "ربما أُعيد تثبيت هذا الجهاز • استبدل هذا الاقتران ثم افتح Nib على الجهاز لاقترانه من جديد"),
     ("replace_pairing", "استبدال"),
     ("replace_next", "افتح Nib على الجهاز واقرنه من هذه القائمة"),
+    ("menu_about", "حول Nib"),
+    ("menu_diagnostics", "التشخيص"),
+    ("diagnostics_title", "تشخيص لتقرير خطأ"),
+    ("diagnostics_body", "هذا ما سيتم نسخه. اقرأه قبل مشاركته: يتضمن الإصدارات ومشفّر الفيديو وما هو متصل والنشاط الأخير. الأرقام التسلسلية والبصمات مختصرة. لا يرسل Nib أي شيء إلى أي مكان."),
+    ("diagnostics_copy", "نسخ"),
+    ("diagnostics_close", "إغلاق"),
+    ("diagnostics_copied", "تم نسخ التشخيص"),
 ];

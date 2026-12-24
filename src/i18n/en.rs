@@ -89,4 +89,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("wifi_reinstalled", "This device may have been reinstalled • Replace this pairing, then open Nib on the device to pair it again"),
     ("replace_pairing", "Replace"),
     ("replace_next", "Open Nib on the device and pair it from this list"),
+    ("menu_about", "About Nib"),
+    ("menu_diagnostics", "Diagnostics"),
+    ("diagnostics_title", "Diagnostics for a bug report"),
+    ("diagnostics_body", "This is what will be copied. Read it before you share it: it lists the versions, the video encoder, what is connected and the recent activity. Serial numbers and fingerprints are shortened. Nib sends nothing anywhere."),
+    ("diagnostics_copy", "Copy"),
+    ("diagnostics_close", "Close"),
+    ("diagnostics_copied", "Diagnostics copied"),
 ];
