@@ -53,6 +53,16 @@ flutter analyze
 flutter test
 ```
 
+## Making a release
+
+1. `scripts/bump-version.py 0.4.0` changes the version in `Cargo.toml`, `Cargo.lock` and the
+   Android app's `pubspec.yaml`, and adds the release to the metainfo with a `TODO` for its notes.
+2. Write the notes in the metainfo, from the user's side: what changes for the person using Nib,
+   not tests or refactoring. The website's changelog shows them.
+3. Open a pull request, and once it is merged tag the merge commit `v0.4.0`. CI refuses a tag
+   whose declarations disagree or whose notes still say `TODO`.
+4. Before tagging, go through [the release checklist](docs/release-checklist.md).
+
 ## Code of Conduct
 
 This project follows the [GNOME Code of Conduct](https://conduct.gnome.org/).

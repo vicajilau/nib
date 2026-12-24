@@ -1,0 +1,67 @@
+# Release checklist
+
+What the automated tests cannot check. Go through it with the build that is about to be
+released, on a real computer and a real device, before tagging. It takes about half an hour.
+Note anything that fails and fix it before the tag, or say in the release notes that it is known.
+
+Every item says what to do and what should happen.
+
+## Streaming
+
+- [ ] **USB.** Plug the device in, start a stream. Video and touch work.
+- [ ] **Wi-Fi.** Start a stream over Wi-Fi from a device that was paired earlier. Video and touch work.
+- [ ] **Extend and mirror.** Both modes start, and the picture matches the device's own screen.
+- [ ] **Stop and start again** three times in a row. No dialog hangs, and the window does not freeze.
+- [ ] **Unplug the cable** while streaming. The stream stops and the row goes back to normal.
+
+## Leaving and coming back
+
+- [ ] **Lock the screen** for ten seconds and unlock. The stream starts again by itself, without
+      new dialogs.
+- [ ] **Suspend** the computer for a minute and wake it. The stream starts again once the device
+      is reachable. (This one has only ever been tried by hand.)
+- [ ] **Stop from GNOME's sharing indicator.** The stream stays stopped and Nib says so.
+- [ ] **Minimise the app on the device** for a minute, then bring it back. The device does not show
+      "waiting" while away, and the picture returns at once.
+- [ ] **Turn the device's screen off** and on. Same.
+
+## Wi-Fi quality
+
+- [ ] **A weak link.** Move the device far from the router, or use a congested network, and watch a
+      moving picture for a minute. The picture may soften but must not lag further and further
+      behind, and it recovers when the link improves.
+- [ ] **Long idle.** Leave a stream with the device minimised for ten minutes. The computer's CPU
+      and GPU use drop, and coming back restores the picture.
+
+## Pairing
+
+- [ ] **Pair a new computer.** Both screens show the same six digits. The dialog on the device closes
+      by itself and the screen says who was paired.
+- [ ] **A wrong code.** Answer "They're different" on one side. Pairing fails and says so in the dialog.
+- [ ] **Forget** from either side. The other side stops trusting it, and pairing works again.
+- [ ] **Reinstall the app** on the device. The computer offers to replace the old pairing.
+
+## Sound, microphone and typing
+
+- [ ] **Sound on the device** plays the computer's sound, and its volume is its own.
+- [ ] **Microphone** records only while it is on, and stopping a stream does not wait for it.
+- [ ] **Typing** from the device's keyboard works, accents and shortcuts included.
+
+## Hardware
+
+Video encoders behave differently, so try the encoder log line at the start of a stream on
+whichever of these you have, and note which were tried:
+
+- [ ] NVIDIA (NVENC)
+- [ ] Intel (VA-API / QSV)
+- [ ] AMD (VA-API)
+- [ ] Software fallback (x264 or openh264)
+
+## Packaging
+
+- [ ] **Fresh install** of the `.deb` on a clean machine from the apt repository. Unplug and plug
+      the device once: it is recognised.
+- [ ] **Upgrade** from the previous version keeps the paired devices and the permission the
+      portal remembered.
+- [ ] **The Android app** installs over the previous version without losing its pairings.
+- [ ] **The website's changelog** shows the new release once the site is published.

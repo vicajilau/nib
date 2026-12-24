@@ -145,6 +145,9 @@ jobs:
             ./scripts/check-versions.py
           fi
 
+      - name: Test the release scripts
+        run: python3 scripts/test_release_scripts.py
+
   package:
     name: Debian package
     runs-on: ubuntu-latest
