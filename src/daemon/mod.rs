@@ -14,6 +14,7 @@ pub mod input_injector;
 pub mod keyboard;
 pub mod link;
 pub mod mic;
+pub mod monitor_layout;
 pub mod mux;
 pub mod permission;
 pub mod presence;
@@ -91,6 +92,8 @@ pub struct NibDaemon {
     input_server: Option<InputServer>,
     /// Pauses and resumes the capture as the device's screen goes out of view and back.
     presence_task: Option<tokio::task::JoinHandle<()>>,
+    /// Keeps the extra screen where the user left it, while the stream lasts.
+    layout_task: Option<tokio::task::JoinHandle<()>>,
     /// The sound, the microphone and the clipboard, served for as long as the stream lasts.
     channels: Channels,
     /// Link to the device: the USB accessory pipe or Wi-Fi.
@@ -116,6 +119,7 @@ impl NibDaemon {
             pipeline: None,
             input_server: None,
             presence_task: None,
+            layout_task: None,
             channels: Channels::default(),
             link: None,
             link_target: None,
@@ -204,6 +208,12 @@ impl NibDaemon {
             .await;
         // The user may have picked another kind of source in the system's dialog.
         self.config.display_mode = display.mode;
+        if display.mode == DisplayMode::Extend {
+            let serial = self.config.device_serial.clone().unwrap_or_default();
+            let device =
+                grouping::id_of(&serial, crate::settings::load_device_id).unwrap_or(serial);
+            self.layout_task = Some(tokio::spawn(monitor_layout::follow(device)));
+        }
         Ok(display)
     }
 
@@ -297,6 +307,9 @@ impl NibDaemon {
     pub async fn stop_stream(&mut self) {
         tracing::info!("Stopping Nib Display Stream...");
         if let Some(task) = self.presence_task.take() {
+            task.abort();
+        }
+        if let Some(task) = self.layout_task.take() {
             task.abort();
         }
         // Stopping the pipeline, the helper programs and the link waits on them, which must not

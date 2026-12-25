@@ -1,6 +1,7 @@
 //! The few choices Nib remembers between runs, kept in a key file in the user's config
 //! directory.
 
+use crate::daemon::monitor_layout::{Arrangement, Placement};
 use crate::daemon::virtual_monitor::DisplayMode;
 use gtk4::glib;
 use std::path::{Path, PathBuf};
@@ -15,6 +16,8 @@ const RECONNECT_KEY: &str = "reconnect";
 /// cable. It lets the list show a cable entry and a Wi-Fi entry as one device.
 const MEDIUM_GROUP: &str = "preferred-connection";
 const DEVICES_GROUP: &str = "device-ids";
+/// How the user arranged the screens while each device was the extra screen.
+const ARRANGEMENT_GROUP: &str = "screen-arrangement";
 
 fn path() -> PathBuf {
     glib::user_config_dir().join("nib").join("settings.ini")
@@ -129,6 +132,55 @@ pub fn save_preferred_medium(group: &str, key: &str) {
     }
 }
 
+/// How the screens were arranged while the device was the extra screen: one line each, the main
+/// screen first (as `main,<key>`), then every screen as `<dx>,<dy>,<scale>,<key>`.
+pub fn load_arrangement(device: &str) -> Option<Arrangement> {
+    let file = glib::KeyFile::new();
+    file.load_from_file(path(), glib::KeyFileFlags::NONE).ok()?;
+    let text = file.string(ARRANGEMENT_GROUP, device).ok()?;
+    parse_arrangement(text.lines())
+}
+
+/// Remembers how the screens are arranged while the device is the extra screen.
+pub fn save_arrangement(device: &str, arrangement: &Arrangement) {
+    let path = path();
+    let file = existing(&path);
+    file.set_string(
+        ARRANGEMENT_GROUP,
+        device,
+        &format_arrangement(arrangement).join("\n"),
+    );
+    if let Err(e) = write(&path, &file) {
+        tracing::warn!("Couldn't remember how the screens are arranged: {e}");
+    }
+}
+
+fn format_arrangement(arrangement: &Arrangement) -> Vec<String> {
+    let mut items = vec![format!("main,{}", arrangement.main)];
+    items.extend(
+        arrangement
+            .places
+            .iter()
+            .map(|(key, p)| format!("{},{},{},{key}", p.x, p.y, p.scale)),
+    );
+    items
+}
+
+fn parse_arrangement<'a>(mut items: impl Iterator<Item = &'a str>) -> Option<Arrangement> {
+    let main = items.next()?.strip_prefix("main,")?.to_string();
+    let mut places = std::collections::BTreeMap::new();
+    for item in items {
+        let mut parts = item.splitn(4, ',');
+        let place = Placement {
+            x: parts.next()?.parse().ok()?,
+            y: parts.next()?.parse().ok()?,
+            scale: parts.next()?.parse().ok()?,
+        };
+        places.insert(parts.next()?.to_string(), place);
+    }
+    Some(Arrangement { main, places })
+}
+
 /// The device id learned for a USB serial, if any.
 pub fn load_device_id(serial: &str) -> Option<String> {
     let file = glib::KeyFile::new();
@@ -184,6 +236,31 @@ fn save_to(path: &Path, mode: DisplayMode) -> Result<(), Box<dyn std::error::Err
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn place(x: i32, y: i32, scale: f64) -> Placement {
+        Placement { x, y, scale }
+    }
+
+    #[test]
+    fn an_arrangement_survives_being_written_and_read() {
+        let arrangement = Arrangement {
+            main: "GSM LG IPS QHD 505TFRH14086".into(),
+            places: [
+                ("GSM LG IPS QHD 505TFRH14086".to_string(), place(0, 0, 1.0)),
+                ("RTK ANMITE 0x19201200".to_string(), place(-640, 1440, 1.0)),
+                ("virtual".to_string(), place(2240, 1440, 1.3333333730697632)),
+            ]
+            .into(),
+        };
+        let text = format_arrangement(&arrangement).join("\n");
+        assert_eq!(parse_arrangement(text.lines()), Some(arrangement));
+    }
+
+    #[test]
+    fn a_damaged_arrangement_is_not_read() {
+        assert_eq!(parse_arrangement(["nothing"].into_iter()), None);
+        assert_eq!(parse_arrangement(["main,a", "1,2,x,b"].into_iter()), None);
+    }
 
     #[test]
     fn a_saved_mode_is_loaded_back_and_a_missing_file_means_extend() {
