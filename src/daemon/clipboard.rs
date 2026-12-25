@@ -22,9 +22,9 @@ use futures_util::StreamExt;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::os::fd::OwnedFd;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -46,6 +46,10 @@ pub const PNG: &str = "image/png";
 const ALLOWED: [&str; 3] = [TEXT, HTML, PNG];
 
 /// What a portal offers text as, in order of preference.
+/// Offered along with a copy that came from a device, which no content has: it tells the other
+/// bridges that the copy is already being passed on, so they don't read it back from the portal.
+const RELAYED: &str = "application/x-nib-clipboard";
+
 const TEXT_TYPES: [&str; 2] = ["text/plain;charset=utf-8", "text/plain"];
 
 /// One kind of content of a copy.
@@ -86,6 +90,7 @@ impl Clip {
         if types.contains(&TEXT) {
             types.push("text/plain");
         }
+        types.push(RELAYED);
         types
     }
 }
@@ -335,8 +340,39 @@ pub type PasteNotice = Arc<dyn Fn() + Send + Sync>;
 /// content more than once.
 const NOTICE_EVERY: Duration = Duration::from_secs(2);
 
+/// The devices that share the clipboard right now, so that what one of them copies reaches
+/// the others too: the last copy anywhere is the clipboard everywhere.
+struct Peer {
+    id: u64,
+    outgoing: Outgoing,
+    /// What that bridge moved last, which is told about what it is sent here too.
+    last: Arc<Mutex<Option<Clip>>>,
+}
+
+static PEERS: LazyLock<Mutex<Vec<Peer>>> = LazyLock::new(Mutex::default);
+static NEXT_PEER: AtomicU64 = AtomicU64::new(1);
+
+fn join(outgoing: Outgoing, last: Arc<Mutex<Option<Clip>>>) -> u64 {
+    let id = NEXT_PEER.fetch_add(1, Ordering::SeqCst);
+    lock(&PEERS).push(Peer { id, outgoing, last });
+    id
+}
+
+fn leave(id: u64) {
+    lock(&PEERS).retain(|p| p.id != id);
+}
+
+/// Sends a copy that came from the device `from` to every other device.
+fn forward(from: u64, clip: &Clip) {
+    for peer in lock(&PEERS).iter().filter(|p| p.id != from) {
+        *lock(&peer.last) = Some(clip.clone());
+        peer.outgoing.send(clip);
+    }
+}
+
 /// Keeps the computer's clipboard and the app's in step for as long as it lives.
 pub struct Bridge {
+    id: u64,
     tasks: Vec<tokio::task::JoinHandle<()>>,
 }
 
@@ -358,6 +394,7 @@ impl Bridge {
         let offered: Arc<Mutex<Option<Clip>>> = Arc::default();
         let ours = format!("{:?}", session);
         let mut tasks = Vec::new();
+        let id = join(outgoing.clone(), last.clone());
 
         {
             let (session, last, ours) = (session.clone(), last.clone(), ours.clone());
@@ -380,7 +417,10 @@ impl Bridge {
                         change.session_is_owner(),
                         change.mime_types()
                     );
-                    if format!("{changed_in:?}") != ours || change.session_is_owner() == Some(true)
+                    // A copy that came from a device is passed on to the others directly.
+                    if format!("{changed_in:?}") != ours
+                        || change.session_is_owner() == Some(true)
+                        || change.mime_types().iter().any(|m| m == RELAYED)
                     {
                         continue;
                     }
@@ -424,6 +464,7 @@ impl Bridge {
                     if lock(&last).replace(clip.clone()).as_ref() == Some(&clip) {
                         continue;
                     }
+                    forward(id, &clip);
                     tracing::info!(
                         "Clipboard of the device ({} bytes, {} kinds) offered to the computer",
                         clip.size(),
@@ -480,10 +521,11 @@ impl Bridge {
                 }
             }
         }));
-        Ok(Self { tasks })
+        Ok(Self { id, tasks })
     }
 
     pub fn stop(&mut self) {
+        leave(self.id);
         for task in self.tasks.drain(..) {
             task.abort();
         }
@@ -687,7 +729,7 @@ mod tests {
     #[test]
     fn plain_text_is_offered_and_asked_for_under_both_names() {
         let copy = clip(vec![text("hi")]);
-        assert_eq!(copy.portal_types(), vec![TEXT, "text/plain"]);
+        assert_eq!(copy.portal_types(), vec![TEXT, "text/plain", RELAYED]);
         assert_eq!(copy.data_of("text/plain"), Some(b"hi".as_slice()));
         assert_eq!(copy.data_of(TEXT), Some(b"hi".as_slice()));
         assert_eq!(copy.data_of(PNG), None);
@@ -730,6 +772,39 @@ mod tests {
         let from_computer = clip(vec![text("from the computer")]);
         assert!(outgoing.send(&from_computer));
         assert_eq!(read_clip(&mut app).unwrap(), from_computer);
+    }
+
+    #[test]
+    fn what_one_device_copies_reaches_the_others_and_not_itself() {
+        let token = Token::from_bytes([9; TOKEN_LEN]);
+        let mut apps = Vec::new();
+        let mut ids = Vec::new();
+        let mut lasts = Vec::new();
+        let mut servers = Vec::new();
+        for _ in 0..3 {
+            let (server, _received) = ClipboardServer::bind(token.clone()).unwrap();
+            let mut app = connect(server.port(), &token);
+            let mut greeting = [0u8; 1];
+            app.read_exact(&mut greeting).unwrap();
+            let last = Arc::new(Mutex::new(None));
+            ids.push(join(server.outgoing(), last.clone()));
+            lasts.push(last);
+            apps.push(app);
+            servers.push(server);
+        }
+        let copy = clip(vec![text("last copy wins")]);
+        forward(ids[0], &copy);
+        assert_eq!(read_clip(&mut apps[1]).unwrap(), copy);
+        assert_eq!(read_clip(&mut apps[2]).unwrap(), copy);
+        assert_eq!(*lock(&lasts[1]), Some(copy.clone()));
+        assert_eq!(*lock(&lasts[0]), None);
+        apps[0]
+            .set_read_timeout(Some(Duration::from_millis(200)))
+            .unwrap();
+        assert!(read_clip(&mut apps[0]).is_err());
+        for id in ids {
+            leave(id);
+        }
     }
 
     #[test]
