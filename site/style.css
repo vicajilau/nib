@@ -171,8 +171,8 @@ section.alt { background: var(--surface-2); }
 .card .icon { width: 36px; height: 36px; color: var(--accent); margin-bottom: .6rem; }
 
 /* Screenshot of the app, under the steps */
-.screenshot { margin: 2.2rem auto 0; max-width: 560px; text-align: center; }
-.screenshot img { display: block; width: 100%; height: auto; }
+.screenshot { margin: 2.2rem auto 0; max-width: 880px; text-align: center; }
+.screenshot img { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
 .screenshot figcaption { margin-top: .6rem; color: var(--muted); font-size: .95rem; }
 
 /* Steps */
