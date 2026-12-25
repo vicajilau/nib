@@ -89,6 +89,8 @@
  "sound_both_ways_text": "Spielen Sie den Ton Ihres PCs auf dem Tablet ab oder nutzen Sie das Tablet als Mikrofon. Beides erscheint unter Einstellungen → Ton, und das Mikrofon bleibt aus, bis Sie es einschalten.",
  "type_from_the_tablet": "Vom Tablet aus tippen",
  "type_from_the_tablet_text": "Die Tastatur des Tablets oder eine daran angeschlossene tippt auf Ihrem PC, inklusive Akzenten, mit Tastenkürzeln wie Strg+C und Alt+Tab.",
+ "one_clipboard": "Eine Zwischenablage für alle",
+ "one_clipboard_text": "Kopieren Sie am PC und fügen Sie auf dem Tablet ein, oder umgekehrt: Text, formatierter Text und Bilder. Sie bleibt aus, bis Sie sie einschalten, und was zuletzt kopiert wurde, fügen alle Geräte ein.",
  "window_alt": "Hauptfenster von Nib mit einem verbundenen Tablet, der Schaltfläche Start Stream und den Schaltern für Ton und Mikrofon",
  "window_caption": "Das sehen Sie auf Ihrem PC.",
  "changelog": "Änderungen",

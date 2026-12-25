@@ -89,6 +89,8 @@
  "sound_both_ways_text": "Play your PC's sound on the tablet, or use the tablet as a microphone. Both appear in Settings → Sound, and the microphone stays off until you turn it on.",
  "type_from_the_tablet": "Type from the tablet",
  "type_from_the_tablet_text": "The tablet's keyboard, or one attached to it, types on your PC, accents included, with shortcuts such as Ctrl+C and Alt+Tab.",
+ "one_clipboard": "One clipboard for all",
+ "one_clipboard_text": "Copy on your PC and paste on the tablet, or the other way round: text, formatted text and images. It stays off until you turn it on, and whatever you copied last is what every device pastes.",
  "window_alt": "Nib's main window with a connected tablet, a Start Stream button and the switches for sound and microphone",
  "window_caption": "What you'll see on your PC.",
  "changelog": "Changelog",

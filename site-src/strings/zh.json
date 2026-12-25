@@ -89,6 +89,8 @@
  "sound_both_ways_text": "在平板电脑上播放电脑的声音，或把平板电脑用作麦克风。两者都出现在“设置 → 声音”中，麦克风在你开启之前保持关闭。",
  "type_from_the_tablet": "在平板电脑上打字",
  "type_from_the_tablet_text": "平板电脑的键盘，或连接到它的键盘，可以在电脑上打字，支持带重音的字符，以及 Ctrl+C、Alt+Tab 等快捷键。",
+ "one_clipboard": "所有设备共用一个剪贴板",
+ "one_clipboard_text": "在电脑上复制，在平板上粘贴，反之亦然：支持文字、带格式文字和图片。开启之前默认关闭，最后复制的内容就是所有设备粘贴的内容。",
  "window_alt": "Nib 主窗口：已连接的平板电脑、Start Stream 按钮，以及声音和麦克风的开关",
  "window_caption": "你在电脑上会看到的界面。",
  "changelog": "更新日志",

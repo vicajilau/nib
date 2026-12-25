@@ -89,6 +89,8 @@
  "sound_both_ways_text": "Riproduci l'audio del PC sul tablet, oppure usa il tablet come microfono. Entrambi compaiono in Impostazioni → Suono, e il microfono resta spento finché non lo attivi.",
  "type_from_the_tablet": "Scrivi dal tablet",
  "type_from_the_tablet_text": "La tastiera del tablet, o una collegata ad esso, scrive sul PC, accenti compresi, con scorciatoie come Ctrl+C e Alt+Tab.",
+ "one_clipboard": "Un solo appunti per tutti",
+ "one_clipboard_text": "Copia sul PC e incolla sul tablet, o viceversa: testo, testo formattato e immagini. Resta disattivato finché non lo attivi, e l'ultima cosa copiata è quella che incollano tutti i dispositivi.",
  "window_alt": "Finestra principale di Nib con un tablet collegato, il pulsante Start Stream e gli interruttori per audio e microfono",
  "window_caption": "Quello che vedrai sul PC.",
  "changelog": "Novità",
