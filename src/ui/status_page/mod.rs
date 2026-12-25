@@ -67,6 +67,8 @@ mod imp {
         pub speaker_row: adw::SwitchRow,
         /// Whether the connected devices are also microphones for the computer.
         pub mic_row: adw::SwitchRow,
+        /// Whether the clipboard's text is shared with the connected devices.
+        pub clipboard_row: adw::SwitchRow,
         /// Whether a Wi-Fi stream is started again after its link drops.
         pub reconnect_row: adw::SwitchRow,
         /// Serials of devices seen on the last device-monitoring poll.
@@ -182,6 +184,16 @@ impl ConnectionStatusPage {
             }
         });
         mode_group.add(&imp.mic_row);
+
+        imp.clipboard_row.set_title(i18n::tr("clipboard_title"));
+        imp.clipboard_row
+            .set_subtitle(i18n::tr("clipboard_subtitle"));
+        imp.clipboard_row
+            .add_prefix(&gtk4::Image::from_icon_name("edit-paste-symbolic"));
+        imp.clipboard_row.set_active(settings::load_clipboard());
+        imp.clipboard_row
+            .connect_active_notify(|row| settings::save_clipboard(row.is_active()));
+        mode_group.add(&imp.clipboard_row);
 
         imp.reconnect_row.set_title(i18n::tr("reconnect_title"));
         imp.reconnect_row

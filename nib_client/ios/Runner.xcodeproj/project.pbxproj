@@ -31,6 +31,8 @@
 		3F9BDD3AD530566A6F1CE345 /* WifiServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516CC028C4A3DD4AEE9CDCAB /* WifiServer.swift */; };
 		BD45BC658A0AAC9B17C38542 /* DeviceName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 684A06071994204CB428A5A3 /* DeviceName.swift */; };
 		7C1CC77801CECF82E6CE7666 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 23758EE81BE989386545BF53 /* InfoPlist.strings */; };
+		C11B0A0D1E2F3A4B5C6D7E82 /* ClipboardProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11B0A0D1E2F3A4B5C6D7E81 /* ClipboardProtocol.swift */; };
+		C11B0A0D1E2F3A4B5C6D7E84 /* ClipboardSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11B0A0D1E2F3A4B5C6D7E83 /* ClipboardSync.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -101,6 +103,8 @@
 		9F36253E7AF1E5D54F1D97CE /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		4863451BDB53EBBC93653EE9 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = zh-Hans; path = zh-Hans.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		0A8967E8E55585EF4F0C73EC /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		C11B0A0D1E2F3A4B5C6D7E81 /* ClipboardProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardProtocol.swift; sourceTree = "<group>"; };
+		C11B0A0D1E2F3A4B5C6D7E83 /* ClipboardSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardSync.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +129,8 @@
 				73366AC8706296C2348FCF7D /* HandshakeLimiter.swift */,
 				69805BF5DA95344B3C90B769 /* LinkBridge.swift */,
 				7F911E4CF0F5AEEAB45AA801 /* MicSender.swift */,
+				C11B0A0D1E2F3A4B5C6D7E83 /* ClipboardSync.swift */,
+				C11B0A0D1E2F3A4B5C6D7E81 /* ClipboardProtocol.swift */,
 				40DFE4F6E6F2E9C8B9891AF2 /* NibBridge.swift */,
 				8388BA158AA0C68302966EC6 /* PairingProtocol.swift */,
 				A0807094B1E8E52AF2E552CE /* SpeakerPlayer.swift */,
@@ -369,6 +375,8 @@
 				530AF1AB9DB110A80A1B95C4 /* HandshakeLimiter.swift in Sources */,
 				AFF3292A5507D12DC37CE50D /* LinkBridge.swift in Sources */,
 				62539735F8B405ADDBB336C8 /* MicSender.swift in Sources */,
+				C11B0A0D1E2F3A4B5C6D7E84 /* ClipboardSync.swift in Sources */,
+				C11B0A0D1E2F3A4B5C6D7E82 /* ClipboardProtocol.swift in Sources */,
 				8108FD509BF12522C0FAAAF6 /* NibBridge.swift in Sources */,
 				35B675D32EFABA64E8479F1D /* PairingProtocol.swift in Sources */,
 				0F2F970D4148AE8E7E6E3C4F /* SpeakerPlayer.swift in Sources */,

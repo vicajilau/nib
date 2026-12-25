@@ -59,6 +59,7 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         MicAccess.context = applicationContext
+        ClipboardAccess.context = applicationContext
         MicAccess.requestPermission = {
             if (Build.VERSION.SDK_INT >= 23) {
                 runOnUiThread { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_RECORD_AUDIO) }
@@ -74,6 +75,11 @@ class MainActivity : FlutterActivity() {
     override fun onStart() {
         super.onStart()
         inView = true
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) ClipboardAccess.onFocus?.invoke()
     }
 
     override fun onStop() {
@@ -123,6 +129,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        ClipboardAccess.context = null
         MicAccess.requestPermission = null
         MicAccess.onActive = null
         wifiServer?.stop()

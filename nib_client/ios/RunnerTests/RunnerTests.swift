@@ -363,3 +363,53 @@ private extension Result {
     return nil
   }
 }
+
+/// The clipboard port's messages, with the same cases as the host's and the Kotlin tests.
+final class ClipboardProtocolTests: XCTestCase {
+  private final class Script: ByteStream {
+    var input: Data
+    init(_ input: Data) { self.input = input }
+    func readExactly(_ count: Int) throws -> Data {
+      guard input.count >= count else { throw LinkError("the connection ended") }
+      defer { input = Data(input.dropFirst(count)) }
+      return Data(input.prefix(count))
+    }
+    func write(_ data: Data) throws {}
+  }
+
+  private let png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+
+  private func text(_ s: String) -> ClipItem { ClipItem(mime: ClipboardProtocol.text, data: Data(s.utf8)) }
+
+  private func raw(_ mime: String, _ data: Data) -> Data {
+    var body = Data([1, UInt8(mime.count)])
+    body.append(Data(mime.utf8))
+    body.append(contentsOf: withUnsafeBytes(of: UInt32(data.count).bigEndian) { Array($0) })
+    body.append(data)
+    var message = Data()
+    message.append(contentsOf: withUnsafeBytes(of: UInt32(body.count).bigEndian) { Array($0) })
+    message.append(body)
+    return message
+  }
+
+  func testACopyComesOutAsItWentIn() throws {
+    let clip = Clip(items: [
+      text("hello, wörld"), ClipItem(mime: ClipboardProtocol.html, data: Data("<b>hi</b>".utf8)),
+      ClipItem(mime: ClipboardProtocol.png, data: png),
+    ])
+    XCTAssertEqual(try ClipboardProtocol.decode(from: Script(try ClipboardProtocol.encode(clip))), clip)
+  }
+
+  func testWhatIsNotWhatItSaysIsRefused() {
+    XCTAssertThrowsError(try ClipboardProtocol.decode(from: Script(raw(ClipboardProtocol.text, Data([0xff, 0xfe])))))
+    XCTAssertThrowsError(try ClipboardProtocol.decode(from: Script(raw(ClipboardProtocol.png, Data("GIF89a".utf8)))))
+    XCTAssertThrowsError(try ClipboardProtocol.decode(from: Script(raw("application/x-evil", Data("x".utf8)))))
+  }
+
+  func testOversizedOrRepeatedItemsAreRefused() throws {
+    let big = Clip(items: [ClipItem(mime: ClipboardProtocol.text, data: Data(count: ClipboardProtocol.maxClip + 1))])
+    XCTAssertThrowsError(try ClipboardProtocol.encode(big))
+    let twice = Clip(items: [text("a"), text("b")])
+    XCTAssertThrowsError(try ClipboardProtocol.decode(from: Script(try ClipboardProtocol.encode(twice))))
+  }
+}

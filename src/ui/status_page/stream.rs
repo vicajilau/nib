@@ -100,6 +100,12 @@ impl ConnectionStatusPage {
         self.imp().mic_row.set_active(false);
     }
 
+    /// Tells the user the clipboard could not be shared, and leaves the switch off.
+    pub(super) fn clipboard_unavailable(&self) {
+        self.imp().clipboard_row.set_active(false);
+        self.notify_user(i18n::tr("clipboard_failed"), "clipboard-failed");
+    }
+
     /// Makes every connected device a microphone, or none, as the switch now says.
     pub(super) fn apply_microphone(&self, on: bool) {
         let failed = self
@@ -185,6 +191,7 @@ impl ConnectionStatusPage {
                 input_port: i_port,
                 speaker: settings::load_speaker(),
                 microphone: settings::load_microphone(),
+                clipboard: settings::load_clipboard(),
             };
 
             let mut daemon = NibDaemon::new(config);
@@ -192,10 +199,16 @@ impl ConnectionStatusPage {
                 Ok(()) => {
                     let speaker_failed = daemon.speaker_failed();
                     let mic_failed = daemon.mic_failed();
+                    let clipboard_failed = daemon.clipboard_failed();
                     daemons_ref.borrow_mut().insert(serial_string, daemon);
                     if speaker_failed {
                         if let Some(page) = self_weak.upgrade() {
                             page.speaker_unavailable();
+                        }
+                    }
+                    if clipboard_failed {
+                        if let Some(page) = self_weak.upgrade() {
+                            page.clipboard_unavailable();
                         }
                     }
                     if mic_failed {

@@ -2,6 +2,7 @@ pub mod audio;
 pub mod auth;
 pub mod away;
 pub mod bitrate;
+pub mod clipboard;
 pub mod eis;
 pub mod error;
 pub mod frame_gate;
@@ -42,6 +43,9 @@ const DEVICE_AUDIO_PORT: u16 = 6002;
 
 /// The port the app sends what its microphone records to, chosen on the computer's side the same way.
 const DEVICE_MIC_PORT: u16 = 6003;
+
+/// The port the app shares its clipboard on, chosen on the computer's side the same way.
+const DEVICE_CLIPBOARD_PORT: u16 = 6004;
 
 /// Every device that can be streamed to: Android devices on the USB bus, those being switched
 /// to accessory mode, and the Wi-Fi ones, paired or waiting to be.
@@ -181,6 +185,9 @@ pub struct StreamConfig {
     pub speaker: bool,
     /// Whether the device is also a microphone for the computer, from the start.
     pub microphone: bool,
+    /// Whether the clipboard's text is shared with the device, from the start. It can't be
+    /// turned on later: the portal is asked for it before the screen-sharing dialog.
+    pub clipboard: bool,
 }
 
 impl Default for StreamConfig {
@@ -192,6 +199,7 @@ impl Default for StreamConfig {
             input_port: DEVICE_INPUT_PORT,
             speaker: false,
             microphone: false,
+            clipboard: false,
         }
     }
 }
@@ -211,6 +219,10 @@ pub struct NibDaemon {
     audio_names: Option<(String, String)>,
     /// The device as a microphone, served for as long as the stream lasts.
     mic: Option<MicServer>,
+    /// The clipboard, served for as long as the stream lasts when the user asked for it.
+    clipboard_server: Option<clipboard::ClipboardServer>,
+    clipboard_received: Option<std::sync::mpsc::Receiver<clipboard::Clip>>,
+    clipboard_bridge: Option<clipboard::Bridge>,
     /// What the device's sound input is called: its name and the name it shows.
     mic_names: Option<(String, String)>,
     /// Link to the device: the USB accessory pipe or Wi-Fi.
@@ -227,6 +239,7 @@ pub struct NibDaemon {
     pub is_streaming: bool,
     speaker_failed: bool,
     mic_failed: bool,
+    clipboard_failed: bool,
 }
 
 /// What carries the stream to a device that isn't reached through ADB.
@@ -340,6 +353,9 @@ impl NibDaemon {
             audio: None,
             audio_names: None,
             mic: None,
+            clipboard_server: None,
+            clipboard_received: None,
+            clipboard_bridge: None,
             mic_names: None,
             link: None,
             link_target: None,
@@ -348,6 +364,7 @@ impl NibDaemon {
             is_streaming: false,
             speaker_failed: false,
             mic_failed: false,
+            clipboard_failed: false,
         }
     }
 
@@ -393,6 +410,17 @@ impl NibDaemon {
             Err(e) => tracing::warn!("No port for the device's microphone: {e}"),
         }
 
+        if self.config.clipboard {
+            match clipboard::ClipboardServer::bind(token.clone()) {
+                Ok((server, received)) => {
+                    ports.insert(DEVICE_CLIPBOARD_PORT, server.port());
+                    self.clipboard_server = Some(server);
+                    self.clipboard_received = Some(received);
+                }
+                Err(e) => tracing::warn!("No port for the clipboard: {e}"),
+            }
+        }
+
         // The stream is always the size of the device's own screen.
         let opened = open_link(serial_key.clone(), ports.clone(), token.clone()).await?;
         let (width, height) = landscape_even(opened.hello.width, opened.hello.height);
@@ -417,8 +445,12 @@ impl NibDaemon {
 
         // 1. Portal display session
         let mut vm_mgr = VirtualMonitorManager::default();
-        let display = vm_mgr.create_display(self.config.display_mode).await?;
+        let display = vm_mgr
+            .create_display(self.config.display_mode, self.clipboard_server.is_some())
+            .await?;
         self.vm_manager = Some(vm_mgr);
+        self.start_clipboard(display.session.clone(), display.clipboard)
+            .await;
         self.config.display_mode = display.mode;
 
         // 2. Input server, feeding the libei connection
@@ -521,6 +553,41 @@ impl NibDaemon {
         self.speaker_failed
     }
 
+    /// Starts sharing the clipboard if it was asked for and the portal granted it; otherwise the
+    /// port is given back and the stream goes on without.
+    async fn start_clipboard(
+        &mut self,
+        session: std::sync::Arc<
+            ashpd::desktop::Session<ashpd::desktop::remote_desktop::RemoteDesktop>,
+        >,
+        granted: bool,
+    ) {
+        let (Some(server), Some(received)) = (
+            self.clipboard_server.as_ref(),
+            self.clipboard_received.take(),
+        ) else {
+            return;
+        };
+        if granted {
+            let device = device_details(&self.config.device_serial.clone().unwrap_or_default()).0;
+            let notice = paste_notice(device);
+            match clipboard::Bridge::start(session, server.outgoing(), received, notice).await {
+                Ok(bridge) => {
+                    self.clipboard_bridge = Some(bridge);
+                    return;
+                }
+                Err(e) => tracing::warn!("The clipboard can't be shared: {e}"),
+            }
+        }
+        self.clipboard_server = None;
+        self.clipboard_failed = true;
+    }
+
+    /// Whether the clipboard was asked for at the start and could not be shared.
+    pub fn clipboard_failed(&self) -> bool {
+        self.clipboard_failed
+    }
+
     /// Whether the stream's Wi-Fi link dropped, as when the app on the device goes to the
     /// background. A cable or a closed portal session is not this.
     pub fn lost_wifi_link(&self) -> bool {
@@ -614,6 +681,12 @@ impl NibDaemon {
         if let Some(mut audio) = self.audio.take() {
             audio.shutdown();
         }
+        if let Some(mut bridge) = self.clipboard_bridge.take() {
+            bridge.stop();
+        }
+        if let Some(mut server) = self.clipboard_server.take() {
+            server.shutdown();
+        }
         if let Some(mut mic) = self.mic.take() {
             mic.shutdown();
         }
@@ -626,6 +699,23 @@ impl NibDaemon {
         }
         self.is_streaming = false;
     }
+}
+
+/// What is shown when something the device copied is pasted on the computer: a notification
+/// naming the device, so what is pasted never looks like it came from nowhere.
+fn paste_notice(device: String) -> clipboard::PasteNotice {
+    std::sync::Arc::new(move || {
+        let message = format!("{}: {}", crate::i18n::tr("clipboard_pasting"), device);
+        glib::MainContext::default().invoke(move || {
+            if let Some(app) = gio::Application::default() {
+                use gio::prelude::ApplicationExt;
+                let notification = gio::Notification::new("Nib");
+                notification.set_body(Some(&message));
+                notification.set_icon(&gio::ThemedIcon::new("edit-paste-symbolic"));
+                app.send_notification(Some("clipboard-paste"), &notification);
+            }
+        });
+    })
 }
 
 #[cfg(test)]

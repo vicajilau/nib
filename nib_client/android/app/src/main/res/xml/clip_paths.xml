@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Images copied on the computer, handed to the app that pastes them. -->
+    <cache-path name="clip" path="clip/"/>
+</paths>
