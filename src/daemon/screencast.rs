@@ -7,7 +7,7 @@ use crate::daemon::DaemonError;
 use gstreamer::prelude::*;
 use gstreamer_app::{AppSink, AppSinkCallbacks};
 use std::io::Write;
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -58,6 +58,190 @@ fn take_client(
     let _ = stream.set_nodelay(true);
     *lock(active) = Some(stream);
     let _ = wake.send(true);
+}
+
+/// Parses the pipeline and makes what goes wrong in it visible: a capture that dies (a failed
+/// renegotiation, say) otherwise leaves no trace, frames just stop, and the client keeps
+/// reconnecting to a stream that sends nothing.
+fn launch(description: &str) -> Result<gstreamer::Pipeline, DaemonError> {
+    gstreamer::init()
+        .map_err(|e| DaemonError::other(format!("Failed to init GStreamer: {}", e)))?;
+    tracing::info!("Launching GStreamer Screencast Pipeline: {}", description);
+    let pipeline = gstreamer::parse::launch(description)
+        .map_err(|e| DaemonError::other(format!("Failed to parse pipeline: {}", e)))?
+        .dynamic_cast::<gstreamer::Pipeline>()
+        .map_err(|_| DaemonError::other("Element is not a Pipeline"))?;
+    if let Some(bus) = pipeline.bus() {
+        bus.set_sync_handler(|_, message| {
+            match message.view() {
+                gstreamer::MessageView::Error(e) => {
+                    tracing::error!("Capture pipeline failed: {} ({:?})", e.error(), e.debug())
+                }
+                gstreamer::MessageView::Warning(w) => {
+                    tracing::warn!("Capture pipeline: {} ({:?})", w.error(), w.debug())
+                }
+                _ => {}
+            }
+            gstreamer::BusSyncReply::Drop
+        });
+    }
+    Ok(pipeline)
+}
+
+/// Accepts the clients of the video on a thread of its own, until `stop` is set. A client that
+/// starts with the token becomes the one the video goes to.
+fn serve_clients(
+    listener: TcpListener,
+    token: Token,
+    client: Arc<Mutex<Option<TcpStream>>>,
+    wake: tokio::sync::mpsc::UnboundedSender<bool>,
+    stop: Arc<AtomicBool>,
+) {
+    thread::spawn(move || {
+        while !stop.load(Ordering::SeqCst) {
+            match listener.accept() {
+                Ok((stream, addr)) => {
+                    let active = client.clone();
+                    let wake = wake.clone();
+                    verify_then(&token, stream, move |stream| {
+                        tracing::info!("Video stream client connected from {}", addr);
+                        take_client(&active, stream, &wake);
+                    });
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    thread::sleep(std::time::Duration::from_millis(20));
+                }
+                Err(e) => {
+                    tracing::warn!("TCP listener error: {}", e);
+                    thread::sleep(std::time::Duration::from_millis(100));
+                }
+            }
+        }
+    });
+}
+
+/// Sets the pipeline playing, and says what went wrong in it if it can't.
+fn play(pipeline: &gstreamer::Pipeline) -> Result<(), DaemonError> {
+    let Err(e) = pipeline.set_state(gstreamer::State::Playing) else {
+        return Ok(());
+    };
+    let failure = pipeline
+        .bus()
+        .and_then(|bus| bus.pop_filtered(&[gstreamer::MessageType::Error]))
+        .and_then(|msg| match msg.view() {
+            gstreamer::MessageView::Error(err) => Some(format!(
+                "GStreamer Error from {}: {} ({:?})",
+                err.src().map(|s| s.name().to_string()).unwrap_or_default(),
+                err.error(),
+                err.debug()
+            )),
+            _ => None,
+        });
+    let _ = pipeline.set_state(gstreamer::State::Null);
+    match failure {
+        Some(message) => {
+            tracing::error!("{}", message);
+            Err(DaemonError::other(message))
+        }
+        None => Err(DaemonError::other(format!(
+            "Failed to set pipeline to Playing: {}",
+            e
+        ))),
+    }
+}
+
+/// Takes the encoded frames as the pipeline makes them and sends them to the client, as the link
+/// allows: it drops frames it can't carry, and tunes the encoder's bitrate to the link.
+struct FrameSender {
+    gate: FrameGate,
+    bitrate: Bitrate,
+    encoder: Option<gstreamer::Element>,
+    /// What the encoder's bitrate property counts, per kbit/s.
+    units: u32,
+    congestion: SharedCongestion,
+    /// Set when the capture starts again after a pause, so the video waits for a key frame.
+    resumed: Arc<AtomicBool>,
+    client: Arc<Mutex<Option<TcpStream>>>,
+}
+
+impl FrameSender {
+    /// The video is encoded at what the link can carry, up to the most the app asks for.
+    fn new(
+        pipeline: &gstreamer::Pipeline,
+        congestion: SharedCongestion,
+        resumed: Arc<AtomicBool>,
+        client: Arc<Mutex<Option<TcpStream>>>,
+    ) -> Self {
+        let encoder = pipeline.by_name("enc");
+        let units = encoder
+            .as_ref()
+            .and_then(|e| e.factory())
+            .map_or(1, |f| bitrate::units_per_kbps(f.name().as_str()));
+        Self {
+            gate: FrameGate::default(),
+            bitrate: Bitrate::new(),
+            encoder,
+            units,
+            congestion,
+            resumed,
+            client,
+        }
+    }
+
+    fn send_next(
+        &mut self,
+        appsink: &AppSink,
+    ) -> Result<gstreamer::FlowSuccess, gstreamer::FlowError> {
+        let sample = appsink
+            .pull_sample()
+            .map_err(|_| gstreamer::FlowError::Error)?;
+        let buffer = sample.buffer().ok_or(gstreamer::FlowError::Error)?;
+        // A link that cannot keep up gets fewer frames, not later ones.
+        let is_key = !buffer.flags().contains(gstreamer::BufferFlags::DELTA_UNIT);
+        let congested = self.congestion.is_congested();
+        let now = std::time::Instant::now();
+        if self.resumed.swap(false, Ordering::SeqCst) {
+            self.gate.wait_for_key(now);
+        }
+        if let (Some(kbps), Some(encoder)) = (self.bitrate.update(congested, now), &self.encoder) {
+            tracing::debug!("Video bitrate now {kbps} kbit/s");
+            encoder.set_property_from_str("bitrate", &(kbps * self.units).to_string());
+        }
+        match self.gate.judge(congested, is_key, now) {
+            Verdict::Send => {}
+            Verdict::Drop {
+                ask_for_key_frame: ask,
+            } => {
+                if ask {
+                    ask_for_key_frame(appsink.upcast_ref());
+                }
+                return Ok(gstreamer::FlowSuccess::Ok);
+            }
+        }
+        let map = buffer
+            .map_readable()
+            .map_err(|_| gstreamer::FlowError::Error)?;
+        self.write(map.as_slice());
+        Ok(gstreamer::FlowSuccess::Ok)
+    }
+
+    /// Writes one frame, with its length in front, to the client, if there is one and it is not
+    /// busy being replaced. A client that can't be written to is let go.
+    fn write(&self, frame: &[u8]) {
+        let Ok(mut guard) = self.client.try_lock() else {
+            return;
+        };
+        if let Some(stream) = guard.as_mut() {
+            let len_bytes = (frame.len() as u32).to_be_bytes();
+            if stream.write_all(&len_bytes).is_err()
+                || stream.write_all(frame).is_err()
+                || stream.flush().is_err()
+            {
+                tracing::warn!("Failed to write frame to video TCP stream; client disconnected");
+                *guard = None;
+            }
+        }
+    }
 }
 
 /// A hold on the running capture, to pause it and start it again from another task.
@@ -285,163 +469,28 @@ impl ScreencastPipeline {
         congestion: SharedCongestion,
         wake: tokio::sync::mpsc::UnboundedSender<bool>,
     ) -> Result<(), DaemonError> {
-        gstreamer::init()
-            .map_err(|e| DaemonError::other(format!("Failed to init GStreamer: {}", e)))?;
-
-        let pipeline_str = self.build_pipeline_desc(node_id, fd);
-        tracing::info!("Launching GStreamer Screencast Pipeline: {}", pipeline_str);
-
-        let element = gstreamer::parse::launch(&pipeline_str)
-            .map_err(|e| DaemonError::other(format!("Failed to parse pipeline: {}", e)))?;
-
-        let pipeline = element
-            .dynamic_cast::<gstreamer::Pipeline>()
-            .map_err(|_| DaemonError::other("Element is not a Pipeline"))?;
-
-        // A capture that dies (a failed renegotiation, say) otherwise leaves no trace: frames
-        // just stop, and the client keeps reconnecting to a stream that sends nothing.
-        if let Some(bus) = pipeline.bus() {
-            bus.set_sync_handler(|_, message| {
-                match message.view() {
-                    gstreamer::MessageView::Error(e) => {
-                        tracing::error!("Capture pipeline failed: {} ({:?})", e.error(), e.debug())
-                    }
-                    gstreamer::MessageView::Warning(w) => {
-                        tracing::warn!("Capture pipeline: {} ({:?})", w.error(), w.debug())
-                    }
-                    _ => {}
-                }
-                gstreamer::BusSyncReply::Drop
-            });
-        }
-
+        let pipeline = launch(&self.build_pipeline_desc(node_id, fd))?;
         let appsink = pipeline
             .by_name("sink")
             .ok_or_else(|| DaemonError::other("Failed to find appsink element"))?
             .dynamic_cast::<AppSink>()
             .map_err(|_| DaemonError::other("Element 'sink' is not an AppSink"))?;
 
-        let active_stream: Arc<Mutex<Option<std::net::TcpStream>>> = Arc::new(Mutex::new(None));
-        let active_stream_listener = active_stream.clone();
-
+        let client: Arc<Mutex<Option<TcpStream>>> = Arc::default();
         let stop_signal = Arc::new(AtomicBool::new(false));
-        let stop_signal_thread = stop_signal.clone();
-
         let listener = TcpListener::bind(format!("127.0.0.1:{}", port))?;
         listener.set_nonblocking(true)?;
+        serve_clients(listener, token, client.clone(), wake, stop_signal.clone());
 
-        thread::spawn(move || {
-            while !stop_signal_thread.load(Ordering::SeqCst) {
-                match listener.accept() {
-                    Ok((stream, addr)) => {
-                        let active = active_stream_listener.clone();
-                        let wake = wake.clone();
-                        verify_then(&token, stream, move |stream| {
-                            tracing::info!("Video stream client connected from {}", addr);
-                            take_client(&active, stream, &wake);
-                        });
-                    }
-                    Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                        thread::sleep(std::time::Duration::from_millis(20));
-                    }
-                    Err(e) => {
-                        tracing::warn!("TCP listener error: {}", e);
-                        thread::sleep(std::time::Duration::from_millis(100));
-                    }
-                }
-            }
-        });
-
-        let active_stream_sink = active_stream.clone();
         let sink_element: gstreamer::Element = appsink.clone().upcast();
-        let resumed = self.resumed.clone();
-        let mut gate = FrameGate::default();
-        // The video is encoded at what the link can carry, up to the most the app asks for.
-        let encoder = pipeline.by_name("enc");
-        let units = encoder
-            .as_ref()
-            .and_then(|e| e.factory())
-            .map_or(1, |f| bitrate::units_per_kbps(f.name().as_str()));
-        let mut bitrate = Bitrate::new();
+        let mut sender = FrameSender::new(&pipeline, congestion, self.resumed.clone(), client);
         appsink.set_callbacks(
             AppSinkCallbacks::builder()
-                .new_sample(move |appsink| {
-                    let sample = appsink
-                        .pull_sample()
-                        .map_err(|_| gstreamer::FlowError::Error)?;
-                    let buffer = sample.buffer().ok_or(gstreamer::FlowError::Error)?;
-                    // A link that cannot keep up gets fewer frames, not later ones.
-                    let is_key = !buffer.flags().contains(gstreamer::BufferFlags::DELTA_UNIT);
-                    let congested = congestion.is_congested();
-                    let now = std::time::Instant::now();
-                    if resumed.swap(false, Ordering::SeqCst) {
-                        gate.wait_for_key(now);
-                    }
-                    if let (Some(kbps), Some(encoder)) = (bitrate.update(congested, now), &encoder)
-                    {
-                        tracing::debug!("Video bitrate now {kbps} kbit/s");
-                        encoder.set_property_from_str("bitrate", &(kbps * units).to_string());
-                    }
-                    match gate.judge(congested, is_key, now) {
-                        Verdict::Send => {}
-                        Verdict::Drop {
-                            ask_for_key_frame: ask,
-                        } => {
-                            if ask {
-                                ask_for_key_frame(appsink.upcast_ref());
-                            }
-                            return Ok(gstreamer::FlowSuccess::Ok);
-                        }
-                    }
-                    let map = buffer
-                        .map_readable()
-                        .map_err(|_| gstreamer::FlowError::Error)?;
-                    let slice = map.as_slice();
-
-                    let Ok(mut guard) = active_stream_sink.try_lock() else {
-                        return Ok(gstreamer::FlowSuccess::Ok);
-                    };
-                    if let Some(stream) = guard.as_mut() {
-                        let len = slice.len() as u32;
-                        let len_bytes = len.to_be_bytes();
-                        if stream.write_all(&len_bytes).is_err()
-                            || stream.write_all(slice).is_err()
-                            || stream.flush().is_err()
-                        {
-                            tracing::warn!(
-                                "Failed to write frame to video TCP stream; client disconnected"
-                            );
-                            *guard = None;
-                        }
-                    }
-                    Ok(gstreamer::FlowSuccess::Ok)
-                })
+                .new_sample(move |appsink| sender.send_next(appsink))
                 .build(),
         );
 
-        if let Err(e) = pipeline.set_state(gstreamer::State::Playing) {
-            if let Some(bus) = pipeline.bus() {
-                if let Some(msg) = bus.pop_filtered(&[gstreamer::MessageType::Error]) {
-                    if let gstreamer::MessageView::Error(err) = msg.view() {
-                        let err_msg = format!(
-                            "GStreamer Error from {}: {} ({:?})",
-                            err.src().map(|s| s.name().to_string()).unwrap_or_default(),
-                            err.error(),
-                            err.debug()
-                        );
-                        tracing::error!("{}", err_msg);
-                        let _ = pipeline.set_state(gstreamer::State::Null);
-                        return Err(DaemonError::other(err_msg));
-                    }
-                }
-            }
-            let _ = pipeline.set_state(gstreamer::State::Null);
-            return Err(DaemonError::other(format!(
-                "Failed to set pipeline to Playing: {}",
-                e
-            )));
-        }
-
+        play(&pipeline)?;
         self.sink = Some(sink_element);
         self.pipeline = Some(pipeline);
         self.stop_signal = Some(stop_signal);
