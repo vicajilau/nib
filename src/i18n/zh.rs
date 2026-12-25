@@ -2,7 +2,9 @@
 
 pub static STRINGS: &[(&str, &str)] = &[
     ("app_title", "Nib Display"),
+    ("offline_group_title", "已配对，不在网络中"),
     ("devices_group_title", "已连接的设备"),
+    ("searching_devices", "正在查找设备…"),
     ("no_devices_title", "未连接 Android/iOS 设备"),
     (
         "no_devices_subtitle",
@@ -44,6 +46,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ),
     ("row2_title", "手写笔"),
     ("row2_subtitle", "用作精确指针，不支持压感和倾斜"),
+    ("starting_stream", "正在启动…"),
+    ("stopping_stream", "正在停止…"),
     ("start_stream", "开始投屏"),
     ("stop_stream", "停止投屏"),
     ("device_disconnected", "设备已断开"),

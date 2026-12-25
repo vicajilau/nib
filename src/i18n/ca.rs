@@ -2,7 +2,9 @@
 
 pub static STRINGS: &[(&str, &str)] = &[
     ("app_title", "Nib Display"),
+    ("offline_group_title", "Emparellats, sense connexió"),
     ("devices_group_title", "Dispositius connectats"),
+    ("searching_devices", "S'estan cercant dispositius…"),
     (
         "no_devices_title",
         "No hi ha cap dispositiu Android/iOS connectat",
@@ -62,6 +64,8 @@ pub static STRINGS: &[(&str, &str)] = &[
         "row2_subtitle",
         "Actua com a punter de precisió, sense pressió ni inclinació",
     ),
+    ("starting_stream", "S'està iniciant…"),
+    ("stopping_stream", "S'està aturant…"),
     ("start_stream", "Inicia la transmissió"),
     ("stop_stream", "Atura la transmissió"),
     ("device_disconnected", "Dispositiu desconnectat"),

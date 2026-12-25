@@ -299,17 +299,26 @@ impl NibDaemon {
         if let Some(task) = self.presence_task.take() {
             task.abort();
         }
-        if let Some(mut server) = self.input_server.take() {
-            server.stop();
-        }
-        if let Some(mut pipeline) = self.pipeline.take() {
-            pipeline.stop();
-        }
-        self.channels.stop();
-        // The link goes down only once nothing is listening on either socket.
-        if let Some(mut link) = self.link.take() {
-            link.stop();
-        }
+        // Stopping the pipeline, the helper programs and the link waits on them, which must not
+        // hold up the window, so it is done off the GTK thread.
+        let mut input_server = self.input_server.take();
+        let mut pipeline = self.pipeline.take();
+        let mut channels = std::mem::take(&mut self.channels);
+        let mut link = self.link.take();
+        let teardown = tokio::task::spawn_blocking(move || {
+            if let Some(server) = input_server.as_mut() {
+                server.stop();
+            }
+            if let Some(pipeline) = pipeline.as_mut() {
+                pipeline.stop();
+            }
+            channels.stop();
+            // The link goes down only once nothing is listening on either socket.
+            if let Some(link) = link.as_mut() {
+                link.stop();
+            }
+        });
+        let _ = teardown.await;
         if let Some(mut vm_mgr) = self.vm_manager.take() {
             vm_mgr.destroy_display().await;
         }

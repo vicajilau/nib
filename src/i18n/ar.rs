@@ -2,7 +2,9 @@
 
 pub static STRINGS: &[(&str, &str)] = &[
     ("app_title", "Nib Display"),
+    ("offline_group_title", "مقترنة، غير متصلة بالشبكة"),
     ("devices_group_title", "الأجهزة المتصلة"),
+    ("searching_devices", "جارٍ البحث عن الأجهزة…"),
     ("no_devices_title", "لا توجد أجهزة Android/iOS متصلة"),
     ("no_devices_subtitle", "صِل الجهاز بكابل USB وافتح تطبيق Nib"),
     ("conn_usb", "USB"),
@@ -44,6 +46,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ),
     ("row2_title", "القلم"),
     ("row2_subtitle", "يعمل كمؤشر دقيق دون ضغط أو إمالة"),
+    ("starting_stream", "جارٍ البدء…"),
+    ("stopping_stream", "جارٍ الإيقاف…"),
     ("start_stream", "بدء البثّ"),
     ("stop_stream", "إيقاف البثّ"),
     ("device_disconnected", "تم فصل الجهاز"),

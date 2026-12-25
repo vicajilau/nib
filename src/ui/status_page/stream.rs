@@ -149,6 +149,12 @@ impl ConnectionStatusPage {
     /// Starts a stream for the given device serial, or stops it if one is already active.
     /// Reuses per-serial ports so multiple devices can stream concurrently.
     pub fn toggle_stream_for_device(&self, serial: &str) {
+        self.toggle_device(serial, None);
+    }
+
+    /// Like [`Self::toggle_stream_for_device`], for a click on `button`: the button shows it is
+    /// working from the moment it is pressed until the start or the stop is over.
+    pub(super) fn toggle_device(&self, serial: &str, button: Option<&gtk4::Button>) {
         // Reserved up front, on the GTK thread, so the slot is claimed before any other device
         // can be handled and so an exhausted pool is reported instead of failing later inside
         // the pipeline's `TcpListener::bind`.
@@ -161,8 +167,14 @@ impl ConnectionStatusPage {
         let daemons_ref = self.imp().daemons.clone();
         let display_mode = selected_mode(&self.imp().mode_row);
         let self_weak = self.downgrade();
+        let streaming = daemons_ref
+            .borrow()
+            .get(serial)
+            .is_some_and(|d| d.is_streaming);
+        let busy = button.map(|button| BusyButton::new(button, !streaming));
 
         glib::MainContext::default().spawn_local(async move {
+            let busy = busy;
             let _guard = TOKIO_RT.enter();
 
             let mut existing_daemon = {
@@ -174,6 +186,9 @@ impl ConnectionStatusPage {
                 if daemon.is_streaming {
                     tracing::info!("Stopping stream for device {}", serial_string);
                     daemon.stop_stream().await;
+                    if let Some(busy) = busy {
+                        busy.settle(false);
+                    }
                     return;
                 }
             }
@@ -201,6 +216,9 @@ impl ConnectionStatusPage {
                     let mic_failed = daemon.mic_failed();
                     let clipboard_failed = daemon.clipboard_failed();
                     daemons_ref.borrow_mut().insert(serial_string, daemon);
+                    if let Some(busy) = busy {
+                        busy.settle(true);
+                    }
                     if speaker_failed {
                         if let Some(page) = self_weak.upgrade() {
                             page.speaker_unavailable();

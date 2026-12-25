@@ -2,7 +2,9 @@
 
 pub static STRINGS: &[(&str, &str)] = &[
     ("app_title", "Nib Display"),
+    ("offline_group_title", "Emparelhados, fora da rede"),
     ("devices_group_title", "Dispositivos conectados"),
+    ("searching_devices", "Procurando dispositivos…"),
     ("no_devices_title", "Nenhum dispositivo Android/iOS conectado"),
     ("no_devices_subtitle", "Conecte o dispositivo com um cabo USB e abra o app Nib"),
     ("conn_usb", "USB"),
@@ -29,6 +31,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("row1_subtitle", "Toque, arraste e mantenha pressionado como em qualquer tela sensível ao toque do GNOME"),
     ("row2_title", "Caneta"),
     ("row2_subtitle", "Funciona como um ponteiro de precisão, sem pressão nem inclinação"),
+    ("starting_stream", "Iniciando…"),
+    ("stopping_stream", "Parando…"),
     ("start_stream", "Iniciar transmissão"),
     ("stop_stream", "Parar transmissão"),
     ("device_disconnected", "Dispositivo desconectado"),
