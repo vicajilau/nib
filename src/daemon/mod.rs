@@ -215,6 +215,14 @@ pub struct NibDaemon {
     mic_names: Option<(String, String)>,
     /// Link to the device: the USB accessory pipe or Wi-Fi.
     link: Option<Link>,
+    /// What it takes to open the link again, and the size of the device's screen the stream was
+    /// made for. Set once the stream is up.
+    link_target: Option<LinkTarget>,
+    /// What the video asks about the link; follows it when it is replaced.
+    congestion: mux::SharedCongestion,
+    /// Since when the stream is waiting for a link that dropped. The display, the sound and the
+    /// input keep running meanwhile, so that the windows stay where they are.
+    held_since: Option<std::time::Instant>,
     /// Whether a stream is currently active for this daemon instance.
     pub is_streaming: bool,
     speaker_failed: bool,
@@ -250,6 +258,76 @@ impl Link {
     }
 }
 
+/// What it takes to reach the device again the way the stream was started.
+#[derive(Clone)]
+pub struct LinkTarget {
+    serial_key: String,
+    ports: HashMap<u16, u16>,
+    token: auth::Token,
+    /// The size the stream was made for, as the device reported it.
+    size: (u32, u32),
+}
+
+/// A link that was opened, with what the device said about itself when it did.
+pub struct OpenedLink {
+    link: Link,
+    hello: mux::DeviceHello,
+}
+
+/// Opens the link to the device named by `serial_key`: the USB accessory pipe, or the secure
+/// connection to a paired device over Wi-Fi or through its cable. `ports` says which local port
+/// serves each of the device's.
+pub async fn open_link(
+    serial_key: String,
+    ports: HashMap<u16, u16>,
+    token: auth::Token,
+) -> Result<OpenedLink, DaemonError> {
+    let over_usb = serial_key.starts_with(usb_transport::SERIAL_PREFIX);
+    let over_wifi = wifi_service::is_paired_key(&serial_key);
+    let over_cable = wifi::cable::is_key(&serial_key);
+    if over_usb {
+        let key = serial_key.clone();
+        let (bridge, hello) =
+            tokio::task::spawn_blocking(move || UsbBridge::connect(&key, ports, token))
+                .await
+                .map_err(|e| DaemonError::other(e.to_string()))??;
+        if let (Some(serial), Some(id)) = (
+            serial_key.strip_prefix(usb_transport::SERIAL_PREFIX),
+            hello.id.as_deref(),
+        ) {
+            crate::settings::save_device_id(serial, id);
+        }
+        Ok(OpenedLink {
+            link: Link::Usb(bridge),
+            hello,
+        })
+    } else if over_wifi || over_cable {
+        let (bridge, hello) = tokio::task::spawn_blocking(move || {
+            if over_cable {
+                wifi_service::connect_cable(&serial_key, ports, token)
+            } else {
+                wifi_service::connect(&serial_key, ports, token)
+            }
+        })
+        .await
+        .map_err(|e| DaemonError::other(e.to_string()))??;
+        Ok(OpenedLink {
+            link: Link::Wifi(bridge),
+            hello,
+        })
+    } else {
+        Err(DaemonError::other("Unknown device"))
+    }
+}
+
+impl LinkTarget {
+    /// Opens the link again, to the same device with the same ports and token, so that what
+    /// still serves them on this computer takes it as the one it had.
+    pub async fn open(self) -> Result<OpenedLink, DaemonError> {
+        open_link(self.serial_key, self.ports, self.token).await
+    }
+}
+
 impl NibDaemon {
     /// Creates a new, inactive `NibDaemon` with the given stream configuration.
     pub fn new(config: StreamConfig) -> Self {
@@ -264,6 +342,9 @@ impl NibDaemon {
             mic: None,
             mic_names: None,
             link: None,
+            link_target: None,
+            congestion: mux::SharedCongestion::default(),
+            held_since: None,
             is_streaming: false,
             speaker_failed: false,
             mic_failed: false,
@@ -279,9 +360,6 @@ impl NibDaemon {
         // A device without USB debugging is reached over the accessory link, and a paired one
         // over Wi-Fi, instead of through ADB. The app then reports the size of its screen itself.
         let serial_key = self.config.device_serial.clone().unwrap_or_default();
-        let over_usb = serial_key.starts_with(usb_transport::SERIAL_PREFIX);
-        let over_wifi = wifi_service::is_paired_key(&serial_key);
-        let over_cable = wifi::cable::is_key(&serial_key);
         // Programs on this computer can reach loopback too; only connections that start with this
         // token are served. It is new for every stream and never leaves this process.
         let token = auth::Token::generate().map_err(|e| {
@@ -316,39 +394,16 @@ impl NibDaemon {
         }
 
         // The stream is always the size of the device's own screen.
-        let link_token = token.clone();
-        let (width, height) = if over_usb {
-            let (bridge, hello) = tokio::task::spawn_blocking(move || {
-                UsbBridge::connect(&serial_key, ports, link_token)
-            })
-            .await
-            .map_err(|e| DaemonError::other(e.to_string()))??;
-            self.link = Some(Link::Usb(bridge));
-            if let (Some(serial), Some(id)) = (
-                self.config
-                    .device_serial
-                    .as_deref()
-                    .and_then(|k| k.strip_prefix(usb_transport::SERIAL_PREFIX)),
-                hello.id.as_deref(),
-            ) {
-                crate::settings::save_device_id(serial, id);
-            }
-            landscape_even(hello.width, hello.height)
-        } else if over_wifi || over_cable {
-            let (bridge, hello) = tokio::task::spawn_blocking(move || {
-                if over_cable {
-                    wifi_service::connect_cable(&serial_key, ports, link_token)
-                } else {
-                    wifi_service::connect(&serial_key, ports, link_token)
-                }
-            })
-            .await
-            .map_err(|e| DaemonError::other(e.to_string()))??;
-            self.link = Some(Link::Wifi(bridge));
-            landscape_even(hello.width, hello.height)
-        } else {
-            return Err(DaemonError::other("Unknown device"));
-        };
+        let opened = open_link(serial_key.clone(), ports.clone(), token.clone()).await?;
+        let (width, height) = landscape_even(opened.hello.width, opened.hello.height);
+        self.link_target = Some(LinkTarget {
+            serial_key,
+            ports,
+            token: token.clone(),
+            size: (width, height),
+        });
+        self.congestion.follow(Some(opened.link.congestion()));
+        self.link = Some(opened.link);
 
         tracing::info!(
             "Starting Nib Display Stream for device {:?} on ports (Video: {}, Input: {}) Mode: {:?}, Res: {}x{}...",
@@ -382,18 +437,13 @@ impl NibDaemon {
         if display.mode == DisplayMode::Extend {
             screencast::warm_up(display.node_id, display.pipewire_fd, width, height).await?;
         }
-        let congestion = self
-            .link
-            .as_ref()
-            .map(Link::congestion)
-            .ok_or_else(|| DaemonError::other("The link is gone"))?;
         let mut pipeline = ScreencastPipeline::new(width, height);
         pipeline.start(
             video_port,
             Some(display.node_id),
             Some(display.pipewire_fd),
             token,
-            congestion,
+            self.congestion.clone(),
             presence_tx.clone(),
         )?;
         // The capture stops while the device's screen is out of view, and starts again from a
@@ -477,16 +527,75 @@ impl NibDaemon {
         matches!(&self.link, Some(Link::Wifi(bridge)) if !bridge.is_alive())
     }
 
+    fn portal_alive(&self) -> bool {
+        self.vm_manager
+            .as_ref()
+            .is_none_or(|vm_mgr| !vm_mgr.is_session_closed())
+    }
+
+    /// Whether the stream can wait for its link to come back: the link dropped but the display
+    /// is still there, so a new link can take its place and the windows stay where they are.
+    pub fn can_hold(&self) -> bool {
+        self.is_streaming
+            && self.held_since.is_none()
+            && self.link_target.is_some()
+            && self.lost_wifi_link()
+            && self.portal_alive()
+    }
+
+    /// Lets go of the dropped link and waits for another. The capture stops, as there is nobody
+    /// to send it to; the display, the sound and the input stay.
+    pub fn hold(&mut self) {
+        if let Some(mut link) = self.link.take() {
+            link.stop();
+        }
+        self.congestion.follow(None);
+        if let Some(capture) = self.pipeline.as_ref().and_then(|p| p.handle()) {
+            capture.pause();
+        }
+        self.held_since = Some(std::time::Instant::now());
+        tracing::info!("The link dropped; holding the stream for a new one");
+    }
+
+    /// How long the stream has been waiting for a link, if it is.
+    pub fn held_for(&self) -> Option<std::time::Duration> {
+        self.held_since.map(|since| since.elapsed())
+    }
+
+    /// What it takes to open the link again.
+    pub fn link_target(&self) -> Option<LinkTarget> {
+        self.link_target.clone()
+    }
+
+    /// Puts a new link in place of the one that dropped, and starts the video again from a key
+    /// frame. A device whose screen changed size in the meantime, as when it was turned around,
+    /// needs a stream of its own size, so the link is refused and the stream has to be made
+    /// again.
+    pub fn install_link(&mut self, opened: OpenedLink) -> Result<(), DaemonError> {
+        let mut opened = opened;
+        let size = landscape_even(opened.hello.width, opened.hello.height);
+        if self.link_target.as_ref().is_none_or(|t| t.size != size) {
+            opened.link.stop();
+            return Err(DaemonError::other(
+                "The device's screen is not the size the stream was made for",
+            ));
+        }
+        self.congestion.follow(Some(opened.link.congestion()));
+        self.link = Some(opened.link);
+        self.held_since = None;
+        if let Some(capture) = self.pipeline.as_ref().and_then(|p| p.handle()) {
+            capture.resume();
+        }
+        tracing::info!("A new link took the place of the one that dropped");
+        Ok(())
+    }
+
     /// Reports whether this stream's portal session is still open. `false` means it was closed
     /// by something other than `stop_stream` - most notably GNOME Shell's own screen-sharing
     /// system indicator - so the caller should tear the daemon down.
     pub fn is_session_alive(&self) -> bool {
         let link_up = self.link.as_ref().is_none_or(Link::is_alive);
-        link_up
-            && self
-                .vm_manager
-                .as_ref()
-                .is_none_or(|vm_mgr| !vm_mgr.is_session_closed())
+        link_up && self.portal_alive()
     }
 
     /// Stops the input server, screencast pipeline, ADB port forwards, and portal display

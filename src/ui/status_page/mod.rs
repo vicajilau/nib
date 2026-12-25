@@ -58,6 +58,9 @@ mod imp {
         /// computer's lock or sleep explains it, or if its Wi-Fi link dropped and the user asked
         /// for that, and is reported as stopped if not.
         pub to_restart: Rc<RefCell<HashMap<String, Closed>>>,
+        /// Devices whose stream is waiting for a new link (see `NibDaemon::hold`) and that are
+        /// being reached right now, so that a second attempt doesn't start meanwhile.
+        pub reattaching: Rc<RefCell<std::collections::HashSet<String>>>,
         /// Selects between extending the desktop and mirroring the primary display.
         pub mode_row: adw::ComboRow,
         /// Whether the connected devices are also speakers for the computer's sound.
