@@ -165,28 +165,6 @@ pub fn device_details(serial: &str) -> (String, bool) {
     ("Android device".to_string(), true)
 }
 
-#[cfg(test)]
-mod connection_tests {
-    use super::*;
-
-    #[test]
-    fn serial_prefix_picks_the_connection() {
-        assert_eq!(Connection::of("usb:c10dd0800e5c"), Connection::Usb);
-        assert_eq!(
-            Connection::of(&format!("wifi:{}", "a".repeat(64))),
-            Connection::Wifi
-        );
-        assert_eq!(
-            Connection::of("wifipair:Nib._nib._tcp.local."),
-            Connection::Wifi
-        );
-        assert_eq!(
-            Connection::of(&format!("iosusb:{}", "a".repeat(64))),
-            Connection::Usb
-        );
-    }
-}
-
 /// User-configurable parameters describing how a single device stream should be captured,
 /// encoded, and transported.
 #[derive(Debug, Clone)]
@@ -538,5 +516,27 @@ impl NibDaemon {
             vm_mgr.destroy_display().await;
         }
         self.is_streaming = false;
+    }
+}
+
+#[cfg(test)]
+mod connection_tests {
+    use super::*;
+
+    #[test]
+    fn serial_prefix_picks_the_connection() {
+        assert_eq!(Connection::of("usb:c10dd0800e5c"), Connection::Usb);
+        assert_eq!(
+            Connection::of(&format!("wifi:{}", "a".repeat(64))),
+            Connection::Wifi
+        );
+        assert_eq!(
+            Connection::of("wifipair:Nib._nib._tcp.local."),
+            Connection::Wifi
+        );
+        assert_eq!(
+            Connection::of(&format!("iosusb:{}", "a".repeat(64))),
+            Connection::Usb
+        );
     }
 }
