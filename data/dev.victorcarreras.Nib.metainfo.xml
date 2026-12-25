@@ -158,6 +158,17 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.6.0" date="2026-12-25">
+      <description>
+        <p>Nib can now share the clipboard with your devices, and it keeps the screen when the Wi-Fi drops for a moment.</p>
+        <ul>
+          <li>A new switch, "Share the clipboard", shares what you copy between the computer and the devices: text, formatted text and images. It is off by default and takes effect the next time you start a stream. With several devices, the last copy wins, and a notification names the device whose copy you paste.</li>
+          <li>When the Wi-Fi link to a device drops, the computer keeps the extra screen for up to a minute, so windows stay where they were when the link comes back.</li>
+          <li>Starting and stopping a stream now answers at once: the button shows what it is doing, and stopping no longer makes the window wait.</li>
+          <li>Paired devices that are not on the network are listed apart, with only the option to forget them, and a spinner shows while Nib looks for devices at launch.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-24">
       <description>
         <p>iPhone and iPad now work over a USB cable too.</p>

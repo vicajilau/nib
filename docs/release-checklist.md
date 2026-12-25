@@ -15,6 +15,8 @@ Every item says what to do and what should happen.
 - [ ] **iPhone or iPad on a cable.** With `usbmuxd` running, pair the device over Wi-Fi, plug it in
       and open Nib on it. Its row offers USB as well, and a stream over it shows video and takes touch.
       Unplug it and the stream goes back to waiting for the device.
+- [ ] **Start and stop answer at once.** The button shows a spinner and "Starting…" or "Stopping…" from the click, and the window never freezes.
+- [ ] **A device that is switched off** is listed under "Paired, not on the network", with only Forget; at launch nothing is called absent for the first few seconds.
 - [ ] **Unplug the cable** while streaming. The stream stops and the row goes back to normal.
 
 ## Leaving and coming back
