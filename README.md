@@ -39,7 +39,7 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 > **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works too, over Wi-Fi and over the USB cable once the device is paired (through `usbmuxd`, the service Xcode also uses): video, sound, microphone and pairing have been tried on an iPhone against a real host. It is not in the App Store yet, so it is built from source on a Mac. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
 
 <p align="center">
-  <img src="data/screenshots/main-window.png" width="560" alt="Nib's main window: a connected tablet with Start Stream, the display mode, and the switches for sound and microphone on the tablet">
+  <img src="data/screenshots/main-window.png" width="760" alt="Nib's main window: a connected tablet with Start Stream, the display mode, and the switches for sound and microphone on the tablet">
 </p>
 
 ---
