@@ -1,7 +1,7 @@
 use crate::daemon::auth::{verify_then, Token};
 use crate::daemon::bitrate::{self, Bitrate};
 use crate::daemon::frame_gate::{ask_for_key_frame, FrameGate, Verdict};
-use crate::daemon::mux::Congestion;
+use crate::daemon::mux::SharedCongestion;
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use gstreamer::prelude::*;
@@ -282,7 +282,7 @@ impl ScreencastPipeline {
         node_id: Option<u32>,
         fd: Option<i32>,
         token: Token,
-        congestion: Congestion,
+        congestion: SharedCongestion,
         wake: tokio::sync::mpsc::UnboundedSender<bool>,
     ) -> Result<(), DaemonError> {
         gstreamer::init()

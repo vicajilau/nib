@@ -71,6 +71,31 @@ pub fn judge(s: &Situation) -> Verdict {
     }
 }
 
+/// How long a stream waits for its link to come back with the display kept, before it is
+/// stopped and made again from scratch.
+pub const HOLD: Duration = Duration::from_secs(60);
+
+/// What to do with a stream that is waiting for its link.
+#[derive(Debug, PartialEq, Eq)]
+pub enum HoldVerdict {
+    Wait,
+    /// Open a new link and put it in place of the old one.
+    Attach,
+    /// Stop waiting: stop the stream, and start it again from scratch once the device is back.
+    GiveUp,
+}
+
+/// `elapsed` is the time since the link dropped; `reachable`, whether the device can be reached.
+pub fn judge_hold(elapsed: Duration, reachable: bool, away_now: bool) -> HoldVerdict {
+    if elapsed >= HOLD {
+        HoldVerdict::GiveUp
+    } else if reachable && !away_now && elapsed >= LET_GO {
+        HoldVerdict::Attach
+    } else {
+        HoldVerdict::Wait
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -163,5 +188,21 @@ mod tests {
             ..link_dropped(30)
         };
         assert_eq!(judge(&s), Verdict::Wait);
+    }
+
+    #[test]
+    fn a_held_stream_takes_a_new_link_once_the_device_is_back() {
+        let secs = Duration::from_secs;
+        assert_eq!(judge_hold(secs(1), true, false), HoldVerdict::Wait);
+        assert_eq!(judge_hold(secs(5), true, false), HoldVerdict::Attach);
+        assert_eq!(judge_hold(secs(5), false, false), HoldVerdict::Wait);
+        assert_eq!(judge_hold(secs(5), true, true), HoldVerdict::Wait);
+    }
+
+    #[test]
+    fn a_held_stream_is_given_up_after_a_while_whatever_the_device_does() {
+        let late = HOLD + Duration::from_secs(1);
+        assert_eq!(judge_hold(late, true, false), HoldVerdict::GiveUp);
+        assert_eq!(judge_hold(late, false, false), HoldVerdict::GiveUp);
     }
 }

@@ -76,6 +76,23 @@ impl Congestion {
     }
 }
 
+/// The congestion of whichever link the stream has now. The video keeps running while the link
+/// is replaced by a new one, so what it asks about the link has to follow the change. With no
+/// link there is nothing waiting for it, so it is not behind.
+#[derive(Clone, Default)]
+pub struct SharedCongestion(Arc<std::sync::Mutex<Option<Congestion>>>);
+
+impl SharedCongestion {
+    /// Follows a new link, or none.
+    pub fn follow(&self, link: Option<Congestion>) {
+        *lock(&self.0) = link;
+    }
+
+    pub fn is_congested(&self) -> bool {
+        lock(&self.0).as_ref().is_some_and(Congestion::is_congested)
+    }
+}
+
 /// What one end tells the other, in order, on the single pipe all connections share.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Frame {
@@ -404,6 +421,23 @@ impl Drop for Mux {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_shared_congestion_follows_the_link_it_is_given() {
+        let behind = Arc::new(Backlog::default());
+        behind.add(MAX_QUEUED);
+        let shared = SharedCongestion::default();
+        // No link, nothing waiting for it.
+        assert!(!shared.is_congested());
+        shared.follow(Some(Congestion(behind.clone())));
+        assert!(shared.is_congested());
+        // The next link starts clear, whatever the old one was holding.
+        shared.follow(Some(Congestion(Arc::new(Backlog::default()))));
+        assert!(!shared.is_congested());
+        shared.follow(Some(Congestion(behind)));
+        shared.follow(None);
+        assert!(!shared.is_congested());
+    }
 
     fn test_token() -> Token {
         Token::from_bytes([9; crate::daemon::auth::TOKEN_LEN])
