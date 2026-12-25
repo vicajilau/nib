@@ -1,14 +1,9 @@
 //! The compositor's display configuration, over `org.gnome.Mutter.DisplayConfig`: what the
 //! screens are, where each is, and putting them somewhere else.
 
-// `zbus` has renamed its variant types and keeps the old names, marked as deprecated, for the
-// version in use; the old ones are what its proxy takes and gives here.
-#![allow(deprecated)]
-
 use super::geometry::{offset_from, place, Rect};
 use super::{Arrangement, Placement};
-use ashpd::zbus::zvariant::{OwnedValue, Value};
-use ashpd::zbus::{Connection, Proxy};
+use ashpd::zbus::{Connection, OwnedVariant, Proxy, Variant};
 use std::collections::{BTreeMap, HashMap};
 
 const DEST: &str = "org.gnome.Mutter.DisplayConfig";
@@ -19,12 +14,12 @@ const VIRTUAL_VENDOR: &str = "MetaVendor";
 const TEMPORARY: u32 = 1;
 
 type MonitorId = (String, String, String, String);
-type Props = HashMap<String, OwnedValue>;
+type Props = HashMap<String, OwnedVariant>;
 type Mode = (String, i32, i32, f64, f64, Vec<f64>, Props);
 type RawMonitor = (MonitorId, Vec<Mode>, Props);
 type RawLogical = (i32, i32, f64, u32, bool, Vec<MonitorId>, Props);
 type RawState = (u32, Vec<RawMonitor>, Vec<RawLogical>, Props);
-type ConfigMonitor<'a> = (String, String, HashMap<String, Value<'a>>);
+type ConfigMonitor<'a> = (String, String, HashMap<String, Variant<'a>>);
 type ConfigLogical<'a> = (i32, i32, f64, u32, bool, Vec<ConfigMonitor<'a>>);
 
 /// One screen as the desktop lays it out.
@@ -201,7 +196,7 @@ impl DisplayConfig<'_> {
                     .map(|(id, mode, kept)| {
                         let props = kept
                             .iter()
-                            .map(|(k, v)| (k.clone(), Value::U32(*v)))
+                            .map(|(k, v)| (k.clone(), Variant::from(*v)))
                             .collect();
                         (id.0.clone(), mode.clone(), props)
                     })
@@ -209,7 +204,7 @@ impl DisplayConfig<'_> {
                 (at.x, at.y, scale, s.transform, s.primary, monitors)
             })
             .collect();
-        let none: HashMap<String, Value> = HashMap::new();
+        let none: HashMap<String, Variant> = HashMap::new();
         self.proxy
             .call::<_, _, ()>(
                 "ApplyMonitorsConfig",
