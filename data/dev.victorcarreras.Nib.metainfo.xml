@@ -166,7 +166,6 @@
           <li>When the Wi-Fi link to a device drops, the computer keeps the extra screen for up to a minute, so windows stay where they were when the link comes back.</li>
           <li>Starting and stopping a stream now answers at once: the button shows what it is doing, and stopping no longer makes the window wait.</li>
           <li>Paired devices that are not on the network are listed apart, with only the option to forget them, and a spinner shows while Nib looks for devices at launch.</li>
-          <li>A new picture of the main window in the README and on the website.</li>
         </ul>
       </description>
     </release>
