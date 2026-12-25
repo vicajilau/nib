@@ -29,7 +29,7 @@ mod monitor;
 mod rows;
 mod stream;
 
-use guard::StartGuard;
+use guard::{BusyButton, StartGuard};
 use rows::GroupView;
 use stream::selected_mode;
 
@@ -53,6 +53,12 @@ mod imp {
         pub devices_group: adw::PreferencesGroup,
         /// Action rows currently displayed, kept in sync with `known_devices`.
         pub device_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
+        /// Paired devices that are not on the network, listed apart with nothing to start.
+        pub offline_group: adw::PreferencesGroup,
+        pub offline_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
+        /// Whether the first moments after launch are over. Until then a paired Wi-Fi device
+        /// may only look absent because the network search has not found it yet.
+        pub settled: std::cell::Cell<bool>,
         /// Active streaming daemons keyed by device key.
         pub daemons: Rc<RefCell<HashMap<String, NibDaemon>>>,
         /// Devices whose stream ended without the user stopping it. Each is started again if the
@@ -137,6 +143,13 @@ impl ConnectionStatusPage {
         imp.status_page.set_title(i18n::tr("app_title"));
 
         imp.devices_group.set_title(i18n::tr("devices_group_title"));
+        // Until the first look for devices comes back, so the list isn't just empty; the first
+        // `render` takes it away.
+        let searching = adw::ActionRow::new();
+        searching.set_title(i18n::tr("searching_devices"));
+        searching.add_prefix(&gtk4::Spinner::builder().spinning(true).build());
+        imp.devices_group.add(&searching);
+        imp.device_rows.borrow_mut().push(searching);
 
         let mode_group = adw::PreferencesGroup::new();
         imp.mode_row.set_title(i18n::tr("mode_title"));
@@ -221,8 +234,12 @@ impl ConnectionStatusPage {
         row2.add_prefix(&gtk4::Image::from_icon_name("input-tablet-symbolic"));
         gestures_group.add(&row2);
 
+        imp.offline_group.set_title(i18n::tr("offline_group_title"));
+        imp.offline_group.set_visible(false);
+
         let button_box = gtk4::Box::new(gtk4::Orientation::Vertical, 16);
         button_box.append(&imp.devices_group);
+        button_box.append(&imp.offline_group);
         button_box.append(&mode_group);
         button_box.append(&gestures_group);
 

@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// Whether a device is paired but out of reach, so there is nothing to start.
+fn is_offline(info: &DeviceInfo) -> bool {
+    !info.available && !info.is_streaming && !info.pairing
+}
+
 impl ConnectionStatusPage {
     /// Rebuilds the rows and the tray from the devices as grouped: one row each, showing the
     /// way of reaching it that is in use or would be used, and letting the user pick another.
@@ -18,22 +23,47 @@ impl ConnectionStatusPage {
         for row in imp.device_rows.borrow_mut().drain(..) {
             imp.devices_group.remove(&row);
         }
+        for row in imp.offline_rows.borrow_mut().drain(..) {
+            imp.offline_group.remove(&row);
+        }
 
         let stale = stale_pairings(views, crate::daemon::is_paired_wifi);
 
-        if views.is_empty() {
-            let row = adw::ActionRow::new();
-            row.set_title(i18n::tr("no_devices_title"));
-            row.set_subtitle(i18n::tr("no_devices_subtitle"));
-            row.add_prefix(&gtk4::Image::from_icon_name("display-symbolic"));
-            imp.devices_group.add(&row);
-            imp.device_rows.borrow_mut().push(row);
-        } else {
-            for (view, info) in views.iter().zip(&actives) {
-                let row = self.build_row(view, info, stale.contains(&info.serial));
+        // A device that is on the network or on the cable is listed to be started; one that is
+        // not is listed apart, with nothing to start. At launch the search for Wi-Fi devices
+        // has not finished, so none is called absent yet.
+        let settled = imp.settled.get();
+        let mut ready = 0;
+        for (view, info) in views.iter().zip(&actives) {
+            let offline = is_offline(info);
+            if offline && !settled {
+                continue;
+            }
+            let row = self.build_row(view, info, stale.contains(&info.serial));
+            if offline {
+                imp.offline_group.add(&row);
+                imp.offline_rows.borrow_mut().push(row);
+            } else {
+                ready += 1;
                 imp.devices_group.add(&row);
                 imp.device_rows.borrow_mut().push(row);
             }
+        }
+        imp.offline_group
+            .set_visible(!imp.offline_rows.borrow().is_empty());
+
+        if ready == 0 {
+            let row = adw::ActionRow::new();
+            if settled {
+                row.set_title(i18n::tr("no_devices_title"));
+                row.set_subtitle(i18n::tr("no_devices_subtitle"));
+                row.add_prefix(&gtk4::Image::from_icon_name("display-symbolic"));
+            } else {
+                row.set_title(i18n::tr("searching_devices"));
+                row.add_prefix(&gtk4::Spinner::builder().spinning(true).build());
+            }
+            imp.devices_group.add(&row);
+            imp.device_rows.borrow_mut().push(row);
         }
 
         // Update Top Bar Indicator
@@ -125,11 +155,11 @@ impl ConnectionStatusPage {
         let self_clone = self.clone();
         let serial_clone = info.serial.clone();
         let pairing = info.pairing;
-        btn.connect_clicked(move |_| {
+        btn.connect_clicked(move |btn| {
             if pairing {
                 self_clone.pair_device(&serial_clone);
-            } else {
-                self_clone.toggle_stream_for_device(&serial_clone);
+            } else if !BusyButton::is_busy(btn) {
+                self_clone.toggle_device(&serial_clone, Some(btn));
             }
         });
 
@@ -146,7 +176,9 @@ impl ConnectionStatusPage {
             }
         }
 
-        row.add_suffix(&btn);
+        if !is_offline(info) {
+            row.add_suffix(&btn);
+        }
         row
     }
 

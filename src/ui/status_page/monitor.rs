@@ -2,30 +2,48 @@
 
 use super::*;
 
+/// How long after launch a paired Wi-Fi device may still be on its way to being found.
+const LAUNCH_GRACE_SECONDS: u32 = 4;
+
 impl ConnectionStatusPage {
     /// Polls the device list every 3 seconds on the Tokio runtime and applies updates on the
     /// GTK main thread.
     pub(super) fn start_device_monitoring(&self) {
+        // The first look is made at once; the list is not left empty for the first interval.
+        self.poll_devices();
         let self_weak = self.downgrade();
-        glib::timeout_add_seconds_local(3, move || {
-            let page = match self_weak.upgrade() {
-                Some(p) => p,
-                None => return glib::ControlFlow::Break,
-            };
+        glib::timeout_add_seconds_local(3, move || match self_weak.upgrade() {
+            Some(page) => {
+                page.poll_devices();
+                glib::ControlFlow::Continue
+            }
+            None => glib::ControlFlow::Break,
+        });
 
-            let self_weak_async = page.downgrade();
-            glib::MainContext::default().spawn_local(async move {
-                let devices = TOKIO_RT
-                    .spawn_blocking(crate::daemon::list_device_groups)
-                    .await
-                    .unwrap_or_default();
+        // The network search needs a moment at launch. After it, a device still not seen is
+        // shown as not on the network.
+        let self_weak = self.downgrade();
+        glib::timeout_add_seconds_local_once(LAUNCH_GRACE_SECONDS, move || {
+            if let Some(page) = self_weak.upgrade() {
+                page.imp().settled.set(true);
+                let views = page.imp().cached_device_infos.borrow().clone();
+                page.render(&views);
+            }
+        });
+    }
 
-                if let Some(page) = self_weak_async.upgrade() {
-                    page.handle_device_update(devices).await;
-                }
-            });
+    /// Looks for devices on the Tokio runtime and applies what it finds on the GTK thread.
+    fn poll_devices(&self) {
+        let self_weak = self.downgrade();
+        glib::MainContext::default().spawn_local(async move {
+            let devices = TOKIO_RT
+                .spawn_blocking(crate::daemon::list_device_groups)
+                .await
+                .unwrap_or_default();
 
-            glib::ControlFlow::Continue
+            if let Some(page) = self_weak.upgrade() {
+                page.handle_device_update(devices).await;
+            }
         });
     }
 

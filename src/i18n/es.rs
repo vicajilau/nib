@@ -2,7 +2,9 @@
 
 pub static STRINGS: &[(&str, &str)] = &[
     ("app_title", "Nib Display"),
+    ("offline_group_title", "Emparejados, sin conexión"),
     ("devices_group_title", "Dispositivos Conectados"),
+    ("searching_devices", "Buscando dispositivos…"),
     (
         "no_devices_title",
         "No hay dispositivos Android/iOS conectados",
@@ -62,6 +64,8 @@ pub static STRINGS: &[(&str, &str)] = &[
         "row2_subtitle",
         "Actúa como puntero de precisión, sin presión ni inclinación",
     ),
+    ("starting_stream", "Iniciando…"),
+    ("stopping_stream", "Deteniendo…"),
     ("start_stream", "Iniciar transmisión"),
     ("stop_stream", "Detener transmisión"),
     ("device_disconnected", "Dispositivo desconectado"),
