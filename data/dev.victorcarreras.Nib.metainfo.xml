@@ -158,6 +158,14 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.6.1" date="2026-12-25">
+      <description>
+        <p>Nib now puts your screens back the way you arranged them.</p>
+        <ul>
+          <li>With the tablet as an extra screen, GNOME laid all the screens out by default each time a stream started, and the arrangement you had made of your monitors was lost until it ended. Nib now remembers where every screen is and its scale, for each device, and puts them back when the stream starts.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-12-25">
       <description>
         <p>Nib can now share the clipboard with your devices, and it keeps the screen when the Wi-Fi drops for a moment.</p>
