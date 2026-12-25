@@ -10,6 +10,12 @@ import '../network/input_socket_client.dart';
 import '../network/media_decoder_engine.dart';
 import '../network/wifi_pairing.dart';
 import '../update/update_checker.dart';
+import 'decoder/control_button.dart';
+import 'decoder/hardware_keys.dart';
+import 'decoder/mic_badge.dart';
+import 'decoder/touch_guide.dart';
+import 'decoder/update_banner.dart';
+import 'decoder/waiting_view.dart';
 import 'extra_keys_bar.dart';
 import 'wifi_panel.dart';
 
@@ -61,8 +67,7 @@ class _DecoderScreenState extends State<DecoderScreen>
   /// Modifiers tapped on the extra keys bar, held on the computer until the next key.
   final StickyModifiers _modifiers = StickyModifiers();
 
-  /// Modifiers of a hardware keyboard that are down, and so held on the computer.
-  final Set<int> _hardwareHeld = {};
+  late final HardwareKeys _hardwareKeys;
 
   /// Whether the keyboard buttons are showing. They appear when the screen is touched and
   /// fade away on their own, so they don't take room on a small screen.
@@ -85,6 +90,11 @@ class _DecoderScreenState extends State<DecoderScreen>
     WidgetsBinding.instance.addObserver(this);
     _inputSocket = InputSocketClient();
     _stylusHandler = StylusInputHandler(_inputSocket);
+    _hardwareKeys = HardwareKeys(
+      socket: _inputSocket,
+      isConnected: () => _decoderEngine.isConnected,
+      isTypingFieldFocused: () => _typingFocus.hasFocus,
+    );
     _typing.selection = const TextSelection.collapsed(offset: 1);
     _typing.addListener(_onTyped);
     _typingFocus.addListener(() {
@@ -94,7 +104,7 @@ class _DecoderScreenState extends State<DecoderScreen>
       setState(() {});
     });
 
-    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    HardwareKeyboard.instance.addHandler(_hardwareKeys.onKey);
     _loadExtraKeysShown();
 
     _decoderEngine.addListener(_onDecoderStateChanged);
@@ -274,60 +284,6 @@ class _DecoderScreenState extends State<DecoderScreen>
     _releaseModifiers();
   }
 
-  /// Passes on the keys of a hardware keyboard that the text field doesn't take, and the
-  /// shortcuts. Returns whether the key was dealt with.
-  bool _onHardwareKey(KeyEvent event) {
-    if (!_decoderEngine.isConnected) return false;
-    final key = event.logicalKey;
-
-    final modifier = keysymForModifier(key);
-    if (modifier != null) {
-      if (event is KeyDownEvent && _hardwareHeld.add(modifier)) {
-        _inputSocket.sendKeyDown(modifier);
-      } else if (event is KeyUpEvent && _hardwareHeld.remove(modifier)) {
-        _inputSocket.sendKeyUp(modifier);
-      }
-      return false;
-    }
-    if (event is KeyUpEvent) return false;
-
-    int? keysym = keysymForSpecialKey(key);
-    if (keysym == null && _hardwareHeld.isNotEmpty) {
-      // A shortcut: the letter is what the key is, not what it would have typed.
-      final codePoint = shortcutCodePoint(key);
-      if (codePoint != null) keysym = keysymForCodePoint(codePoint);
-    }
-    if (keysym == null && !_typingFocus.hasFocus) {
-      // Typing without the on-screen keyboard: nothing else is taking the text.
-      if (key == LogicalKeyboardKey.enter) {
-        keysym = keysymReturn;
-      } else if (key == LogicalKeyboardKey.backspace) {
-        keysym = keysymBackSpace;
-      } else {
-        final character = event.character;
-        if (character != null && character.runes.length == 1) {
-          keysym = keysymForCodePoint(character.runes.first);
-        }
-      }
-    }
-    if (keysym == null) return false;
-
-    final shift =
-        HardwareKeyboard.instance.isShiftPressed &&
-        (keysymForSpecialKey(key) != null || _hardwareHeld.isNotEmpty);
-    if (shift) _inputSocket.sendKeyDown(keysymShift);
-    _inputSocket.sendKey(keysym);
-    if (shift) _inputSocket.sendKeyUp(keysymShift);
-    return true;
-  }
-
-  void _releaseHardwareModifiers() {
-    for (final keysym in _hardwareHeld) {
-      _inputSocket.sendKeyUp(keysym);
-    }
-    _hardwareHeld.clear();
-  }
-
   Future<void> _loadExtraKeysShown() async {
     final prefs = await SharedPreferences.getInstance();
     final shown = prefs.getBool(_extraKeysKey) ?? true;
@@ -358,8 +314,8 @@ class _DecoderScreenState extends State<DecoderScreen>
     WidgetsBinding.instance.removeObserver(this);
     _controlsTimer?.cancel();
     _micLabelTimer?.cancel();
-    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
-    _releaseHardwareModifiers();
+    HardwareKeyboard.instance.removeHandler(_hardwareKeys.onKey);
+    _hardwareKeys.releaseAll();
     _typing.dispose();
     _typingFocus.dispose();
     _pairedNoticeTimer?.cancel();
@@ -392,6 +348,8 @@ class _DecoderScreenState extends State<DecoderScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final connected = _decoderEngine.isConnected;
+    final typing = _typingFocus.hasFocus;
 
     return Scaffold(
       backgroundColor: const Color(0xFF1E1E1E),
@@ -399,160 +357,23 @@ class _DecoderScreenState extends State<DecoderScreen>
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          // Texture or Waiting Screen
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final double screenW = constraints.maxWidth;
-                final double screenH = constraints.maxHeight;
+          Positioned.fill(child: _buildPicture()),
 
-                final Rect videoBounds = Rect.fromLTWH(0, 0, screenW, screenH);
-
-                return Listener(
-                  onPointerDown: (e) {
-                    if (_decoderEngine.isConnected) _showControls();
-                    _stylusHandler.handlePointerDown(e, videoBounds);
-                  },
-                  onPointerMove: (e) =>
-                      _stylusHandler.handlePointerMove(e, videoBounds),
-                  onPointerUp: (e) =>
-                      _stylusHandler.handlePointerUp(e, videoBounds),
-                  onPointerCancel: (e) =>
-                      _stylusHandler.handlePointerCancel(e, videoBounds),
-                  onPointerHover: (e) =>
-                      _stylusHandler.handlePointerHover(e, videoBounds),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: Container(color: Colors.black)),
-                      Positioned.fill(
-                        child:
-                            (_decoderEngine.textureId != null &&
-                                _decoderEngine.isConnected)
-                            ? Texture(textureId: _decoderEngine.textureId!)
-                            : Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (_pairedNotice != null)
-                                      _PairedNotice(name: _pairedNotice!)
-                                    else
-                                      const CircularProgressIndicator(
-                                        color: Color(0xFF3584E4),
-                                      ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      l10n.waitingForHost,
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                    if (_wifi.available) ...[
-                                      const SizedBox(height: 24),
-                                      OutlinedButton.icon(
-                                        onPressed: () {
-                                          _wifiPanelOpen = true;
-                                          showWifiPanel(
-                                            context,
-                                            _wifi,
-                                            streaming: _streaming,
-                                          ).whenComplete(
-                                            () => _wifiPanelOpen = false,
-                                          );
-                                        },
-                                        icon: const Icon(Icons.wifi),
-                                        label: Text(l10n.wifiButton),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-
-          // Tells people a newer app exists, while the device waits for the computer.
-          if (_update != null && !_decoderEngine.isConnected)
+          if (_update != null && !connected)
             Positioned(
               top: 0,
               left: 0,
               right: 0,
-              child: SafeArea(
-                child: Material(
-                  color: const Color(0xFF1C3D6E),
-                  child: InkWell(
-                    onTap: () => _updates.open(_update!),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.system_update,
-                            color: Colors.white,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 12),
-                          Flexible(
-                            child: Text(
-                              l10n.updateAvailable(_update!.version),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(
-                            Icons.open_in_new,
-                            color: Colors.white70,
-                            size: 18,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              child: UpdateBanner(
+                update: _update!,
+                onTap: () => _updates.open(_update!),
               ),
             ),
 
-          // Where the keyboard types into: nothing to see, and out of the way of touches.
-          Positioned(
-            left: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              child: SizedBox(
-                width: 24,
-                height: 56,
-                child: Opacity(
-                  opacity: 0,
-                  child: TextField(
-                    controller: _typing,
-                    focusNode: _typingFocus,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    enableInteractiveSelection: false,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
-                    maxLines: null,
-                  ),
-                ),
-              ),
-            ),
-          ),
+          _buildTypingField(),
 
           // The keys the keyboard lacks, right above it.
-          if (_decoderEngine.isConnected &&
-              _typingFocus.hasFocus &&
-              _extraKeysShown)
+          if (connected && typing && _extraKeysShown)
             Positioned(
               left: 0,
               right: 0,
@@ -565,174 +386,72 @@ class _DecoderScreenState extends State<DecoderScreen>
             ),
 
           // Button that shows the keyboard, to type on the computer.
-          if (_decoderEngine.isConnected)
+          if (connected)
             Positioned(
               top: 24,
               left: 24,
               child: _fading(
-                Tooltip(
-                  message: l10n.keyboardTooltip,
-                  child: Material(
-                    color: _typingFocus.hasFocus
-                        ? const Color(0xFF3584E4)
-                        : const Color(0xB32D2D2D),
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      icon: const Icon(Icons.keyboard, color: Colors.white),
-                      onPressed: () {
-                        _showControls();
-                        _toggleKeyboard();
-                      },
-                    ),
-                  ),
+                ControlButton(
+                  tooltip: l10n.keyboardTooltip,
+                  icon: Icons.keyboard,
+                  active: typing,
+                  onPressed: () {
+                    _showControls();
+                    _toggleKeyboard();
+                  },
                 ),
               ),
             ),
 
           // Button that opens the touch guide, next to the keyboard button.
-          if (_decoderEngine.isConnected)
+          if (connected)
             Positioned(
               top: 24,
               left: 80,
               child: _fading(
-                Tooltip(
-                  message: l10n.touchGuide,
-                  child: Material(
-                    color: _showTouchGuide
-                        ? const Color(0xFF3584E4)
-                        : const Color(0xB32D2D2D),
-                    shape: const CircleBorder(),
-                    child: IconButton(
-                      icon: const Icon(Icons.help_outline, color: Colors.white),
-                      onPressed: () {
-                        _showControls();
-                        setState(() => _showTouchGuide = !_showTouchGuide);
-                      },
-                    ),
-                  ),
+                ControlButton(
+                  tooltip: l10n.touchGuide,
+                  icon: Icons.help_outline,
+                  active: _showTouchGuide,
+                  onPressed: () {
+                    _showControls();
+                    setState(() => _showTouchGuide = !_showTouchGuide);
+                  },
                 ),
               ),
             ),
 
           // Button that shows or hides the extra keys, while the keyboard is up.
-          if (_decoderEngine.isConnected && _typingFocus.hasFocus)
+          if (connected && typing)
             Positioned(
               top: 80,
               left: 24,
               child: _fading(
                 ExcludeFocus(
-                  child: Tooltip(
-                    message: l10n.extraKeysTooltip,
-                    child: Material(
-                      color: _extraKeysShown
-                          ? const Color(0xFF3584E4)
-                          : const Color(0xB32D2D2D),
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        icon: const Icon(Icons.more_horiz, color: Colors.white),
-                        onPressed: () {
-                          _showControls();
-                          _toggleExtraKeys();
-                        },
-                      ),
-                    ),
+                  child: ControlButton(
+                    tooltip: l10n.extraKeysTooltip,
+                    icon: Icons.more_horiz,
+                    active: _extraKeysShown,
+                    onPressed: () {
+                      _showControls();
+                      _toggleExtraKeys();
+                    },
                   ),
                 ),
               ),
             ),
 
-          // Shown for as long as the microphone is being sent to the computer.
           if (_decoderEngine.isMicActive)
             Positioned(
               top: 24,
               right: 24,
-              child: Semantics(
-                label: l10n.micActiveLabel,
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _micLabelOpen ? 12 : 8,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xE6C01C28),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeInOut,
-                    alignment: Alignment.centerLeft,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.mic, color: Colors.white, size: 18),
-                        if (_micLabelOpen) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            l10n.micActiveLabel,
-                            softWrap: false,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              child: MicBadge(open: _micLabelOpen),
             ),
 
-          // Touch guide Overlay Dialog
           if (_showTouchGuide)
             Center(
-              child: Container(
-                width: 360,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2D2D2D),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white12),
-                  boxShadow: const [
-                    BoxShadow(color: Colors.black54, blurRadius: 20),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          l10n.touchControls,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, color: Colors.white70),
-                          onPressed: () =>
-                              setState(() => _showTouchGuide = false),
-                        ),
-                      ],
-                    ),
-                    const Divider(color: Colors.white12),
-                    const SizedBox(height: 8),
-                    _buildGuideRow(
-                      Icons.touch_app,
-                      l10n.touchTitle,
-                      l10n.touchSubtitle,
-                    ),
-                    _buildGuideRow(
-                      Icons.edit,
-                      l10n.stylusTitle,
-                      l10n.stylusSubtitle,
-                    ),
-                  ],
-                ),
+              child: TouchGuide(
+                onClose: () => setState(() => _showTouchGuide = false),
               ),
             ),
         ],
@@ -740,70 +459,83 @@ class _DecoderScreenState extends State<DecoderScreen>
     );
   }
 
-  /// Renders a single icon/title/subtitle row within the touch guide overlay.
-  Widget _buildGuideRow(IconData icon, String title, String subtitle) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(icon, color: const Color(0xFF3584E4), size: 24),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
-                ),
-              ],
-            ),
+  /// The picture, or the waiting screen until there is one, and what takes touch and stylus.
+  Widget _buildPicture() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final Rect videoBounds = Rect.fromLTWH(
+          0,
+          0,
+          constraints.maxWidth,
+          constraints.maxHeight,
+        );
+
+        return Listener(
+          onPointerDown: (e) {
+            if (_decoderEngine.isConnected) _showControls();
+            _stylusHandler.handlePointerDown(e, videoBounds);
+          },
+          onPointerMove: (e) =>
+              _stylusHandler.handlePointerMove(e, videoBounds),
+          onPointerUp: (e) => _stylusHandler.handlePointerUp(e, videoBounds),
+          onPointerCancel: (e) =>
+              _stylusHandler.handlePointerCancel(e, videoBounds),
+          onPointerHover: (e) =>
+              _stylusHandler.handlePointerHover(e, videoBounds),
+          child: Stack(
+            children: [
+              Positioned.fill(child: Container(color: Colors.black)),
+              Positioned.fill(
+                child:
+                    (_decoderEngine.textureId != null &&
+                        _decoderEngine.isConnected)
+                    ? Texture(textureId: _decoderEngine.textureId!)
+                    : WaitingView(
+                        pairedNotice: _pairedNotice,
+                        wifiAvailable: _wifi.available,
+                        onOpenWifi: _openWifiPanel,
+                      ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
-}
 
-/// The confirmation shown where the spinner was once a computer has been paired.
-class _PairedNotice extends StatelessWidget {
-  const _PairedNotice({required this.name});
+  void _openWifiPanel() {
+    _wifiPanelOpen = true;
+    showWifiPanel(
+      context,
+      _wifi,
+      streaming: _streaming,
+    ).whenComplete(() => _wifiPanelOpen = false);
+  }
 
-  /// The computer's name, or empty when there is none to show.
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.check_circle, color: Color(0xFF33D17A), size: 56),
-        const SizedBox(height: 12),
-        Text(
-          name.isEmpty ? l10n.wifiPaired : l10n.wifiPairedWith(name),
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+  /// Where the keyboard types into: nothing to see, and out of the way of touches.
+  Widget _buildTypingField() {
+    return Positioned(
+      left: 0,
+      bottom: 0,
+      child: IgnorePointer(
+        child: SizedBox(
+          width: 24,
+          height: 56,
+          child: Opacity(
+            opacity: 0,
+            child: TextField(
+              controller: _typing,
+              focusNode: _typingFocus,
+              autocorrect: false,
+              enableSuggestions: false,
+              enableInteractiveSelection: false,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              maxLines: null,
+            ),
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          l10n.wifiPairedNext,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.white70, fontSize: 15),
-        ),
-      ],
+      ),
     );
   }
 }
