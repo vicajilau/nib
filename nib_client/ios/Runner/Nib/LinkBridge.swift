@@ -4,13 +4,13 @@ import Network
 /// The device end of Nib's link to the computer: the TLS connection over Wi-Fi.
 ///
 /// The video and input sockets the rest of the app connects to are served here, on loopback
-/// ports (6000 video, 6001 input, 6002 sound, 6003 microphone). Each connection is carried across
+/// ports (6000 video, 6001 input, 6002 sound, 6003 microphone, 6004 clipboard). Each connection is carried across
 /// the link to the computer, which opens the real connection on its side. The framing matches the
 /// host's `mux.rs`: `[kind u8][channel u32 LE][length u32 LE][payload]`.
 ///
 /// Only one link can be up at a time, since they all serve the same ports.
 final class LinkBridge {
-  static let ports: [UInt16] = [6000, 6001, SpeakerPlayer.port, MicSender.port]
+  static let ports: [UInt16] = [6000, 6001, SpeakerPlayer.port, MicSender.port, ClipboardProtocol.port]
 
   private static let kindHello: UInt8 = 1
   private static let kindOpen: UInt8 = 2
@@ -48,6 +48,7 @@ final class LinkBridge {
   private var closed = false
   private let speaker = SpeakerPlayer()
   private let mic = MicSender()
+  private let clipboard = ClipboardSync()
 
   init(link: BlockingConnection, hello: String, onClosed: @escaping () -> Void) {
     self.link = link
@@ -83,6 +84,7 @@ final class LinkBridge {
     state.unlock()
     speaker.stop()
     mic.stop()
+    clipboard.stop()
     servers.forEach { $0.cancel() }
     open.forEach { $0.close() }
     link.close()
@@ -102,6 +104,7 @@ final class LinkBridge {
     Self.ports.forEach(listen)
     speaker.start()
     mic.start()
+    clipboard.start()
     do {
       try send(Self.kindHello, 0, Data(hello.utf8))
       try readFrames()
