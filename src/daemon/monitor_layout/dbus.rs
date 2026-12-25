@@ -6,7 +6,7 @@
 #![allow(deprecated)]
 
 use super::geometry::{offset_from, place, Rect};
-use super::Arrangement;
+use super::{Arrangement, Placement};
 use ashpd::zbus::zvariant::{OwnedValue, Value};
 use ashpd::zbus::{Connection, Proxy};
 use std::collections::{BTreeMap, HashMap};
@@ -29,8 +29,13 @@ type ConfigLogical<'a> = (i32, i32, f64, u32, bool, Vec<ConfigMonitor<'a>>);
 
 /// One screen as the desktop lays it out.
 struct Screen {
+    /// Where it is and how big, in the layout's own (logical) pixels.
     rect: Rect,
+    /// Its size in the monitors' own pixels, before the scale.
+    pixels: (i32, i32),
     scale: f64,
+    /// The scales its monitors can all be set to in the mode they are in.
+    scales: Vec<f64>,
     transform: u32,
     primary: bool,
     /// The monitors it shows, each with the mode it is in and the settings to keep when asking
@@ -46,6 +51,11 @@ impl Screen {
     /// What names the screen from one time to the next, as the compositor names it: the
     /// vendor, product and serial of its monitors, never the port. The screen made for a
     /// screen cast has no lasting name, so it is called by what it is.
+    /// The size it takes up in the layout at `scale`.
+    fn logical_size(&self, scale: f64, layout_mode: u32) -> (i32, i32) {
+        size_in_layout(self.pixels, scale, layout_mode)
+    }
+
     fn key(&self) -> String {
         if self.is_virtual() {
             return "virtual".to_string();
@@ -62,6 +72,8 @@ impl Screen {
 
 /// The desktop's layout at one moment.
 pub struct Layout {
+    /// How the layout counts its size: by the scale (1), or in the monitors' pixels (0).
+    layout_mode: u32,
     /// The layout's own serial, which the compositor wants back with a new one so that a change
     /// made over a stale reading is refused.
     serial: u32,
@@ -69,7 +81,7 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// The places of the screens as offsets from the main screen, by the screens' keys, with
+    /// Where each screen is relative to the main one, and its scale, by the screens' keys, with
     /// the main screen's key. Nothing when the layout can't be told apart: no main screen, a
     /// screen cast screen that is not exactly one, or two screens with the same key.
     pub fn arrangement(&self) -> Option<Arrangement> {
@@ -77,36 +89,57 @@ impl Layout {
         if self.screens.iter().filter(|s| s.is_virtual()).count() != 1 {
             return None;
         }
-        let mut offsets = BTreeMap::new();
+        let mut places = BTreeMap::new();
         for screen in &self.screens {
-            let at = offset_from(&main.rect, &screen.rect);
-            if offsets.insert(screen.key(), at).is_some() {
+            let (x, y) = offset_from(&main.rect, &screen.rect);
+            let place = Placement {
+                x,
+                y,
+                scale: screen.scale,
+            };
+            if places.insert(screen.key(), place).is_some() {
                 return None;
             }
         }
         Some(Arrangement {
             main: main.key(),
-            offsets,
+            places,
         })
     }
 
-    /// The rectangles the screens would have in `arrangement`, or nothing if it doesn't fit
-    /// these screens.
-    pub fn rects_for(&self, arrangement: &Arrangement) -> Option<Vec<(String, Rect)>> {
+    /// What the screens would be in `arrangement`, or nothing if it is not for these screens. A
+    /// scale a screen can't be set to is left as it is.
+    pub fn targets_for(&self, arrangement: &Arrangement) -> Option<Vec<Target>> {
         let main = self.screens.iter().find(|s| s.primary)?;
-        if arrangement.main != main.key() || arrangement.offsets.len() != self.screens.len() {
+        if arrangement.main != main.key() || arrangement.places.len() != self.screens.len() {
             return None;
         }
         arrangement
-            .offsets
+            .places
             .iter()
-            .map(|(key, offset)| {
+            .map(|(key, wanted)| {
                 let screen = self.screens.iter().find(|s| s.key() == *key)?;
-                let size = (screen.rect.w, screen.rect.h);
-                Some((key.clone(), place(&main.rect, *offset, size)))
+                let scale = if screen.scales.iter().any(|s| same_scale(*s, wanted.scale)) {
+                    wanted.scale
+                } else {
+                    screen.scale
+                };
+                let size = screen.logical_size(scale, self.layout_mode);
+                Some(Target {
+                    key: key.clone(),
+                    rect: place(&main.rect, (wanted.x, wanted.y), size),
+                    scale,
+                })
             })
             .collect()
     }
+}
+
+/// Where and at what scale a screen is to be put.
+pub struct Target {
+    pub key: String,
+    pub rect: Rect,
+    scale: f64,
 }
 
 /// A connection to the display configuration.
@@ -138,6 +171,7 @@ impl DisplayConfig<'_> {
             .and_then(|v| u32::try_from(v).ok())
             .unwrap_or(1);
         Ok(Layout {
+            layout_mode: logical_mode,
             serial,
             screens: logicals
                 .iter()
@@ -146,20 +180,21 @@ impl DisplayConfig<'_> {
         })
     }
 
-    /// Puts every screen at its rectangle in `places` (by key) and changes nothing else.
+    /// Puts every screen as its target says, in place and in scale, and changes nothing else.
     pub async fn arrange(
         &self,
         layout: &Layout,
-        places: &[(String, Rect)],
+        targets: &[Target],
     ) -> Result<(), ashpd::zbus::Error> {
         let logicals: Vec<ConfigLogical> = layout
             .screens
             .iter()
             .map(|s| {
-                let at = places
+                let key = s.key();
+                let (at, scale) = targets
                     .iter()
-                    .find(|(key, _)| *key == s.key())
-                    .map_or(s.rect, |(_, rect)| *rect);
+                    .find(|t| t.key == key)
+                    .map_or((s.rect, s.scale), |t| (t.rect, t.scale));
                 let monitors = s
                     .monitors
                     .iter()
@@ -171,7 +206,7 @@ impl DisplayConfig<'_> {
                         (id.0.clone(), mode.clone(), props)
                     })
                     .collect();
-                (at.x, at.y, s.scale, s.transform, s.primary, monitors)
+                (at.x, at.y, scale, s.transform, s.primary, monitors)
             })
             .collect();
         let none: HashMap<String, Value> = HashMap::new();
@@ -186,7 +221,8 @@ impl DisplayConfig<'_> {
 
 fn screen_of(logical: &RawLogical, monitors: &[RawMonitor], layout_mode: u32) -> Screen {
     let (x, y, scale, transform, primary, ids, _) = logical;
-    let mut size = (0, 0);
+    let mut pixels = (0, 0);
+    let mut scales: Option<Vec<f64>> = None;
     let mut shown = Vec::new();
     for id in ids {
         let Some((_, modes, props)) = monitors.iter().find(|m| &m.0 == id) else {
@@ -198,7 +234,15 @@ fn screen_of(logical: &RawLogical, monitors: &[RawMonitor], layout_mode: u32) ->
                 .unwrap_or(false)
         });
         if let Some(mode) = current {
-            size = size.max((mode.1, mode.2));
+            pixels = pixels.max((mode.1, mode.2));
+            // Only what every monitor of the screen can do.
+            scales = Some(match scales {
+                None => mode.5.clone(),
+                Some(known) => known
+                    .into_iter()
+                    .filter(|k| mode.5.iter().any(|s| same_scale(*s, *k)))
+                    .collect(),
+            });
             // What the compositor would otherwise put back to its default.
             let kept = ["color-mode", "rgb-range"]
                 .into_iter()
@@ -209,19 +253,57 @@ fn screen_of(logical: &RawLogical, monitors: &[RawMonitor], layout_mode: u32) ->
     }
     // A quarter turn swaps width and height.
     if transform % 2 == 1 {
-        size = (size.1, size.0);
+        pixels = (pixels.1, pixels.0);
     }
-    let divisor = if layout_mode == 1 { *scale } else { 1.0 };
+    let (w, h) = size_in_layout(pixels, *scale, layout_mode);
     Screen {
-        rect: Rect {
-            x: *x,
-            y: *y,
-            w: (size.0 as f64 / divisor).round() as i32,
-            h: (size.1 as f64 / divisor).round() as i32,
-        },
+        rect: Rect { x: *x, y: *y, w, h },
+        pixels,
         scale: *scale,
+        scales: scales.unwrap_or_default(),
         transform: *transform,
         primary: *primary,
         monitors: shown,
+    }
+}
+
+/// The size a screen takes up in the layout.
+fn size_in_layout((w, h): (i32, i32), scale: f64, layout_mode: u32) -> (i32, i32) {
+    let divisor = if layout_mode == 1 { scale } else { 1.0 };
+    (
+        (f64::from(w) / divisor).round() as i32,
+        (f64::from(h) / divisor).round() as i32,
+    )
+}
+
+/// Scales come as floating point numbers and are the same when they differ by no more than
+/// the rounding of a few decimals.
+fn same_scale(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-3
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_screen_takes_up_its_pixels_over_the_scale() {
+        assert_eq!(size_in_layout((2560, 1600), 1.0, 1), (2560, 1600));
+        assert_eq!(size_in_layout((2560, 1600), 2.0, 1), (1280, 800));
+        assert_eq!(
+            size_in_layout((1920, 1200), 1.3333333730697632, 1),
+            (1440, 900)
+        );
+    }
+
+    #[test]
+    fn when_the_layout_counts_pixels_the_scale_does_not_change_the_size() {
+        assert_eq!(size_in_layout((2560, 1600), 2.0, 0), (2560, 1600));
+    }
+
+    #[test]
+    fn scales_that_differ_by_rounding_are_the_same() {
+        assert!(same_scale(1.3333333730697632, 1.333333333));
+        assert!(!same_scale(1.25, 1.5));
     }
 }

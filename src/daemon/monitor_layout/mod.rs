@@ -6,10 +6,10 @@
 //! one it has a layout for (Mutter issue 5145). It lays all of them out by default: the extra
 //! screen on the far side, and the user's own arrangement of the real ones lost for as long as
 //! the stream lasts. Until that is fixed there, this keeps the arrangement itself: it follows
-//! the layout while a stream lasts, notes where every screen is relative to the main one, and
+//! the layout while a stream lasts, notes where every screen is relative to the main one and at what scale, and
 //! puts them back when the extra screen appears again.
 //!
-//! It only changes places, never anything else, and only to an arrangement of the same screens
+//! It only changes places and scales, never anything else, and only to an arrangement of the same screens
 //! in which none overlap and all are connected, which the compositor takes. The change lasts for
 //! the session and does not touch the user's saved layouts.
 
@@ -52,13 +52,22 @@ pub async fn follow(device: String) {
     }
 }
 
-/// Where every screen is relative to the main one.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Where a screen is relative to the main one, and its scale.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Placement {
+    /// The screen's corner from the main screen's corner.
+    pub x: i32,
+    pub y: i32,
+    pub scale: f64,
+}
+
+/// Where every screen is relative to the main one, and at what scale.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Arrangement {
     /// The main screen, by its key.
     pub main: String,
-    /// The corner of each screen from the main screen's corner, by key.
-    pub offsets: BTreeMap<String, (i32, i32)>,
+    /// Each screen, by key.
+    pub places: BTreeMap<String, Placement>,
 }
 
 /// What is known of the arrangement since the extra screen last came.
@@ -103,16 +112,16 @@ async fn restore(
     saved: Arrangement,
     state: &mut Appearance,
 ) {
-    let Some(places) = layout.rects_for(&saved) else {
+    let Some(targets) = layout.targets_for(&saved) else {
         tracing::debug!("The screens are not the ones the arrangement was made for");
         return;
     };
-    let rects: Vec<_> = places.iter().map(|(_, rect)| *rect).collect();
+    let rects: Vec<_> = targets.iter().map(|t| t.rect).collect();
     if !is_valid_layout(&rects) {
         tracing::debug!("The arrangement that was left would not fit now");
         return;
     }
-    match config.arrange(layout, &places).await {
+    match config.arrange(layout, &targets).await {
         Ok(()) => {
             tracing::info!("Put the screens back the way they were left");
             state.baseline = Some(saved);

@@ -1,7 +1,7 @@
 //! The few choices Nib remembers between runs, kept in a key file in the user's config
 //! directory.
 
-use crate::daemon::monitor_layout::Arrangement;
+use crate::daemon::monitor_layout::{Arrangement, Placement};
 use crate::daemon::virtual_monitor::DisplayMode;
 use gtk4::glib;
 use std::path::{Path, PathBuf};
@@ -133,7 +133,7 @@ pub fn save_preferred_medium(group: &str, key: &str) {
 }
 
 /// How the screens were arranged while the device was the extra screen: one line each, the main
-/// screen first (as `main,<key>`), then every screen as `<dx>,<dy>,<key>`.
+/// screen first (as `main,<key>`), then every screen as `<dx>,<dy>,<scale>,<key>`.
 pub fn load_arrangement(device: &str) -> Option<Arrangement> {
     let file = glib::KeyFile::new();
     file.load_from_file(path(), glib::KeyFileFlags::NONE).ok()?;
@@ -159,23 +159,26 @@ fn format_arrangement(arrangement: &Arrangement) -> Vec<String> {
     let mut items = vec![format!("main,{}", arrangement.main)];
     items.extend(
         arrangement
-            .offsets
+            .places
             .iter()
-            .map(|(key, (x, y))| format!("{x},{y},{key}")),
+            .map(|(key, p)| format!("{},{},{},{key}", p.x, p.y, p.scale)),
     );
     items
 }
 
 fn parse_arrangement<'a>(mut items: impl Iterator<Item = &'a str>) -> Option<Arrangement> {
     let main = items.next()?.strip_prefix("main,")?.to_string();
-    let mut offsets = std::collections::BTreeMap::new();
+    let mut places = std::collections::BTreeMap::new();
     for item in items {
-        let mut parts = item.splitn(3, ',');
-        let x = parts.next()?.parse().ok()?;
-        let y = parts.next()?.parse().ok()?;
-        offsets.insert(parts.next()?.to_string(), (x, y));
+        let mut parts = item.splitn(4, ',');
+        let place = Placement {
+            x: parts.next()?.parse().ok()?,
+            y: parts.next()?.parse().ok()?,
+            scale: parts.next()?.parse().ok()?,
+        };
+        places.insert(parts.next()?.to_string(), place);
     }
-    Some(Arrangement { main, offsets })
+    Some(Arrangement { main, places })
 }
 
 /// The device id learned for a USB serial, if any.
@@ -234,14 +237,18 @@ fn save_to(path: &Path, mode: DisplayMode) -> Result<(), Box<dyn std::error::Err
 mod tests {
     use super::*;
 
+    fn place(x: i32, y: i32, scale: f64) -> Placement {
+        Placement { x, y, scale }
+    }
+
     #[test]
     fn an_arrangement_survives_being_written_and_read() {
         let arrangement = Arrangement {
             main: "GSM LG IPS QHD 505TFRH14086".into(),
-            offsets: [
-                ("GSM LG IPS QHD 505TFRH14086".to_string(), (0, 0)),
-                ("RTK ANMITE 0x19201200".to_string(), (-640, 1440)),
-                ("virtual".to_string(), (2240, 1440)),
+            places: [
+                ("GSM LG IPS QHD 505TFRH14086".to_string(), place(0, 0, 1.0)),
+                ("RTK ANMITE 0x19201200".to_string(), place(-640, 1440, 1.0)),
+                ("virtual".to_string(), place(2240, 1440, 1.3333333730697632)),
             ]
             .into(),
         };
@@ -252,7 +259,7 @@ mod tests {
     #[test]
     fn a_damaged_arrangement_is_not_read() {
         assert_eq!(parse_arrangement(["nothing"].into_iter()), None);
-        assert_eq!(parse_arrangement(["main,a", "1,x,b"].into_iter()), None);
+        assert_eq!(parse_arrangement(["main,a", "1,2,x,b"].into_iter()), None);
     }
 
     #[test]
