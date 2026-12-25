@@ -58,9 +58,14 @@ impl VirtualMonitorManager {
         let remote_desktop = RemoteDesktop::new().await?;
         let session = remote_desktop.create_session(Default::default()).await?;
 
-        let purpose = match mode {
-            DisplayMode::Mirror => "display-mirror",
-            DisplayMode::Extend => "display-extend",
+        // What the system remembers is what the user allowed in its dialog, and a session asked
+        // for without the clipboard doesn't carry it: a permission remembered from one is no use
+        // to the other, so each has its own.
+        let purpose = match (mode, clipboard) {
+            (DisplayMode::Mirror, false) => "display-mirror",
+            (DisplayMode::Extend, false) => "display-extend",
+            (DisplayMode::Mirror, true) => "display-mirror-clipboard",
+            (DisplayMode::Extend, true) => "display-extend-clipboard",
         };
         let remembered = super::permission::load(purpose);
         tracing::debug!(
@@ -96,7 +101,7 @@ impl VirtualMonitorManager {
 
         // The clipboard has to be asked for before the session starts, so the dialog the user
         // answers names it. Without it the stream goes on, only without a shared clipboard.
-        let clipboard = clipboard
+        let granted_clipboard = clipboard
             && match super::clipboard::request_for(&session).await {
                 Ok(()) => true,
                 Err(e) => {
@@ -113,7 +118,11 @@ impl VirtualMonitorManager {
             "Portal restore token for {purpose}: {}",
             response.restore_token().is_some()
         );
-        super::permission::save(purpose, response.restore_token());
+        // A session that was asked for the clipboard and didn't get it must not leave a
+        // permission behind under the name of one that has it.
+        if clipboard == granted_clipboard {
+            super::permission::save(purpose, response.restore_token());
+        }
         let stream = response
             .streams()
             .first()
@@ -141,7 +150,7 @@ impl VirtualMonitorManager {
             eis,
             mapping_id: stream.mapping_id().map(str::to_owned),
             session: session.clone(),
-            clipboard,
+            clipboard: granted_clipboard,
         };
         tracing::info!(
             "Portal granted node {} ({:?})",

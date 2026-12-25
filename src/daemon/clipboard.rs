@@ -351,6 +351,7 @@ impl Bridge {
     ) -> Result<Self, DaemonError> {
         // Making sure the portal has a clipboard before anything is spawned.
         Clipboard::new().await?;
+        tracing::info!("Sharing the clipboard with the device");
         // What was last moved either way, so what one side just received is not sent back.
         let last: Arc<Mutex<Option<Clip>>> = Arc::default();
         // What the computer is offering to paste, until somebody takes it.
@@ -371,8 +372,14 @@ impl Bridge {
                     tracing::warn!("Can't watch the computer's clipboard");
                     return;
                 };
+                tracing::info!("Watching the computer's clipboard in {:?}", session);
                 let mut changes = Box::pin(changes);
                 while let Some((changed_in, change)) = changes.next().await {
+                    tracing::info!(
+                        "The computer's clipboard changed in {changed_in:?}, owner: {:?}, kinds: {:?}",
+                        change.session_is_owner(),
+                        change.mime_types()
+                    );
                     if format!("{changed_in:?}") != ours || change.session_is_owner() == Some(true)
                     {
                         continue;
@@ -383,7 +390,17 @@ impl Bridge {
                     {
                         continue;
                     }
-                    outgoing.send(&clip);
+                    let sent = outgoing.send(&clip);
+                    tracing::info!(
+                        "Clipboard of the computer ({} bytes, {} kinds): {}",
+                        clip.size(),
+                        clip.items.len(),
+                        if sent {
+                            "sent to the device"
+                        } else {
+                            "the device isn't connected to the clipboard"
+                        }
+                    );
                 }
             }));
         }
@@ -407,6 +424,11 @@ impl Bridge {
                     if lock(&last).replace(clip.clone()).as_ref() == Some(&clip) {
                         continue;
                     }
+                    tracing::info!(
+                        "Clipboard of the device ({} bytes, {} kinds) offered to the computer",
+                        clip.size(),
+                        clip.items.len()
+                    );
                     let types: Vec<String> = clip
                         .portal_types()
                         .into_iter()

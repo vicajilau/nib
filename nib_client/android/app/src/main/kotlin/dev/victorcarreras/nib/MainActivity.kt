@@ -77,6 +77,11 @@ class MainActivity : FlutterActivity() {
         inView = true
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) ClipboardAccess.onFocus?.invoke()
+    }
+
     override fun onStop() {
         inView = false
         super.onStop()

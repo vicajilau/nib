@@ -23,6 +23,9 @@ import kotlin.concurrent.thread
 /** What the clipboard needs from the rest of the app. */
 object ClipboardAccess {
     @Volatile var context: Context? = null
+
+    /** Told when the app comes to the front, the only time Android lets it read the clipboard. */
+    @Volatile var onFocus: (() -> Unit)? = null
 }
 
 /**
@@ -89,11 +92,15 @@ class ClipboardSync(private val port: Int = ClipboardProtocol.PORT) {
             val input = DataInputStream(connection.getInputStream().buffered())
             // Closed without a word means the computer isn't sharing its clipboard.
             if (input.read() != ClipboardProtocol.SYNCING) return
+            Log.i(TAG, "The computer is sharing its clipboard")
             synchronized(lock) { output = DataOutputStream(connection.getOutputStream().buffered()) }
             main.post { manager()?.addPrimaryClipChangedListener(listener) }
+            // What was copied while another app was in front is only seen once this one is back.
+            ClipboardAccess.onFocus = { main.post { copied() } }
             while (running) apply(ClipboardProtocol.read(input))
         } finally {
             synchronized(lock) { output = null }
+            ClipboardAccess.onFocus = null
             main.post { manager()?.removePrimaryClipChangedListener(listener) }
             runCatching { connection.close() }
             socket = null
@@ -110,6 +117,7 @@ class ClipboardSync(private val port: Int = ClipboardProtocol.PORT) {
         val clip = runCatching { read(context) }.getOrNull() ?: return
         if (clip == last) return
         last = clip
+        Log.i(TAG, "Sending the clipboard: ${clip.size} bytes")
         runCatching {
             sender.execute {
                 try {
@@ -167,6 +175,7 @@ class ClipboardSync(private val port: Int = ClipboardProtocol.PORT) {
 
     /** Puts what the computer copied on this device's clipboard. */
     private fun apply(clip: Clip) {
+        Log.i(TAG, "Received the clipboard: ${clip.size} bytes")
         val context = ClipboardAccess.context ?: return
         val text = clip.dataOf(ClipboardProtocol.TEXT)?.toString(Charsets.UTF_8)
         val html = clip.dataOf(ClipboardProtocol.HTML)?.toString(Charsets.UTF_8)
