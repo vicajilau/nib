@@ -89,6 +89,8 @@
  "sound_both_ways_text": "PC의 소리를 태블릿에서 재생하거나 태블릿을 마이크로 사용할 수 있습니다. 둘 다 설정 → 소리에 나타나며, 마이크는 켜기 전까지 꺼져 있습니다.",
  "type_from_the_tablet": "태블릿에서 입력",
  "type_from_the_tablet_text": "태블릿의 키보드나 연결된 키보드로 PC에 입력합니다. 악센트 문자와 Ctrl+C, Alt+Tab 같은 단축키도 지원합니다.",
+ "one_clipboard": "모든 기기가 함께 쓰는 클립보드",
+ "one_clipboard_text": "PC에서 복사해 태블릿에 붙여넣거나 그 반대로 할 수 있습니다. 텍스트, 서식 있는 텍스트, 이미지를 지원합니다. 켜기 전까지는 꺼져 있으며, 마지막으로 복사한 내용이 모든 기기에서 붙여넣어집니다.",
  "window_alt": "태블릿이 연결된 Nib 기본 창. Start Stream 버튼과 소리·마이크 스위치",
  "window_caption": "PC에서 보게 될 화면입니다.",
  "changelog": "변경 내역",

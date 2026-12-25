@@ -77,6 +77,7 @@ graph TD
         C --> T[libei: touch & stylus injection]
         A --> K[Portal session: RemoteDesktop keyboard]
         A --> W[PipeWire: virtual output & input]
+        A --> CP[Portal clipboard]
     end
 
     subgraph Transport ["Multiplexed link: USB accessory, usbmuxd cable tunnel or Wi-Fi (TLS 1.3)"]
@@ -84,6 +85,7 @@ graph TD
         I[Input: device to host]
         SO[Sound: host to device]
         MI[Microphone: device to host]
+        CB[Clipboard: both ways]
     end
 
     subgraph Client ["Nib Client (Flutter + Kotlin or Swift)"]
@@ -91,6 +93,7 @@ graph TD
         H[InputSocketClient - touch, stylus & keys]
         P["SpeakerPlayer - AudioTrack / AVAudioEngine"]
         R["MicSender - AudioRecord / AVAudioEngine"]
+        CS["ClipboardSync - ClipboardManager / UIPasteboard"]
     end
 
     D --> V --> G
@@ -99,9 +102,10 @@ graph TD
     I --> K
     W --> SO --> P
     R --> MI --> W
+    CP <--> CB <--> CS
 ```
 
-Every channel is a connection on a loopback port of the device (6000 video, 6001 input, 6002 sound, 6003 microphone) that the link carries to a port on the computer. Video and input use the per-device port pair described above; sound and microphone use a free port the system picks for each stream. A computer or device that doesn't know about a channel just refuses it, so versions with and without sound, typing or the microphone still work together.
+Every channel is a connection on a loopback port of the device (6000 video, 6001 input, 6002 sound, 6003 microphone, 6004 clipboard) that the link carries to a port on the computer. Video and input use the per-device port pair described above; sound, microphone and clipboard use a free port the system picks for each stream. A computer or device that doesn't know about a channel just refuses it, so versions with and without sound, typing or the microphone still work together.
 
 ### 1. Host application (Linux)
 
@@ -188,7 +192,7 @@ How it is protected:
 - The desktop opens no network port. Only the device listens, and it refuses every computer it was not paired with before any data is exchanged.
 - The device is only discoverable while Nib is open on its screen. Pairing needs the device's pairing window to be open, which lasts two minutes, and a code both people confirm.
 
-A pairing lets the computer use the device as a screen and play its sound there, and lets the device send its touch, stylus and keyboard input to the computer. The microphone is separate: nothing is recorded unless you switch **Tablet as microphone** on at the computer, and the device asks for permission to record the first time.
+A pairing lets the computer use the device as a screen and play its sound there, and lets the device send its touch, stylus and keyboard input to the computer. The microphone and the clipboard are separate: nothing is recorded unless you switch **Tablet as microphone** on at the computer, and the device asks for permission to record the first time; nothing is shared from the clipboard unless you switch **Share the clipboard** on, and GNOME's own dialog says so.
 
 What this does not cover: someone who holds a paired device that is unlocked can use it as paired, and a network that isolates its clients from each other (many guest networks) will keep the two from finding each other. In that case use the cable.
 
@@ -199,6 +203,8 @@ What this does not cover: someone who holds a paired device that is unlocked can
 **Typing.** Tap the keyboard button at the top left of the device's screen to bring up its keyboard, and what you type appears on the computer. The button below it shows or hides the extra keys bar, and the choice is remembered. Tap a modifier such as Ctrl and then a key to send a shortcut like Ctrl+C. A keyboard attached to the device works as well, with its shortcuts, arrows and function keys. Typing needs its own permission: the first time, GNOME shows two prompts when a stream starts, one for the screen and one for the keyboard.
 
 **Microphone.** Switch **Tablet as microphone** on in the main window and the tablet shows up as an input in Settings → Sound. The first time, the device asks for permission to record; until you grant it nothing is sent. While the microphone is being sent, a red "Microphone on" tag shows on the device's screen. Switching the option off, or stopping the stream, ends the recording at once. Android only lets an app record while it is in front, so keep Nib open on the device.
+
+**Clipboard.** Switch **Share the clipboard** on in the main window and the computer and every connected device share one clipboard: the last thing copied anywhere is what all of them paste. It carries plain text, formatted text and PNG images up to 16 MB, and nothing else. It takes effect the next time you start a stream, because GNOME has to be asked for it before the screen-sharing session begins: the first time its dialog shows **Allow Clipboard Access**, and a permission remembered without it does not carry it, so Nib remembers the one with the clipboard apart. Whenever something copied on a device is pasted on the computer, a notification says which device it came from. Android and iOS only let the app in front read the clipboard, so keep Nib open on the device: what you copied elsewhere is sent when you come back to it, and iOS asks you to allow pasting from other apps. It is off by default, and what is copied is never written to disk.
 
 ### Locking, sleeping and permissions
 

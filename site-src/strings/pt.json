@@ -89,6 +89,8 @@
  "sound_both_ways_text": "Toque o som do seu PC no tablet, ou use o tablet como microfone. Os dois aparecem em Configurações → Som, e o microfone fica desligado até você ativá-lo.",
  "type_from_the_tablet": "Digite pelo tablet",
  "type_from_the_tablet_text": "O teclado do tablet, ou um conectado a ele, digita no seu PC, com acentos e atalhos como Ctrl+C e Alt+Tab.",
+ "one_clipboard": "Uma área de transferência para todos",
+ "one_clipboard_text": "Copie no PC e cole no tablet, ou vice-versa: texto, texto formatado e imagens. Fica desligada até a ativar, e o que copiou por último é o que todos os dispositivos colam.",
  "window_alt": "Janela principal do Nib com um tablet conectado, o botão Start Stream e os controles de som e microfone",
  "window_caption": "O que você verá no seu PC.",
  "changelog": "Novidades",

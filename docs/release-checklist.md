@@ -50,6 +50,16 @@ Every item says what to do and what should happen.
 - [ ] **Microphone** records only while it is on, and stopping a stream does not wait for it.
 - [ ] **Typing** from the device's keyboard works, accents and shortcuts included.
 
+## Clipboard
+
+- [ ] **Off by default**, and with the switch off no clipboard dialog appears and nothing is shared.
+- [ ] **Computer to device**: text, formatted text and an image copied in the browser paste on the device.
+- [ ] **Device to computer**: a text and an image copied on the device, then coming back to Nib, paste on the computer, and a notification names the device.
+- [ ] **Last copy wins**: copy different things on the computer and the device in turn; the latest is what both paste.
+- [ ] **Second start**: stop the stream and start it again; GNOME does not ask for the clipboard again and it still works.
+- [ ] **Link drop**: put Nib in the background and come back; an old copy on the device does not replace a newer one on the computer.
+- [ ] **Two devices**: a copy on one reaches the other, and no notification appears unless something is pasted.
+
 ## Hardware
 
 Video encoders behave differently, so try the encoder log line at the start of a stream on

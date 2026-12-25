@@ -89,6 +89,8 @@
  "sound_both_ways_text": "Jouez le son de votre PC sur la tablette, ou utilisez la tablette comme microphone. Les deux apparaissent dans Paramètres → Son, et le microphone reste coupé tant que vous ne l'activez pas.",
  "type_from_the_tablet": "Tapez depuis la tablette",
  "type_from_the_tablet_text": "Le clavier de la tablette, ou un clavier branché dessus, tape sur votre PC, accents compris, avec des raccourcis comme Ctrl+C et Alt+Tab.",
+ "one_clipboard": "Un seul presse-papiers pour tous",
+ "one_clipboard_text": "Copiez sur le PC et collez sur la tablette, ou l'inverse : texte, texte mis en forme et images. Il reste désactivé tant que vous ne l'activez pas, et le dernier élément copié est celui que tous les appareils collent.",
  "window_alt": "Fenêtre principale de Nib avec une tablette connectée, le bouton Start Stream et les interrupteurs du son et du microphone",
  "window_caption": "Ce que vous verrez sur votre PC.",
  "changelog": "Nouveautés",

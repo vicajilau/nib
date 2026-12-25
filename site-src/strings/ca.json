@@ -89,6 +89,8 @@
  "sound_both_ways_text": "Reprodueix el so del PC a la tauleta, o fes servir la tauleta com a micròfon. Tots dos apareixen a Configuració → So, i el micròfon està apagat fins que l'actives.",
  "type_from_the_tablet": "Escriu des de la tauleta",
  "type_from_the_tablet_text": "El teclat de la tauleta, o un de connectat a ella, escriu al PC, amb accents inclosos i dreceres com Ctrl+C i Alt+Tab.",
+ "one_clipboard": "Un porta-retalls per a tots",
+ "one_clipboard_text": "Copia a l'ordinador i enganxa a la tauleta, o a l'inrevés: text, text amb format i imatges. Està apagat fins que l'activis, i l'últim que copiïs és el que enganxen tots els dispositius.",
  "window_alt": "Finestra principal de Nib amb una tauleta connectada, el botó Start Stream i els interruptors de so i micròfon",
  "window_caption": "El que veuràs al PC.",
  "changelog": "Novetats",
