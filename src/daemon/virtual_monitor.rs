@@ -41,12 +41,20 @@ pub struct Display {
     pub eis: OwnedFd,
     /// Identifies the captured output among the libei regions.
     pub mapping_id: Option<String>,
+    /// The portal session, which the clipboard is shared through.
+    pub session: Arc<Session<RemoteDesktop>>,
+    /// Whether the session was granted the clipboard.
+    pub clipboard: bool,
 }
 
 impl VirtualMonitorManager {
     /// Opens a portal session capturing a new virtual monitor (`Extend`) or an existing one
     /// (`Mirror`), with touch and pointer injection.
-    pub async fn create_display(&mut self, mode: DisplayMode) -> Result<Display, DaemonError> {
+    pub async fn create_display(
+        &mut self,
+        mode: DisplayMode,
+        clipboard: bool,
+    ) -> Result<Display, DaemonError> {
         let remote_desktop = RemoteDesktop::new().await?;
         let session = remote_desktop.create_session(Default::default()).await?;
 
@@ -86,6 +94,17 @@ impl VirtualMonitorManager {
             )
             .await?;
 
+        // The clipboard has to be asked for before the session starts, so the dialog the user
+        // answers names it. Without it the stream goes on, only without a shared clipboard.
+        let clipboard = clipboard
+            && match super::clipboard::request_for(&session).await {
+                Ok(()) => true,
+                Err(e) => {
+                    tracing::warn!("The portal wouldn't share the clipboard: {e}");
+                    false
+                }
+            };
+
         let response = remote_desktop
             .start(&session, None, Default::default())
             .await?
@@ -110,6 +129,7 @@ impl VirtualMonitorManager {
             .connect_to_eis(&session, Default::default())
             .await?;
 
+        let session = Arc::new(session);
         let granted = Display {
             node_id: stream.pipe_wire_node_id(),
             pipewire_fd,
@@ -120,14 +140,14 @@ impl VirtualMonitorManager {
             },
             eis,
             mapping_id: stream.mapping_id().map(str::to_owned),
+            session: session.clone(),
+            clipboard,
         };
         tracing::info!(
             "Portal granted node {} ({:?})",
             granted.node_id,
             granted.mode
         );
-
-        let session = Arc::new(session);
 
         // Without this, nib never learns that the session was closed from outside and keeps
         // showing the stream as active.

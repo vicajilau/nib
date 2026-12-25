@@ -9,6 +9,7 @@ const GROUP: &str = "stream";
 const MODE_KEY: &str = "display-mode";
 const SPEAKER_KEY: &str = "speaker";
 const MICROPHONE_KEY: &str = "microphone";
+const CLIPBOARD_KEY: &str = "clipboard";
 const RECONNECT_KEY: &str = "reconnect";
 /// Which device id each USB serial turned out to be, learned when a stream is opened over the
 /// cable. It lets the list show a cable entry and a Wi-Fi entry as one device.
@@ -73,6 +74,23 @@ pub fn save_microphone(on: bool) {
     file.set_boolean(GROUP, MICROPHONE_KEY, on);
     if let Err(e) = write(&path, &file) {
         tracing::warn!("Couldn't remember the microphone choice: {e}");
+    }
+}
+
+/// Whether the clipboard's text is shared with the device. Off unless turned on: what is copied
+/// is often private.
+pub fn load_clipboard() -> bool {
+    let file = existing(&path());
+    file.boolean(GROUP, CLIPBOARD_KEY).unwrap_or(false)
+}
+
+/// Remembers whether the clipboard is shared. Failing to is only worth a warning.
+pub fn save_clipboard(on: bool) {
+    let path = path();
+    let file = existing(&path);
+    file.set_boolean(GROUP, CLIPBOARD_KEY, on);
+    if let Err(e) = write(&path, &file) {
+        tracing::warn!("Couldn't remember the clipboard choice: {e}");
     }
 }
 
