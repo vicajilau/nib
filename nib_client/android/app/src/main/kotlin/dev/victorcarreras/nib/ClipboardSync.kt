@@ -46,8 +46,7 @@ class ClipboardSync(private val port: Int = ClipboardProtocol.PORT) {
     private val lock = Any()
     private var output: DataOutputStream? = null
 
-    /** What was last moved either way, and until when the clipboard's own change is ignored. */
-    private var last: Clip? = null
+    /** Until when the clipboard's own change is ignored, after this app put something on it. */
     @Volatile private var ignoreUntil = 0L
 
     private val listener = ClipboardManager.OnPrimaryClipChangedListener { copied() }
@@ -97,6 +96,9 @@ class ClipboardSync(private val port: Int = ClipboardProtocol.PORT) {
             main.post { manager()?.addPrimaryClipChangedListener(listener) }
             // What was copied while another app was in front is only seen once this one is back.
             ClipboardAccess.onFocus = { main.post { copied() } }
+            // The link comes back when the person returns to the app, so what they copied meanwhile
+            // is looked at now, if this app is the one in front.
+            main.post { copied() }
             while (running) apply(ClipboardProtocol.read(input))
         } finally {
             synchronized(lock) { output = null }
@@ -114,9 +116,14 @@ class ClipboardSync(private val port: Int = ClipboardProtocol.PORT) {
     private fun copied() {
         if (System.currentTimeMillis() < ignoreUntil) return
         val context = ClipboardAccess.context ?: return
+        // A copy made before the last thing that was moved, or before this app started, is not
+        // news: sending it would put an old text over what the person copied since.
+        val copiedAt = manager()?.primaryClipDescription?.timestamp ?: 0L
+        if (copiedAt in 1..lastMoved) return
         val clip = runCatching { read(context) }.getOrNull() ?: return
         if (clip == last) return
         last = clip
+        lastMoved = maxOf(lastMoved, copiedAt)
         Log.i(TAG, "Sending the clipboard: ${clip.size} bytes")
         runCatching {
             sender.execute {
@@ -189,7 +196,8 @@ class ClipboardSync(private val port: Int = ClipboardProtocol.PORT) {
             else -> return
         }
         last = clip
-        ignoreUntil = System.currentTimeMillis() + IGNORE_MS
+        lastMoved = System.currentTimeMillis()
+        ignoreUntil = lastMoved + IGNORE_MS
         main.post { runCatching { manager()?.setPrimaryClip(data) } }
     }
 
@@ -208,5 +216,14 @@ class ClipboardSync(private val port: Int = ClipboardProtocol.PORT) {
         private const val RETRY_MS = 3000L
         private const val CONNECT_TIMEOUT_MS = 2000
         private const val IGNORE_MS = 1500L
+
+        /**
+         * What was last moved either way. It outlives each link: when the link comes back only
+         * what changed since is sent, so an old copy never replaces a newer one on the computer.
+         */
+        @Volatile private var last: Clip? = null
+
+        /** When something was last moved, or when the app started: older copies are not sent. */
+        @Volatile private var lastMoved = System.currentTimeMillis()
     }
 }

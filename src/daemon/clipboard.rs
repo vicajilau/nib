@@ -507,17 +507,29 @@ async fn read_selection(
     for mime in wanted {
         let kind = if *mime == "text/plain" { TEXT } else { mime };
         let room = MAX_CLIP - clip.size();
-        let Ok(fd) = clipboard.selection_read(session, mime).await else {
-            continue;
+        let fd = match clipboard.selection_read(session, mime).await {
+            Ok(fd) => fd,
+            Err(e) => {
+                tracing::info!("The portal wouldn't give the clipboard as {mime}: {e}");
+                continue;
+            }
         };
         let data = tokio::task::spawn_blocking(move || read_limited(fd.into(), room)).await;
-        if let Ok(Ok(Some(data))) = data {
-            if is_valid(kind, &data) && !clip.items.iter().any(|i| i.mime == kind) {
-                clip.items.push(Item {
-                    mime: kind.to_string(),
-                    data,
-                });
+        match data {
+            Ok(Ok(Some(data))) if is_valid(kind, &data) => {
+                if !clip.items.iter().any(|i| i.mime == kind) {
+                    clip.items.push(Item {
+                        mime: kind.to_string(),
+                        data,
+                    });
+                }
             }
+            Ok(Ok(Some(data))) => {
+                tracing::info!("The clipboard as {mime} isn't valid ({} bytes)", data.len());
+            }
+            Ok(Ok(None)) => tracing::info!("The clipboard as {mime} is too large"),
+            Ok(Err(e)) => tracing::info!("Couldn't read the clipboard as {mime}: {e}"),
+            Err(e) => tracing::info!("Couldn't read the clipboard as {mime}: {e}"),
         }
     }
     clip
