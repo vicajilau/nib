@@ -123,4 +123,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "Atura l'stream per canviar-ho"),
     ("first_start_title", "Configura {}"),
     ("first_start_body", "Tria com funciona aquest dispositiu amb l'ordinador. Ho pots canviar després amb el botó d'opcions de la seva fila."),
+    ("about_comments", "Fes servir la teva tauleta o mòbil Android, o el teu iPhone o iPad, com a segona pantalla"),
 ];

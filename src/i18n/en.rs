@@ -111,4 +111,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "Stop the stream to change this"),
     ("first_start_title", "Set up {}"),
     ("first_start_body", "Choose how this device works with your computer. You can change it later with the options button on its row."),
+    ("about_comments", "Use your Android tablet or phone, or your iPhone or iPad, as a second display"),
 ];

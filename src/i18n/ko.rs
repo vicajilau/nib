@@ -99,4 +99,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "변경하려면 스트림을 중지하세요"),
     ("first_start_title", "{} 설정"),
     ("first_start_body", "이 기기를 컴퓨터와 어떻게 사용할지 선택하세요. 나중에 해당 행의 옵션 버튼으로 바꿀 수 있습니다."),
+    ("about_comments", "Android 태블릿이나 휴대폰, iPhone 또는 iPad를 보조 디스플레이로 사용하세요"),
 ];

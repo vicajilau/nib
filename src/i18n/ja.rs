@@ -117,4 +117,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "変更するにはストリームを停止してください"),
     ("first_start_title", "{} を設定"),
     ("first_start_body", "このデバイスをコンピューターとどのように使うかを選びます。後で、その行のオプションボタンから変更できます。"),
+    ("about_comments", "Androidのタブレットやスマートフォン、iPhone、iPadをセカンドディスプレイとして使えます"),
 ];

@@ -120,4 +120,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "Interrompi lo stream per cambiarlo"),
     ("first_start_title", "Configura {}"),
     ("first_start_body", "Scegli come funziona questo dispositivo con il computer. Puoi cambiarlo in seguito con il pulsante delle opzioni nella sua riga."),
+    ("about_comments", "Usa il tuo tablet o telefono Android, o il tuo iPhone o iPad, come secondo schermo"),
 ];

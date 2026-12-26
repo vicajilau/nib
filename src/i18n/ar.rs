@@ -93,4 +93,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "أوقف البث لتغيير هذا"),
     ("first_start_title", "إعداد {}"),
     ("first_start_body", "اختر كيف يعمل هذا الجهاز مع حاسوبك. يمكنك تغييره لاحقًا من زر الخيارات في صفّه."),
+    ("about_comments", "استخدم جهازك اللوحي أو هاتف Android أو iPhone أو iPad كشاشة ثانية"),
 ];
