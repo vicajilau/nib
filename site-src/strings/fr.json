@@ -99,5 +99,9 @@
  "changelog_heading": "Nouveautés de Nib",
  "changelog_sub": "Toutes les versions de Nib, de la plus récente à la plus ancienne. Les notes sont en anglais.",
  "changelog_latest": "Dernière",
- "changelog_on_github": "Version sur GitHub"
+ "changelog_on_github": "Version sur GitHub",
+ "device_not_found": "Mon appareil n'apparaît pas par câble",
+ "device_not_found_answer": "Débranchez-le puis rebranchez-le après avoir installé Nib, pour que la règle udev s'applique, et ouvrez l'app Nib sur l'appareil. Le débogage USB n'est pas nécessaire. S'il n'apparaît toujours pas, essayez un autre câble (certains ne font que charger) ou utilisez le Wi-Fi.",
+ "no_wifi_device": "Mon appareil n'apparaît pas en Wi-Fi",
+ "no_wifi_device_answer": "Les deux appareils doivent être sur le même réseau, et le réseau doit les laisser se voir : beaucoup de réseaux invités et de points d'accès publics ne le permettent pas. L'appareil n'est visible que lorsque Nib est ouvert sur son écran. Associez-le une fois, en confirmant le même code sur les deux écrans ; si le réseau gêne toujours, utilisez le câble."
 }

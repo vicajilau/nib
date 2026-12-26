@@ -99,5 +99,9 @@
  "changelog_heading": "Neu in Nib",
  "changelog_sub": "Alle Versionen von Nib, die neueste zuerst. Die Hinweise sind auf Englisch.",
  "changelog_latest": "Neueste",
- "changelog_on_github": "Version auf GitHub"
+ "changelog_on_github": "Version auf GitHub",
+ "device_not_found": "Mein Gerät erscheint nicht per Kabel",
+ "device_not_found_answer": "Trenne es nach der Installation von Nib und stecke es wieder an, damit die udev-Regel für es gilt, und öffne die Nib-App auf dem Gerät. USB-Debugging ist nicht nötig. Erscheint es weiterhin nicht, probiere ein anderes Kabel (manche laden nur) oder nutze WLAN.",
+ "no_wifi_device": "Mein Gerät erscheint nicht per WLAN",
+ "no_wifi_device_answer": "Beide Geräte müssen im selben Netzwerk sein, und das Netzwerk muss es erlauben, dass sie sich sehen: viele Gastnetzwerke und öffentliche Hotspots tun das nicht. Das Gerät ist nur sichtbar, solange Nib auf seinem Bildschirm geöffnet ist. Koppele es einmal und bestätige auf beiden Bildschirmen denselben Code; wenn das Netzwerk weiter im Weg steht, nutze das Kabel."
 }

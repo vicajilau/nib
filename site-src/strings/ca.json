@@ -99,5 +99,9 @@
  "changelog_heading": "Novetats de Nib",
  "changelog_sub": "Totes les versions de Nib, de la més recent a la més antiga. Les notes són en anglès.",
  "changelog_latest": "Última",
- "changelog_on_github": "Versió a GitHub"
+ "changelog_on_github": "Versió a GitHub",
+ "device_not_found": "El meu dispositiu no apareix per cable",
+ "device_not_found_answer": "Desconnecta'l i torna'l a connectar després d'instal·lar Nib, perquè se li apliqui la regla udev, i obre l'app de Nib al dispositiu. No cal la depuració USB. Si continua sense aparèixer, prova un altre cable (alguns només carreguen) o fes servir Wi-Fi.",
+ "no_wifi_device": "El meu dispositiu no apareix per Wi-Fi",
+ "no_wifi_device_answer": "Els dos dispositius han d'estar a la mateixa xarxa, i la xarxa ha de deixar que es vegin: moltes xarxes de convidats i punts d'accés públics no ho fan. El dispositiu només és visible mentre Nib està obert a la seva pantalla. Aparella'l una vegada, confirmant el mateix codi a les dues pantalles; si la xarxa continua destorbant, fes servir el cable."
 }

@@ -99,5 +99,9 @@
  "changelog_heading": "Nib 的新变化",
  "changelog_sub": "Nib 的所有版本，从新到旧。发布说明为英文。",
  "changelog_latest": "最新",
- "changelog_on_github": "在 GitHub 上查看此版本"
+ "changelog_on_github": "在 GitHub 上查看此版本",
+ "device_not_found": "设备通过数据线无法显示",
+ "device_not_found_answer": "安装 Nib 后请拔下并重新插入设备，使 udev 规则对它生效，并在设备上打开 Nib 应用。无需开启 USB 调试。如果仍未显示，请换一根数据线（有些只能充电），或改用 Wi-Fi。",
+ "no_wifi_device": "设备通过 Wi-Fi 无法显示",
+ "no_wifi_device_answer": "两台设备必须在同一网络中，并且网络要允许它们互相看到：许多访客网络和公共热点不允许。设备只有在 Nib 在其屏幕上打开时才可见。配对一次，并在两个屏幕上确认相同的代码；如果网络仍然碍事，请使用数据线。"
 }
