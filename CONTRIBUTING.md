@@ -43,13 +43,14 @@ Both must stay true when you change the code they describe. In short:
 - **Panics**: avoid `.unwrap()`/`.expect()`/`panic!()` on anything reachable at runtime (portal
   calls, D-Bus replies, GStreamer state changes, mutex locks). It's fine in `main()`-time setup
   that truly can't recover, and in `#[cfg(test)]` code.
+- **Language style guides come first**: where an official guide says how something is done
+  (Effective Dart, the Kotlin coding conventions, the Swift API Design Guidelines, the Rust API
+  Guidelines), follow it over a habit of ours. For instance, functions that belong to no type are
+  top-level functions in Dart and Rust, not static methods of a class that is never instantiated.
 - **One public type per file**: each public class, struct, interface, protocol or enum lives in
   its own file named after it (`ClipItem.kt`, `pair_control.dart`, `Computer.swift`). The
   exceptions are a widget with its `State` class, and private helper types, which stay next to
   the code that uses them. Split a file that grows a second public type.
-- **No loose functions**: outside `main`, code lives in a class. A helper that does not need
-  state is a static method of a class named for what it does (`ForgetDialog.confirm`,
-  `Keysym.forCodePoint`), kept `abstract final` when it is never instantiated.
 - **Interfaces and enums**: document the type, and every method of an interface and every
   variant of an enum, saying what it means and when it happens. They are the contract between
   parts of the code, so the reader should not have to read the implementations to learn it.
