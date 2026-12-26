@@ -36,7 +36,10 @@ impl UsbBridge {
         // session wouldn't tell its app that the accessory is there again.
         let switching = SwitchGuard::new(device.key());
         let device = if device.is_in_accessory_mode() {
-            reset(&device);
+            // The kernel can take a minute to give the call back when the device doesn't answer,
+            // so it is made apart and what is waited for is the device coming back.
+            let stuck = device.clone();
+            thread::spawn(move || reset(&stuck));
             wait_for_normal_mode(&device.port)
                 .ok_or_else(|| DaemonError::other("The device didn't leave accessory mode"))?
         } else {
