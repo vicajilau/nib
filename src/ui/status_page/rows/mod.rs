@@ -6,6 +6,12 @@ mod group_view;
 pub use group_view::GroupView;
 use group_view::{active_index, recommended_index, stale_pairings};
 
+/// Whether a device can be forgotten from its own row: a paired Wi-Fi device with no other way
+/// of reaching it, and not streaming.
+fn forgettable(view: &GroupView, info: &DeviceInfo) -> bool {
+    view.members.len() == 1 && crate::daemon::is_paired_wifi(&info.serial) && !info.is_streaming
+}
+
 /// Whether a device is paired but out of reach, so there is nothing to start.
 fn is_offline(info: &DeviceInfo) -> bool {
     !info.available && !info.is_streaming && !info.pairing
@@ -104,25 +110,20 @@ impl ConnectionStatusPage {
         row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
 
         row.add_suffix(&self.medium_widget(view, info));
-        if !is_offline(info) && !info.pairing {
-            row.add_suffix(&self.options_button(view, info));
+
+        // A paired Wi-Fi device that has no other way of reaching it can be forgotten from its
+        // options; one with several has that in its connection menu. A pairing that is probably
+        // left over from an earlier installation is replaced from here, as that is what is
+        // needed next.
+        let forgettable = forgettable(view, info);
+        if forgettable && stale {
+            row.add_suffix(&self.replace_button(&info.serial, &info.name));
+        }
+        if !info.pairing {
+            row.add_suffix(&self.options_button(view, info, forgettable && !stale));
         }
 
         let btn = self.action_button(info);
-
-        // A paired Wi-Fi device that has no other way of reaching it can be forgotten from here;
-        // one with several has that in its connection menu.
-        if view.members.len() == 1
-            && crate::daemon::is_paired_wifi(&info.serial)
-            && !info.is_streaming
-        {
-            if stale {
-                row.add_suffix(&self.replace_button(&info.serial, &info.name));
-            } else {
-                row.add_suffix(&self.forget_button(&info.serial, &info.name));
-            }
-        }
-
         if !is_offline(info) {
             row.add_suffix(&btn);
         }

@@ -162,8 +162,14 @@ impl ConnectionStatusPage {
         settings::save_device_options(group, &options);
     }
 
-    /// The button on a device's row that opens its options.
-    pub(super) fn options_button(&self, view: &GroupView, info: &DeviceInfo) -> gtk4::MenuButton {
+    /// The button on a device's row that opens its options and, at the bottom and apart, the way
+    /// to forget the device if it can be forgotten.
+    pub(super) fn options_button(
+        &self,
+        view: &GroupView,
+        info: &DeviceInfo,
+        can_forget: bool,
+    ) -> gtk4::MenuButton {
         let group = view.id.clone();
         let page = self.clone();
         let (form, _) = options_form(
@@ -173,12 +179,26 @@ impl ConnectionStatusPage {
             move |old, new| page.options_changed(&group, old, new),
         );
         form.set_width_request(360);
-        form.set_margin_top(12);
-        form.set_margin_bottom(12);
-        form.set_margin_start(12);
-        form.set_margin_end(12);
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
+        content.set_margin_top(12);
+        content.set_margin_bottom(12);
+        content.set_margin_start(12);
+        content.set_margin_end(12);
+        content.append(&form);
         let popover = gtk4::Popover::new();
-        popover.set_child(Some(&form));
+        if can_forget {
+            content.append(&gtk4::Separator::new(gtk4::Orientation::Horizontal));
+            let forget = self.forget_button(&info.serial, &info.name);
+            forget.add_css_class("destructive-action");
+            let popover_weak = popover.downgrade();
+            forget.connect_clicked(move |_| {
+                if let Some(popover) = popover_weak.upgrade() {
+                    popover.popdown();
+                }
+            });
+            content.append(&forget);
+        }
+        popover.set_child(Some(&content));
         let button = gtk4::MenuButton::new();
         button.set_icon_name("emblem-system-symbolic");
         button.add_css_class("flat");
