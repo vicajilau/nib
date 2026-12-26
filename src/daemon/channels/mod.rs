@@ -225,3 +225,77 @@ fn paste_notice(device: String) -> clipboard::PasteNotice {
         });
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_has_no_port_cannot_be_turned_on_but_can_be_turned_off() {
+        let mut channels = Channels::default();
+        assert!(channels.set_speaker(true).is_err());
+        assert!(channels.set_speaker(false).is_ok());
+        assert!(channels.set_microphone(true).is_err());
+        assert!(channels.set_microphone(false).is_ok());
+    }
+
+    #[test]
+    fn what_was_asked_for_and_could_not_be_made_is_remembered() {
+        let mut channels = Channels::default();
+        channels.start(&Wanted {
+            speaker: true,
+            microphone: false,
+        });
+        assert!(channels.speaker_failed());
+        assert!(!channels.mic_failed());
+
+        let mut channels = Channels::default();
+        channels.start(&Wanted {
+            speaker: false,
+            microphone: true,
+        });
+        assert!(!channels.speaker_failed());
+        assert!(channels.mic_failed());
+    }
+
+    #[test]
+    fn nothing_asked_for_is_nothing_failed() {
+        let mut channels = Channels::default();
+        channels.start(&Wanted {
+            speaker: false,
+            microphone: false,
+        });
+        assert!(!channels.speaker_failed());
+        assert!(!channels.mic_failed());
+        assert!(!channels.clipboard_failed());
+    }
+
+    #[test]
+    fn the_clipboard_has_a_port_only_when_asked_for() {
+        let token = Token::generate().unwrap();
+        let mut ports = HashMap::new();
+        let mut without = Channels::bind(&token, "test-device", false, &mut ports);
+        assert!(!without.has_clipboard());
+        assert!(!ports.contains_key(&DEVICE_CLIPBOARD_PORT));
+        without.stop();
+
+        let mut ports = HashMap::new();
+        let mut with = Channels::bind(&token, "test-device", true, &mut ports);
+        assert!(with.has_clipboard());
+        assert!(ports.contains_key(&DEVICE_CLIPBOARD_PORT));
+        with.stop();
+        assert!(!with.has_clipboard());
+    }
+
+    #[test]
+    fn the_sound_and_the_microphone_each_get_their_own_port() {
+        let token = Token::generate().unwrap();
+        let mut ports = HashMap::new();
+        let mut channels = Channels::bind(&token, "test-device", false, &mut ports);
+        let audio = ports[&DEVICE_AUDIO_PORT];
+        let mic = ports[&DEVICE_MIC_PORT];
+        assert_ne!(audio, mic);
+        assert!(audio != 0 && mic != 0);
+        channels.stop();
+    }
+}
