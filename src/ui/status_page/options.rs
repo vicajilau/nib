@@ -1,0 +1,257 @@
+//! The options of each device: the form that sets them, the button on its row, and what is asked
+//! the first time the device is started.
+
+use super::*;
+use crate::settings::DeviceOptions;
+use std::cell::Cell;
+
+/// What the form calls when an option changes: the options as they were and as they are now.
+type Changed = Rc<dyn Fn(DeviceOptions, DeviceOptions)>;
+
+/// The display mode a combo row shows.
+fn selected_mode(row: &adw::ComboRow) -> DisplayMode {
+    match row.selected() {
+        1 => DisplayMode::Mirror,
+        _ => DisplayMode::Extend,
+    }
+}
+
+/// Applies `edit` to the options and tells `changed`, if they are not what they were.
+fn edit(state: &Cell<DeviceOptions>, changed: &Changed, edit: impl FnOnce(&mut DeviceOptions)) {
+    let old = state.get();
+    let mut new = old;
+    edit(&mut new);
+    if new != old {
+        state.set(new);
+        changed(old, new);
+    }
+}
+
+/// A switch for one yes-or-no option.
+fn switch_row(
+    title: &str,
+    subtitle: Option<&str>,
+    icon: &str,
+    active: bool,
+    state: &Rc<Cell<DeviceOptions>>,
+    changed: &Changed,
+    set: impl Fn(&mut DeviceOptions, bool) + 'static,
+) -> adw::SwitchRow {
+    let row = adw::SwitchRow::new();
+    row.set_title(title);
+    if let Some(subtitle) = subtitle {
+        row.set_subtitle(subtitle);
+    }
+    row.add_prefix(&gtk4::Image::from_icon_name(icon));
+    row.set_active(active);
+    let (state, changed) = (state.clone(), changed.clone());
+    row.connect_active_notify(move |row| {
+        let on = row.is_active();
+        edit(&state, &changed, |options| set(options, on));
+    });
+    row
+}
+
+/// The form of a device's options, and the options it holds, which change as the user changes
+/// them. `explain` adds what each option does, for when they are chosen for the first time;
+/// `mode_locked` is for a device that is streaming, whose mode can't change meanwhile.
+fn options_form(
+    initial: DeviceOptions,
+    explain: bool,
+    mode_locked: bool,
+    changed: impl Fn(DeviceOptions, DeviceOptions) + 'static,
+) -> (adw::PreferencesGroup, Rc<Cell<DeviceOptions>>) {
+    let state = Rc::new(Cell::new(initial));
+    let changed: Changed = Rc::new(changed);
+    let group = adw::PreferencesGroup::new();
+    let hint = |key: &'static str| explain.then(|| i18n::tr(key));
+
+    let mode = adw::ComboRow::new();
+    mode.set_title(i18n::tr("mode_title"));
+    mode.add_prefix(&gtk4::Image::from_icon_name("video-display-symbolic"));
+    mode.set_model(Some(&gtk4::StringList::new(&[
+        i18n::tr("mode_extend"),
+        i18n::tr("mode_mirror"),
+    ])));
+    mode.set_selected(match initial.mode {
+        DisplayMode::Extend => 0,
+        DisplayMode::Mirror => 1,
+    });
+    if mode_locked {
+        mode.set_sensitive(false);
+        mode.set_subtitle(i18n::tr("options_mode_locked"));
+    }
+    let (mode_state, mode_changed) = (state.clone(), changed.clone());
+    mode.connect_selected_notify(move |row| {
+        let chosen = selected_mode(row);
+        edit(&mode_state, &mode_changed, |options| options.mode = chosen);
+    });
+    group.add(&mode);
+
+    group.add(&switch_row(
+        i18n::tr("speaker_title"),
+        hint("speaker_subtitle"),
+        "audio-speakers-symbolic",
+        initial.speaker,
+        &state,
+        &changed,
+        |options, on| options.speaker = on,
+    ));
+    group.add(&switch_row(
+        i18n::tr("mic_title"),
+        hint("mic_subtitle"),
+        "audio-input-microphone-symbolic",
+        initial.microphone,
+        &state,
+        &changed,
+        |options, on| options.microphone = on,
+    ));
+    group.add(&switch_row(
+        i18n::tr("clipboard_title"),
+        hint("clipboard_subtitle"),
+        "edit-paste-symbolic",
+        initial.clipboard,
+        &state,
+        &changed,
+        |options, on| options.clipboard = on,
+    ));
+    group.add(&switch_row(
+        i18n::tr("reconnect_title"),
+        hint("reconnect_subtitle"),
+        "view-refresh-symbolic",
+        initial.reconnect,
+        &state,
+        &changed,
+        |options, on| options.reconnect = on,
+    ));
+    (group, state)
+}
+
+impl ConnectionStatusPage {
+    /// The device a serial belongs to, which is what its options are kept under. A device that
+    /// has gone off the list, as an iPhone does when its app goes to the background, is still
+    /// the one it was when it was last listed.
+    pub(super) fn group_for(&self, serial: &str) -> String {
+        let imp = self.imp();
+        let listed = reconcile::group_of(&imp.cached_device_infos.borrow(), serial);
+        let mut known = imp.groups_by_serial.borrow_mut();
+        match listed {
+            Some(group) => {
+                known.insert(serial.to_string(), group.clone());
+                group
+            }
+            None => known
+                .get(serial)
+                .cloned()
+                .unwrap_or_else(|| serial.to_string()),
+        }
+    }
+
+    /// The options of the device a serial belongs to: its own if it was set up, or what a new
+    /// device starts from.
+    pub(super) fn options_for(&self, serial: &str) -> DeviceOptions {
+        settings::load_device_options(&self.group_for(serial))
+            .unwrap_or_else(settings::starting_options)
+    }
+
+    /// Changes some of a device's options and remembers them.
+    pub(super) fn update_options(&self, group: &str, change: impl FnOnce(&mut DeviceOptions)) {
+        let mut options =
+            settings::load_device_options(group).unwrap_or_else(settings::starting_options);
+        change(&mut options);
+        settings::save_device_options(group, &options);
+    }
+
+    /// The button on a device's row that opens its options.
+    pub(super) fn options_button(&self, view: &GroupView, info: &DeviceInfo) -> gtk4::MenuButton {
+        let group = view.id.clone();
+        let page = self.clone();
+        let (form, _) = options_form(
+            self.options_for(&info.serial),
+            false,
+            info.is_streaming,
+            move |old, new| page.options_changed(&group, old, new),
+        );
+        form.set_width_request(360);
+        form.set_margin_top(12);
+        form.set_margin_bottom(12);
+        form.set_margin_start(12);
+        form.set_margin_end(12);
+        let popover = gtk4::Popover::new();
+        popover.set_child(Some(&form));
+        let button = gtk4::MenuButton::new();
+        button.set_icon_name("emblem-system-symbolic");
+        button.add_css_class("flat");
+        button.set_valign(gtk4::Align::Center);
+        button.set_tooltip_text(Some(i18n::tr("options_tooltip")));
+        button.set_popover(Some(&popover));
+        button
+    }
+
+    /// Remembers a device's new options and, for what a running stream can change, applies them
+    /// to it now: the sound and the microphone. The rest takes effect the next time it starts.
+    fn options_changed(&self, group: &str, old: DeviceOptions, new: DeviceOptions) {
+        settings::save_device_options(group, &new);
+        let serials = reconcile::serials_of(&self.imp().cached_device_infos.borrow(), group);
+        let (mut speaker_failed, mut mic_failed) = (false, false);
+        for (serial, daemon) in self.imp().daemons.borrow_mut().iter_mut() {
+            if !daemon.is_streaming || !serials.contains(serial) {
+                continue;
+            }
+            if old.speaker != new.speaker {
+                if let Err(e) = daemon.set_speaker(new.speaker) {
+                    tracing::warn!("The device can't be a speaker: {e}");
+                    speaker_failed |= new.speaker;
+                }
+            }
+            if old.microphone != new.microphone {
+                if let Err(e) = daemon.set_microphone(new.microphone) {
+                    tracing::warn!("The device can't be a microphone: {e}");
+                    mic_failed |= new.microphone;
+                }
+            }
+        }
+        if speaker_failed {
+            self.speaker_unavailable(group);
+        }
+        if mic_failed {
+            self.microphone_unavailable(group);
+        }
+    }
+
+    /// The options a device is to start with. The first time, the user is asked, and told where
+    /// to change them later; `None` if they would rather not start it.
+    pub(super) async fn options_to_start(&self, serial: &str) -> Option<DeviceOptions> {
+        let group = self.group_for(serial);
+        if let Some(options) = settings::load_device_options(&group) {
+            return Some(options);
+        }
+        let name = self
+            .imp()
+            .cached_device_infos
+            .borrow()
+            .iter()
+            .flat_map(|v| v.members.iter())
+            .find(|m| m.serial == serial)
+            .map_or_else(|| serial.to_string(), |m| m.name.clone());
+        let (form, chosen) = options_form(settings::starting_options(), true, false, |_, _| {});
+        let dialog = adw::AlertDialog::new(
+            Some(&i18n::tr("first_start_title").replace("{}", &name)),
+            Some(i18n::tr("first_start_body")),
+        );
+        dialog.set_extra_child(Some(&form));
+        dialog.add_responses(&[
+            ("cancel", i18n::tr("forget_cancel")),
+            ("start", i18n::tr("start_stream")),
+        ]);
+        dialog.set_response_appearance("start", adw::ResponseAppearance::Suggested);
+        dialog.set_default_response(Some("start"));
+        dialog.set_close_response("cancel");
+        if dialog.choose_future(Some(self)).await != "start" {
+            return None;
+        }
+        let options = chosen.get();
+        settings::save_device_options(&group, &options);
+        Some(options)
+    }
+}

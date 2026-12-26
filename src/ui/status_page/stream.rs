@@ -2,14 +2,6 @@
 
 use super::*;
 
-/// The display mode the combo row currently shows.
-pub(super) fn selected_mode(row: &adw::ComboRow) -> DisplayMode {
-    match row.selected() {
-        1 => DisplayMode::Mirror,
-        _ => DisplayMode::Extend,
-    }
-}
-
 impl ConnectionStatusPage {
     /// Stops every currently active device stream and clears the daemon map.
     pub fn stop_active_stream(&self) {
@@ -87,63 +79,23 @@ impl ConnectionStatusPage {
         }
     }
 
-    /// Tells the user the speaker could not be made, and leaves the switch off so it doesn't
-    /// look as if it were on.
-    pub(super) fn speaker_unavailable(&self) {
+    /// Tells the user the speaker could not be made, and turns the option off for that device
+    /// so it doesn't look as if it were on.
+    pub(super) fn speaker_unavailable(&self, group: &str) {
         self.notify_user(i18n::tr("speaker_failed"), "speaker-failed");
-        self.imp().speaker_row.set_active(false);
+        self.update_options(group, |options| options.speaker = false);
     }
 
-    /// Tells the user the microphone could not be made, and leaves the switch off.
-    pub(super) fn microphone_unavailable(&self) {
+    /// Tells the user the microphone could not be made, and turns the option off.
+    pub(super) fn microphone_unavailable(&self, group: &str) {
         self.notify_user(i18n::tr("mic_failed"), "mic-failed");
-        self.imp().mic_row.set_active(false);
+        self.update_options(group, |options| options.microphone = false);
     }
 
-    /// Tells the user the clipboard could not be shared, and leaves the switch off.
-    pub(super) fn clipboard_unavailable(&self) {
-        self.imp().clipboard_row.set_active(false);
+    /// Tells the user the clipboard could not be shared, and turns the option off.
+    pub(super) fn clipboard_unavailable(&self, group: &str) {
+        self.update_options(group, |options| options.clipboard = false);
         self.notify_user(i18n::tr("clipboard_failed"), "clipboard-failed");
-    }
-
-    /// Makes every connected device a microphone, or none, as the switch now says.
-    pub(super) fn apply_microphone(&self, on: bool) {
-        let failed = self
-            .imp()
-            .daemons
-            .borrow_mut()
-            .values_mut()
-            .filter(|daemon| daemon.is_streaming)
-            .fold(false, |failed, daemon| {
-                if let Err(e) = daemon.set_microphone(on) {
-                    tracing::warn!("The device can't be a microphone: {e}");
-                    return true;
-                }
-                failed
-            });
-        if on && failed {
-            self.microphone_unavailable();
-        }
-    }
-
-    /// Makes every connected device a speaker, or none, as the switch now says.
-    pub(super) fn apply_speaker(&self, on: bool) {
-        let failed = self
-            .imp()
-            .daemons
-            .borrow_mut()
-            .values_mut()
-            .filter(|daemon| daemon.is_streaming)
-            .fold(false, |failed, daemon| {
-                if let Err(e) = daemon.set_speaker(on) {
-                    tracing::warn!("The device can't be a speaker: {e}");
-                    return true;
-                }
-                failed
-            });
-        if on && failed {
-            self.speaker_unavailable();
-        }
     }
 
     /// Starts a stream for the given device serial, or stops it if one is already active.
@@ -165,7 +117,6 @@ impl ConnectionStatusPage {
 
         let serial_string = serial.to_string();
         let daemons_ref = self.imp().daemons.clone();
-        let display_mode = selected_mode(&self.imp().mode_row);
         let self_weak = self.downgrade();
         let streaming = daemons_ref
             .borrow()
@@ -198,15 +149,25 @@ impl ConnectionStatusPage {
             let Some(_starting) = StartGuard::new(&serial_string) else {
                 return;
             };
+            let Some(page) = self_weak.upgrade() else {
+                return;
+            };
+            let Some(options) = page.options_to_start(&serial_string).await else {
+                if let Some(busy) = busy {
+                    busy.settle(false);
+                }
+                return;
+            };
+            let group = page.group_for(&serial_string);
             tracing::info!("Starting stream for device {}", serial_string);
             let config = StreamConfig {
-                display_mode,
+                display_mode: options.mode,
                 device_serial: Some(serial_string.clone()),
                 video_port: v_port,
                 input_port: i_port,
-                speaker: settings::load_speaker(),
-                microphone: settings::load_microphone(),
-                clipboard: settings::load_clipboard(),
+                speaker: options.speaker,
+                microphone: options.microphone,
+                clipboard: options.clipboard,
             };
 
             let mut daemon = NibDaemon::new(config);
@@ -219,9 +180,7 @@ impl ConnectionStatusPage {
                     if let Some(busy) = busy {
                         busy.settle(true);
                     }
-                    if let Some(page) = self_weak.upgrade() {
-                        page.report_unavailable(speaker_failed, clipboard_failed, mic_failed);
-                    }
+                    page.report_unavailable(&group, speaker_failed, clipboard_failed, mic_failed);
                 }
                 Err(e) => {
                     if let Some(page) = self_weak.upgrade() {
@@ -233,15 +192,15 @@ impl ConnectionStatusPage {
     }
 
     /// Says which of the extras the stream started without: it goes on, only without them.
-    fn report_unavailable(&self, speaker: bool, clipboard: bool, microphone: bool) {
+    fn report_unavailable(&self, group: &str, speaker: bool, clipboard: bool, microphone: bool) {
         if speaker {
-            self.speaker_unavailable();
+            self.speaker_unavailable(group);
         }
         if clipboard {
-            self.clipboard_unavailable();
+            self.clipboard_unavailable(group);
         }
         if microphone {
-            self.microphone_unavailable();
+            self.microphone_unavailable(group);
         }
     }
 

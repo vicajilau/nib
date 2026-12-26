@@ -54,7 +54,6 @@ impl ConnectionStatusPage {
     fn restart_after_away(&self, devices: &[String]) {
         use crate::daemon::reconnect::{Situation, Verdict};
         let imp = self.imp();
-        let auto_reconnect = imp.reconnect_row.is_active();
         let mut to_start = Vec::new();
         let mut reports = Vec::new();
         {
@@ -66,7 +65,7 @@ impl ConnectionStatusPage {
                     explained_by_away: crate::daemon::away::explains_a_closed_stream(closed.at),
                     away_now: crate::daemon::away::is_away(),
                     reachable: devices.contains(serial) && crate::daemon::is_available(serial),
-                    auto_reconnect,
+                    auto_reconnect: self.options_for(serial).reconnect,
                 }
                 .judge();
                 match verdict {
@@ -140,8 +139,11 @@ impl ConnectionStatusPage {
         }
         let daemons = imp.daemons.clone();
         let to_restart = imp.to_restart.clone();
-        let waiting_notice = (imp.reconnect_row.is_active() && !crate::daemon::away::is_away())
-            .then(|| self.downgrade());
+        let reconnects: HashMap<String, bool> = ended
+            .iter()
+            .map(|(serial, _)| (serial.clone(), self.options_for(serial).reconnect))
+            .collect();
+        let waiting_notice = (!crate::daemon::away::is_away()).then(|| self.downgrade());
 
         glib::MainContext::default().spawn_local(async move {
             let _guard = TOKIO_RT.enter();
@@ -157,7 +159,7 @@ impl ConnectionStatusPage {
                 daemon.stop_stream().await;
                 // Whether it was the lock or the user is decided a few polls later, as the lock
                 // can be announced after the session has closed.
-                if cause == Cause::Link {
+                if cause == Cause::Link && reconnects.get(&serial) == Some(&true) {
                     if let Some(page) = waiting_notice.as_ref().and_then(|p| p.upgrade()) {
                         page.notify_status(
                             i18n::tr("waiting_for_device"),

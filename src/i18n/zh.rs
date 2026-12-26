@@ -92,4 +92,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("diagnostics_copy", "复制"),
     ("diagnostics_close", "关闭"),
     ("diagnostics_copied", "诊断信息已复制"),
+    ("options_tooltip", "此设备的选项"),
+    ("options_mode_locked", "停止串流后才能更改"),
+    ("first_start_title", "设置 {}"),
+    ("first_start_body", "选择此设备如何与电脑配合使用。之后可以通过其所在行的选项按钮更改。"),
 ];

@@ -26,13 +26,13 @@ static TOKIO_RT: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
 mod guard;
 mod held;
 mod monitor;
+mod options;
 mod reconcile;
 mod rows;
 mod stream;
 
 use guard::{BusyButton, StartGuard};
 use rows::GroupView;
-use stream::selected_mode;
 
 /// A stream that ended without the user stopping it: when, and what ended it.
 #[derive(Clone, Copy)]
@@ -69,16 +69,6 @@ mod imp {
         /// Devices whose stream is waiting for a new link (see `NibDaemon::hold`) and that are
         /// being reached right now, so that a second attempt doesn't start meanwhile.
         pub reattaching: Rc<RefCell<std::collections::HashSet<String>>>,
-        /// Selects between extending the desktop and mirroring the primary display.
-        pub mode_row: adw::ComboRow,
-        /// Whether the connected devices are also speakers for the computer's sound.
-        pub speaker_row: adw::SwitchRow,
-        /// Whether the connected devices are also microphones for the computer.
-        pub mic_row: adw::SwitchRow,
-        /// Whether the clipboard's text is shared with the connected devices.
-        pub clipboard_row: adw::SwitchRow,
-        /// Whether a Wi-Fi stream is started again after its link drops.
-        pub reconnect_row: adw::SwitchRow,
         /// Serials of devices seen on the last device-monitoring poll.
         pub known_devices: Rc<RefCell<Vec<String>>>,
         /// The port pair reserved for each device, released when the device goes away with no
@@ -88,6 +78,9 @@ mod imp {
         pub cached_details: Rc<RefCell<HashMap<String, (String, bool)>>>,
         /// Last rendered device info list, used to skip UI rebuilds when nothing changed.
         pub cached_device_infos: Rc<RefCell<Vec<GroupView>>>,
+        /// The device each way of reaching one belonged to when it was last listed, so that a
+        /// device that goes off the list is still known by the options it was started with.
+        pub groups_by_serial: Rc<RefCell<HashMap<String, String>>>,
         /// The way of reaching each device the user chose this run, by group id; what was chosen
         /// in earlier runs is read from the settings.
         pub chosen_medium: Rc<RefCell<HashMap<String, String>>>,
@@ -152,74 +145,6 @@ impl ConnectionStatusPage {
         imp.devices_group.add(&searching);
         imp.device_rows.borrow_mut().push(searching);
 
-        let mode_group = adw::PreferencesGroup::new();
-        imp.mode_row.set_title(i18n::tr("mode_title"));
-        imp.mode_row
-            .add_prefix(&gtk4::Image::from_icon_name("video-display-symbolic"));
-        imp.mode_row.set_model(Some(&gtk4::StringList::new(&[
-            i18n::tr("mode_extend"),
-            i18n::tr("mode_mirror"),
-        ])));
-        imp.mode_row
-            .set_selected(match settings::load_display_mode() {
-                DisplayMode::Extend => 0,
-                DisplayMode::Mirror => 1,
-            });
-        imp.mode_row
-            .connect_selected_notify(|row| settings::save_display_mode(selected_mode(row)));
-        mode_group.add(&imp.mode_row);
-
-        imp.speaker_row.set_title(i18n::tr("speaker_title"));
-        imp.speaker_row.set_subtitle(i18n::tr("speaker_subtitle"));
-        imp.speaker_row
-            .add_prefix(&gtk4::Image::from_icon_name("audio-speakers-symbolic"));
-        imp.speaker_row.set_active(settings::load_speaker());
-        let page = self.downgrade();
-        imp.speaker_row.connect_active_notify(move |row| {
-            let on = row.is_active();
-            settings::save_speaker(on);
-            if let Some(page) = page.upgrade() {
-                page.apply_speaker(on);
-            }
-        });
-        mode_group.add(&imp.speaker_row);
-
-        imp.mic_row.set_title(i18n::tr("mic_title"));
-        imp.mic_row.set_subtitle(i18n::tr("mic_subtitle"));
-        imp.mic_row.add_prefix(&gtk4::Image::from_icon_name(
-            "audio-input-microphone-symbolic",
-        ));
-        imp.mic_row.set_active(settings::load_microphone());
-        let page = self.downgrade();
-        imp.mic_row.connect_active_notify(move |row| {
-            let on = row.is_active();
-            settings::save_microphone(on);
-            if let Some(page) = page.upgrade() {
-                page.apply_microphone(on);
-            }
-        });
-        mode_group.add(&imp.mic_row);
-
-        imp.clipboard_row.set_title(i18n::tr("clipboard_title"));
-        imp.clipboard_row
-            .set_subtitle(i18n::tr("clipboard_subtitle"));
-        imp.clipboard_row
-            .add_prefix(&gtk4::Image::from_icon_name("edit-paste-symbolic"));
-        imp.clipboard_row.set_active(settings::load_clipboard());
-        imp.clipboard_row
-            .connect_active_notify(|row| settings::save_clipboard(row.is_active()));
-        mode_group.add(&imp.clipboard_row);
-
-        imp.reconnect_row.set_title(i18n::tr("reconnect_title"));
-        imp.reconnect_row
-            .set_subtitle(i18n::tr("reconnect_subtitle"));
-        imp.reconnect_row
-            .add_prefix(&gtk4::Image::from_icon_name("view-refresh-symbolic"));
-        imp.reconnect_row.set_active(settings::load_reconnect());
-        imp.reconnect_row
-            .connect_active_notify(|row| settings::save_reconnect(row.is_active()));
-        mode_group.add(&imp.reconnect_row);
-
         let gestures_group = adw::PreferencesGroup::new();
         gestures_group.set_title(i18n::tr("gestures_group_title"));
 
@@ -241,7 +166,6 @@ impl ConnectionStatusPage {
         let button_box = gtk4::Box::new(gtk4::Orientation::Vertical, 16);
         button_box.append(&imp.devices_group);
         button_box.append(&imp.offline_group);
-        button_box.append(&mode_group);
         button_box.append(&gestures_group);
 
         imp.status_page.set_child(Some(&button_box));

@@ -139,7 +139,6 @@ pub fn report() -> String {
          Session: {session} on {desktop}\n\
          GStreamer: {gst}\n\
          Video encoder: {encoder}\n\
-         Display mode: {mode:?}; sound on the device: {speaker}; microphone: {mic}\n\
          Devices: {devices}\n\
          Permission remembered: extend {extend}, mirror {mirror}, keyboard {keyboard}\n\
          \n\
@@ -152,9 +151,6 @@ pub fn report() -> String {
         desktop = env("XDG_CURRENT_DESKTOP"),
         gst = gstreamer::version_string(),
         encoder = crate::daemon::screencast::ScreencastPipeline::preferred_encoder(),
-        mode = crate::settings::load_display_mode(),
-        speaker = yes_no(crate::settings::load_speaker()),
-        mic = yes_no(crate::settings::load_microphone()),
         devices = devices(),
         extend = remembered("display-extend"),
         mirror = remembered("display-mirror"),

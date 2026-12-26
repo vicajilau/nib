@@ -89,4 +89,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("diagnostics_copy", "نسخ"),
     ("diagnostics_close", "إغلاق"),
     ("diagnostics_copied", "تم نسخ التشخيص"),
+    ("options_tooltip", "خيارات هذا الجهاز"),
+    ("options_mode_locked", "أوقف البث لتغيير هذا"),
+    ("first_start_title", "إعداد {}"),
+    ("first_start_body", "اختر كيف يعمل هذا الجهاز مع حاسوبك. يمكنك تغييره لاحقًا من زر الخيارات في صفّه."),
 ];

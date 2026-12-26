@@ -104,6 +104,9 @@ impl ConnectionStatusPage {
         row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
 
         row.add_suffix(&self.medium_widget(view, info));
+        if !is_offline(info) && !info.pairing {
+            row.add_suffix(&self.options_button(view, info));
+        }
 
         let btn = self.action_button(info);
 

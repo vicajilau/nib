@@ -113,4 +113,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("diagnostics_copy", "コピー"),
     ("diagnostics_close", "閉じる"),
     ("diagnostics_copied", "診断情報をコピーしました"),
+    ("options_tooltip", "このデバイスのオプション"),
+    ("options_mode_locked", "変更するにはストリームを停止してください"),
+    ("first_start_title", "{} を設定"),
+    ("first_start_body", "このデバイスをコンピューターとどのように使うかを選びます。後で、その行のオプションボタンから変更できます。"),
 ];
