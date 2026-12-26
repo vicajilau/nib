@@ -1,19 +1,6 @@
 import Foundation
 import Network
 
-/// Something that bytes can be read from and written to, one blocking call at a time.
-protocol ByteStream: AnyObject {
-  /// Exactly `count` bytes. Throws when the stream ends first.
-  func readExactly(_ count: Int) throws -> Data
-  func write(_ data: Data) throws
-}
-
-/// A failure of the link or of a conversation on it.
-struct LinkError: Error, CustomStringConvertible {
-  let description: String
-  init(_ description: String) { self.description = description }
-}
-
 /// The queue that Network.framework calls back on. Nothing here ever blocks on it: callbacks only
 /// hand a result to the thread that is waiting for it.
 let nibNetworkQueue = DispatchQueue(label: "dev.victorcarreras.nib.network")
@@ -157,34 +144,5 @@ final class BlockingConnection: ByteStream {
   func close() {
     markClosed()
     connection.cancel()
-  }
-}
-
-/// The result of one asynchronous call, waited for by one thread.
-final class Outcome<T> {
-  private let semaphore = DispatchSemaphore(value: 0)
-  private let lock = NSLock()
-  private var result: Result<T, LinkError>?
-
-  /// Only the first result counts: a late callback after a timeout is ignored.
-  func finish(_ value: Result<T, LinkError>) {
-    lock.lock()
-    let first = result == nil
-    if first { result = value }
-    lock.unlock()
-    if first { semaphore.signal() }
-  }
-
-  func wait(timeout: TimeInterval?) throws -> T {
-    if let timeout {
-      if semaphore.wait(timeout: .now() + timeout) == .timedOut {
-        finish(.failure(LinkError("timed out")))
-      }
-    } else {
-      semaphore.wait()
-    }
-    lock.lock()
-    defer { lock.unlock() }
-    return try result!.get()
   }
 }

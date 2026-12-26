@@ -290,13 +290,3 @@ class WifiServer(
         const val PAIRING_TIMEOUT_MS = 150_000
     }
 }
-
-/** Lets the server close its link when it stops. */
-object LinkBridgeHolder {
-    @Volatile var wifi: LinkBridge? = null
-
-    fun closeWifi() {
-        wifi?.close()
-        wifi = null
-    }
-}
