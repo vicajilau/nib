@@ -8,6 +8,7 @@
 use crate::daemon::sync::lock;
 use std::collections::VecDeque;
 use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 mod tee;
 mod tee_writer;
@@ -21,6 +22,32 @@ const MAX_LINES: usize = 300;
 const IDENTIFIER_LEN: usize = 12;
 
 static LOG: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+
+/// The latest account of how the video is doing, and when it was made. The sender gives one
+/// every few seconds, so a report that is old means there is no stream.
+static VIDEO: Mutex<Option<(Instant, String)>> = Mutex::new(None);
+
+/// After this long without a report the video is taken to be stopped.
+const VIDEO_STALE: Duration = Duration::from_secs(15);
+
+/// Keeps how the video is doing, to show it in the report.
+pub fn note_video(summary: String) {
+    *lock(&VIDEO) = Some((Instant::now(), summary));
+}
+
+/// The video's line of the report, from the latest account and how long ago it was made.
+fn describe_video(last: Option<(Duration, &str)>) -> String {
+    match last {
+        None => "no video has been sent yet".to_string(),
+        Some((age, summary)) if age <= VIDEO_STALE => {
+            format!("{summary} ({} s ago)", age.as_secs())
+        }
+        Some((age, summary)) => format!(
+            "no stream now; the last one reported {} s ago: {summary}",
+            age.as_secs()
+        ),
+    }
+}
 
 /// Adds the lines of `text` to `log`, without the colours the terminal gets, dropping the
 /// oldest past `MAX_LINES`.
@@ -139,6 +166,7 @@ pub fn report() -> String {
          Session: {session} on {desktop}\n\
          GStreamer: {gst}\n\
          Video encoder: {encoder}\n\
+         Video: {video}\n\
          Devices: {devices}\n\
          Permission remembered: extend {extend}, mirror {mirror}, keyboard {keyboard}\n\
          \n\
@@ -151,6 +179,11 @@ pub fn report() -> String {
         desktop = env("XDG_CURRENT_DESKTOP"),
         gst = gstreamer::version_string(),
         encoder = crate::daemon::screencast::ScreencastPipeline::preferred_encoder(),
+        video = describe_video(
+            lock(&VIDEO)
+                .as_ref()
+                .map(|(at, summary)| (at.elapsed(), summary.as_str())),
+        ),
         devices = devices(),
         extend = remembered("display-extend"),
         mirror = remembered("display-mirror"),
@@ -213,5 +246,26 @@ mod tests {
     fn a_root_home_is_not_replaced_everywhere() {
         let text = "a/b/c";
         assert_eq!(redact(text, Some("/")), text);
+    }
+
+    #[test]
+    fn the_video_line_says_how_long_ago_it_was_measured() {
+        let line = describe_video(Some((Duration::from_secs(3), "30.0 fps sent")));
+        assert_eq!(line, "30.0 fps sent (3 s ago)");
+    }
+
+    #[test]
+    fn an_old_report_means_there_is_no_stream() {
+        let line = describe_video(Some((Duration::from_secs(120), "30.0 fps sent")));
+        assert!(line.starts_with("no stream now"), "{line}");
+        assert!(
+            line.contains("120 s ago") && line.contains("30.0 fps sent"),
+            "{line}"
+        );
+    }
+
+    #[test]
+    fn before_any_stream_nothing_is_claimed() {
+        assert_eq!(describe_video(None), "no video has been sent yet");
     }
 }
