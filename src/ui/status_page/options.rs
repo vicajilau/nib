@@ -30,7 +30,7 @@ fn edit(state: &Cell<DeviceOptions>, changed: &Changed, edit: impl FnOnce(&mut D
 /// A switch for one yes-or-no option.
 fn switch_row(
     title: &str,
-    hint: Option<&str>,
+    hint: &str,
     icon: &str,
     active: bool,
     state: &Rc<Cell<DeviceOptions>>,
@@ -39,9 +39,7 @@ fn switch_row(
 ) -> adw::SwitchRow {
     let row = adw::SwitchRow::new();
     row.set_title(title);
-    if let Some(hint) = hint {
-        row.set_subtitle(hint);
-    }
+    row.set_subtitle(hint);
     row.add_prefix(&gtk4::Image::from_icon_name(icon));
     row.set_active(active);
     let (state, changed) = (state.clone(), changed.clone());
@@ -53,19 +51,16 @@ fn switch_row(
 }
 
 /// The form of a device's options, and the options it holds, which change as the user changes
-/// them. `hints` adds a line under each option saying what it does, for when they are chosen for
-/// the first time; `mode_locked` is for a device that is streaming, whose mode can't change
-/// meanwhile.
+/// them, each with a line saying what it does. `mode_locked` is for a device that is streaming,
+/// whose mode can't change meanwhile.
 fn options_form(
     initial: DeviceOptions,
-    hints: bool,
     mode_locked: bool,
     changed: impl Fn(DeviceOptions, DeviceOptions) + 'static,
 ) -> (adw::PreferencesGroup, Rc<Cell<DeviceOptions>>) {
     let state = Rc::new(Cell::new(initial));
     let changed: Changed = Rc::new(changed);
     let group = adw::PreferencesGroup::new();
-    let hint = |key: &'static str| hints.then(|| i18n::tr(key));
 
     let mode = adw::ComboRow::new();
     mode.set_title(i18n::tr("mode_title"));
@@ -91,7 +86,7 @@ fn options_form(
 
     group.add(&switch_row(
         i18n::tr("speaker_title"),
-        hint("speaker_hint"),
+        i18n::tr("speaker_hint"),
         "audio-speakers-symbolic",
         initial.speaker,
         &state,
@@ -100,7 +95,7 @@ fn options_form(
     ));
     group.add(&switch_row(
         i18n::tr("mic_title"),
-        hint("mic_hint"),
+        i18n::tr("mic_hint"),
         "audio-input-microphone-symbolic",
         initial.microphone,
         &state,
@@ -109,7 +104,7 @@ fn options_form(
     ));
     group.add(&switch_row(
         i18n::tr("clipboard_title"),
-        hint("clipboard_hint"),
+        i18n::tr("clipboard_hint"),
         "edit-paste-symbolic",
         initial.clipboard,
         &state,
@@ -118,7 +113,7 @@ fn options_form(
     ));
     group.add(&switch_row(
         i18n::tr("reconnect_title"),
-        hint("reconnect_hint"),
+        i18n::tr("reconnect_hint"),
         "view-refresh-symbolic",
         initial.reconnect,
         &state,
@@ -175,11 +170,10 @@ impl ConnectionStatusPage {
         let page = self.clone();
         let (form, _) = options_form(
             self.options_for(&info.serial),
-            false,
             info.is_streaming,
             move |old, new| page.options_changed(&group, old, new),
         );
-        form.set_width_request(360);
+        form.set_width_request(420);
         let content = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
         content.set_margin_top(12);
         content.set_margin_bottom(12);
@@ -255,7 +249,7 @@ impl ConnectionStatusPage {
             .flat_map(|v| v.members.iter())
             .find(|m| m.serial == serial)
             .map_or_else(|| serial.to_string(), |m| m.name.clone());
-        let (form, chosen) = options_form(settings::starting_options(), true, false, |_, _| {});
+        let (form, chosen) = options_form(settings::starting_options(), false, |_, _| {});
         let dialog = adw::AlertDialog::new(
             Some(&i18n::tr("first_start_title").replace("{}", &name)),
             Some(i18n::tr("first_start_body")),
