@@ -21,8 +21,11 @@ use gtk4::prelude::ApplicationExtManual;
 /// Initializes logging, instantiates the GTK4/Libadwaita application, and executes the event
 /// loop. UI string translation is handled by `crate::i18n`, not gettext (see its doc comment).
 fn main() -> glib::ExitCode {
-    // Set up logging
+    // Logging shows what happened at `info` and above; `RUST_LOG=nib=debug` asks for more.
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
     tracing_subscriber::fmt()
+        .with_env_filter(filter)
         .with_writer(diagnostics::Tee)
         .init();
 

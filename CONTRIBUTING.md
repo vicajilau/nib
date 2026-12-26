@@ -7,6 +7,7 @@ a Rust/GTK4 host app and a Flutter client — so a few conventions keep them con
 
 Follow [Building & Running](README.md#building--running) in the README for prerequisites and how
 to run the host app (`cargo run`) and client app (`flutter run`).
+The host logs at `info`; `RUST_LOG=nib=debug cargo run` shows more of what it does.
 
 ## Where things live
 
