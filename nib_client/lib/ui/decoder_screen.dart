@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../input/typed_keys.dart';
 import '../input/stylus_input_handler.dart';
 import '../l10n/app_localizations.dart';
 import '../network/input_socket_client.dart';
@@ -12,8 +10,10 @@ import '../network/wifi_pairing.dart';
 import '../update/update_checker.dart';
 import 'decoder/control_button.dart';
 import 'decoder/hardware_keys.dart';
+import 'decoder/lingering.dart';
 import 'decoder/mic_badge.dart';
 import 'decoder/touch_guide.dart';
+import 'decoder/typing_controller.dart';
 import 'decoder/update_banner.dart';
 import 'decoder/waiting_view.dart';
 import 'extra_keys_bar.dart';
@@ -58,30 +58,19 @@ class _DecoderScreenState extends State<DecoderScreen>
   /// Guards against starting the native decoder more than once across rebuilds.
   bool _hasStartedDecoding = false;
 
-  /// The hidden field the keyboard types into. It only ever holds [sentinel]: whatever is typed
-  /// is sent to the computer and the field put back, so there is nothing to keep in step.
-  final TextEditingController _typing = TextEditingController(text: sentinel);
-  final FocusNode _typingFocus = FocusNode();
-  bool _resettingTyping = false;
-
-  /// Modifiers tapped on the extra keys bar, held on the computer until the next key.
-  final StickyModifiers _modifiers = StickyModifiers();
+  /// Typing on the device, for the computer: the hidden field, the modifiers and the extra keys.
+  late final TypingController _typing;
 
   late final HardwareKeys _hardwareKeys;
 
-  /// Whether the keyboard buttons are showing. They appear when the screen is touched and
-  /// fade away on their own, so they don't take room on a small screen.
-  bool _controlsVisible = false;
-  Timer? _controlsTimer;
+  /// The keyboard buttons. They appear when the screen is touched and fade away on their own, so
+  /// they don't take room on a small screen.
+  final Lingering _controls = Lingering();
 
-  /// Whether the microphone label is open. It folds into the bare icon after a few seconds.
-  bool _micLabelOpen = false;
-  Timer? _micLabelTimer;
+  /// The microphone label, open for a few seconds when the microphone turns on and then folded
+  /// into the bare icon.
+  final Lingering _micLabel = Lingering();
   bool _micWasActive = false;
-
-  /// Whether the extra keys bar shows above the keyboard. Kept between runs.
-  bool _extraKeysShown = true;
-  static const String _extraKeysKey = 'extra_keys_shown';
 
   @override
   void initState() {
@@ -90,22 +79,18 @@ class _DecoderScreenState extends State<DecoderScreen>
     WidgetsBinding.instance.addObserver(this);
     _inputSocket = InputSocketClient();
     _stylusHandler = StylusInputHandler(_inputSocket);
+    _typing = TypingController(_inputSocket)..addListener(_redraw);
     _hardwareKeys = HardwareKeys(
       socket: _inputSocket,
       isConnected: () => _decoderEngine.isConnected,
-      isTypingFieldFocused: () => _typingFocus.hasFocus,
+      isTypingFieldFocused: () => _typing.focus.hasFocus,
     );
-    _typing.selection = const TextSelection.collapsed(offset: 1);
-    _typing.addListener(_onTyped);
-    _typingFocus.addListener(() {
-      // Putting the keyboard away must not leave Ctrl held on the computer.
-      if (!_typingFocus.hasFocus) _releaseModifiers();
-      _showControls();
-      setState(() {});
-    });
+    _typing.focus.addListener(_showControls);
+    _controls.addListener(_redraw);
+    _micLabel.addListener(_redraw);
 
     HardwareKeyboard.instance.addHandler(_hardwareKeys.onKey);
-    _loadExtraKeysShown();
+    _typing.loadExtraKeysShown();
 
     _decoderEngine.addListener(_onDecoderStateChanged);
     _wifi = WifiPairing()..addListener(_onWifiChanged);
@@ -151,19 +136,16 @@ class _DecoderScreenState extends State<DecoderScreen>
     _decoderEngine.startDecoding(width: physicalW, height: physicalH);
   }
 
-  /// Reacts to native decoder connection changes: connects/disconnects the input socket
-  /// and briefly reveals the HUD when a stream becomes active.
+  void _redraw() {
+    if (mounted) setState(() {});
+  }
+
   /// Shows the keyboard buttons, and lets them fade out again unless the keyboard is up.
   void _showControls() {
-    _controlsTimer?.cancel();
-    if (!_controlsVisible && mounted) setState(() => _controlsVisible = true);
-    _controlsTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted && !_typingFocus.hasFocus) {
-        setState(() => _controlsVisible = false);
-      } else if (mounted) {
-        _showControls();
-      }
-    });
+    _controls.raise(
+      const Duration(seconds: 3),
+      hold: () => _typing.focus.hasFocus,
+    );
   }
 
   /// Opens the microphone label when the microphone turns on, and folds it after a moment.
@@ -171,12 +153,10 @@ class _DecoderScreenState extends State<DecoderScreen>
     final active = _decoderEngine.isMicActive;
     if (active == _micWasActive) return;
     _micWasActive = active;
-    _micLabelTimer?.cancel();
-    _micLabelOpen = active;
     if (active) {
-      _micLabelTimer = Timer(const Duration(seconds: 4), () {
-        if (mounted) setState(() => _micLabelOpen = false);
-      });
+      _micLabel.raise(const Duration(seconds: 4));
+    } else {
+      _micLabel.clear();
     }
   }
 
@@ -241,83 +221,14 @@ class _DecoderScreenState extends State<DecoderScreen>
     }
   }
 
-  /// Sends what was just typed to the computer and puts the hidden field back to [sentinel].
-  void _onTyped() {
-    if (_resettingTyping) return;
-    final text = _typing.text;
-    if (text == sentinel) return;
-    final keys = keysForField(text);
-    _resettingTyping = true;
-    _typing.value = const TextEditingValue(
-      text: sentinel,
-      selection: TextSelection.collapsed(offset: 1),
-    );
-    _resettingTyping = false;
-    for (final key in keys) {
-      _inputSocket.sendKey(key);
-    }
-    _releaseModifiers();
-  }
-
-  void _send(List<ModifierChange> changes) {
-    for (final change in changes) {
-      change.down
-          ? _inputSocket.sendKeyDown(change.keysym)
-          : _inputSocket.sendKeyUp(change.keysym);
-    }
-  }
-
-  void _releaseModifiers() {
-    if (_modifiers.isEmpty) return;
-    _send(_modifiers.release());
-    if (mounted) setState(() {});
-  }
-
-  void _toggleModifier(int keysym) {
-    _send(_modifiers.toggle(keysym));
-    setState(() {});
-  }
-
-  /// A key of the extra keys bar, typed with whatever modifiers are held.
-  void _typeKey(int keysym) {
-    _inputSocket.sendKey(keysym);
-    _releaseModifiers();
-  }
-
-  Future<void> _loadExtraKeysShown() async {
-    final prefs = await SharedPreferences.getInstance();
-    final shown = prefs.getBool(_extraKeysKey) ?? true;
-    if (mounted && shown != _extraKeysShown) {
-      setState(() => _extraKeysShown = shown);
-    }
-  }
-
-  Future<void> _toggleExtraKeys() async {
-    setState(() => _extraKeysShown = !_extraKeysShown);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_extraKeysKey, _extraKeysShown);
-  }
-
-  /// Shows the keyboard to type on the computer, or hides it.
-  void _toggleKeyboard() {
-    if (_typingFocus.hasFocus) {
-      _typingFocus.unfocus();
-      SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
-    } else {
-      _typingFocus.requestFocus();
-      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
-    }
-  }
-
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controlsTimer?.cancel();
-    _micLabelTimer?.cancel();
+    _controls.dispose();
+    _micLabel.dispose();
     HardwareKeyboard.instance.removeHandler(_hardwareKeys.onKey);
     _hardwareKeys.releaseAll();
     _typing.dispose();
-    _typingFocus.dispose();
     _pairedNoticeTimer?.cancel();
     _pairingEndings?.cancel();
     _wifi.removeListener(_onWifiChanged);
@@ -331,7 +242,7 @@ class _DecoderScreenState extends State<DecoderScreen>
 
   /// Fades [child] in and out with the keyboard buttons, and takes no touches while hidden.
   Widget _fading(Widget child) {
-    final visible = _controlsVisible || _typingFocus.hasFocus;
+    final visible = _controls.on || _typing.focus.hasFocus;
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedOpacity(
@@ -349,7 +260,7 @@ class _DecoderScreenState extends State<DecoderScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final connected = _decoderEngine.isConnected;
-    final typing = _typingFocus.hasFocus;
+    final typing = _typing.focus.hasFocus;
 
     return Scaffold(
       backgroundColor: const Color(0xFF1E1E1E),
@@ -373,15 +284,15 @@ class _DecoderScreenState extends State<DecoderScreen>
           _buildTypingField(),
 
           // The keys the keyboard lacks, right above it.
-          if (connected && typing && _extraKeysShown)
+          if (connected && typing && _typing.extraKeysShown)
             Positioned(
               left: 0,
               right: 0,
               bottom: MediaQuery.viewInsetsOf(context).bottom,
               child: ExtraKeysBar(
-                isHeld: _modifiers.isHeld,
-                onModifier: _toggleModifier,
-                onKey: _typeKey,
+                isHeld: _typing.isHeld,
+                onModifier: _typing.toggleModifier,
+                onKey: _typing.typeKey,
               ),
             ),
 
@@ -397,7 +308,7 @@ class _DecoderScreenState extends State<DecoderScreen>
                   active: typing,
                   onPressed: () {
                     _showControls();
-                    _toggleKeyboard();
+                    _typing.toggleKeyboard();
                   },
                 ),
               ),
@@ -431,10 +342,10 @@ class _DecoderScreenState extends State<DecoderScreen>
                   child: ControlButton(
                     tooltip: l10n.extraKeysTooltip,
                     icon: Icons.more_horiz,
-                    active: _extraKeysShown,
+                    active: _typing.extraKeysShown,
                     onPressed: () {
                       _showControls();
-                      _toggleExtraKeys();
+                      _typing.toggleExtraKeys();
                     },
                   ),
                 ),
@@ -442,11 +353,7 @@ class _DecoderScreenState extends State<DecoderScreen>
             ),
 
           if (_decoderEngine.isMicActive)
-            Positioned(
-              top: 24,
-              right: 24,
-              child: MicBadge(open: _micLabelOpen),
-            ),
+            Positioned(top: 24, right: 24, child: MicBadge(open: _micLabel.on)),
 
           if (_showTouchGuide)
             Center(
@@ -524,8 +431,8 @@ class _DecoderScreenState extends State<DecoderScreen>
           child: Opacity(
             opacity: 0,
             child: TextField(
-              controller: _typing,
-              focusNode: _typingFocus,
+              controller: _typing.field,
+              focusNode: _typing.focus,
               autocorrect: false,
               enableSuggestions: false,
               enableInteractiveSelection: false,

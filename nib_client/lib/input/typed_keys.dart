@@ -77,6 +77,13 @@ class ModifierChange {
   String toString() => 'ModifierChange(${down ? 'down' : 'up'} $keysym)';
 }
 
+/// Where the keys typed on the device go: the computer's end of the link.
+abstract interface class KeySink {
+  void sendKey(int keysym);
+  void sendKeyDown(int keysym);
+  void sendKeyUp(int keysym);
+}
+
 /// Modifiers tapped on the device and held on the computer until the key they go with has been
 /// typed: tap Ctrl, then `c`, and Ctrl+C is what the computer gets. Tapping a held one again
 /// lets it go without a key.
