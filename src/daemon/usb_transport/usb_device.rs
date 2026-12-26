@@ -38,3 +38,22 @@ impl UsbDevice {
         Some(PathBuf::from(format!("/dev/bus/usb/{bus:03}/{dev:03}")))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn devices_are_keyed_by_serial_or_else_port() {
+        let mut device = UsbDevice {
+            port: "1-5".into(),
+            vendor: 0x2717,
+            product: 0xff08,
+            serial: "ABC123".into(),
+            name: String::new(),
+        };
+        assert_eq!(device.key(), "usb:ABC123");
+        device.serial.clear();
+        assert_eq!(device.key(), "usb:1-5");
+    }
+}
