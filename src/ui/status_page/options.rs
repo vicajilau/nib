@@ -284,10 +284,13 @@ impl ConnectionStatusPage {
         let cancel = gtk4::Button::with_label(i18n::tr("forget_cancel"));
         let start = gtk4::Button::with_label(i18n::tr("start_stream"));
         start.add_css_class("suggested-action");
-        let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
-        buttons.set_homogeneous(true);
-        buttons.append(&cancel);
-        buttons.append(&start);
+        // Cancel and the main action are in the title bar, which then has no close button of
+        // its own: that would be a second way to do what Cancel does.
+        let header = adw::HeaderBar::new();
+        header.set_show_start_title_buttons(false);
+        header.set_show_end_title_buttons(false);
+        header.pack_start(&cancel);
+        header.pack_end(&start);
 
         let content = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
         for set in [
@@ -300,14 +303,13 @@ impl ConnectionStatusPage {
         }
         content.append(&body);
         content.append(form);
-        content.append(&buttons);
 
         let scrolled = gtk4::ScrolledWindow::new();
         scrolled.set_hscrollbar_policy(gtk4::PolicyType::Never);
         scrolled.set_propagate_natural_height(true);
         scrolled.set_child(Some(&content));
         let toolbar = adw::ToolbarView::new();
-        toolbar.add_top_bar(&adw::HeaderBar::new());
+        toolbar.add_top_bar(&header);
         toolbar.set_content(Some(&scrolled));
         dialog.set_child(Some(&toolbar));
         dialog.set_default_widget(Some(&start));
