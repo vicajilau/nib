@@ -196,6 +196,7 @@ def render(template, code, tag, direction, strings, page=""):
         dir=direction,
         root=root_of(code, page),
         canonical=url(code, page),
+        social_card=BASE + "assets/social-card.png",
         hreflangs=hreflangs(page),
         switcher=switcher(code, page),
         head_script=detection_script(page) if code == "en" else "",
