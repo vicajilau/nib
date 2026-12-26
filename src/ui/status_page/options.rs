@@ -259,79 +259,22 @@ impl ConnectionStatusPage {
     }
 
     /// Shows the options of a device that was never set up, with a way to start it or not, and
-    /// says whether the user chose to start it. A dialog of its own, not an alert, so that it
-    /// is as wide as its lines need and gives way when the window is narrow.
+    /// says whether the user chose to start it.
     async fn ask_to_start(&self, name: &str, form: &adw::PreferencesGroup) -> bool {
-        let (tx, rx) = tokio::sync::oneshot::channel::<bool>();
-        let answer = Rc::new(RefCell::new(Some(tx)));
-        let reply = {
-            let answer = answer.clone();
-            move |start: bool| {
-                if let Some(tx) = answer.borrow_mut().take() {
-                    let _ = tx.send(start);
-                }
-            }
-        };
-
-        let dialog = adw::Dialog::new();
-        dialog.set_title(&i18n::tr("first_start_title").replace("{}", name));
-        dialog.set_content_width(480);
-
         let body = gtk4::Label::new(Some(i18n::tr("first_start_body")));
         body.set_wrap(true);
         body.set_xalign(0.0);
-
-        let cancel = gtk4::Button::with_label(i18n::tr("forget_cancel"));
-        let start = gtk4::Button::with_label(i18n::tr("start_stream"));
-        start.add_css_class("suggested-action");
-        // Cancel and the main action are in the title bar, which then has no close button of
-        // its own: that would be a second way to do what Cancel does.
-        let header = adw::HeaderBar::new();
-        header.set_show_start_title_buttons(false);
-        header.set_show_end_title_buttons(false);
-        header.pack_start(&cancel);
-        header.pack_end(&start);
-
         let content = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
-        for set in [
-            gtk4::Widget::set_margin_top,
-            gtk4::Widget::set_margin_bottom,
-            gtk4::Widget::set_margin_start,
-            gtk4::Widget::set_margin_end,
-        ] {
-            set(content.upcast_ref(), 18);
-        }
         content.append(&body);
         content.append(form);
-
-        let scrolled = gtk4::ScrolledWindow::new();
-        scrolled.set_hscrollbar_policy(gtk4::PolicyType::Never);
-        scrolled.set_propagate_natural_height(true);
-        scrolled.set_child(Some(&content));
-        let toolbar = adw::ToolbarView::new();
-        toolbar.add_top_bar(&header);
-        toolbar.set_content(Some(&scrolled));
-        dialog.set_child(Some(&toolbar));
-        dialog.set_default_widget(Some(&start));
-
-        let (on_start, on_cancel, on_close) = (reply.clone(), reply.clone(), reply);
-        let closing = dialog.downgrade();
-        start.connect_clicked(move |_| {
-            on_start(true);
-            if let Some(dialog) = closing.upgrade() {
-                dialog.close();
-            }
-        });
-        let closing = dialog.downgrade();
-        cancel.connect_clicked(move |_| {
-            on_cancel(false);
-            if let Some(dialog) = closing.upgrade() {
-                dialog.close();
-            }
-        });
-        // Closed any other way, as with Escape or the close button, it is a cancel.
-        dialog.connect_closed(move |_| on_close(false));
-        dialog.present(Some(self));
-        rx.await.unwrap_or(false)
+        crate::ui::form_dialog::ask(
+            self,
+            &i18n::tr("first_start_title").replace("{}", name),
+            i18n::tr("forget_cancel"),
+            i18n::tr("start_stream"),
+            480,
+            &content,
+        )
+        .await
     }
 }
