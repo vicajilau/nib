@@ -145,6 +145,9 @@ Types allowed: `text/plain;charset=utf-8`, `text/html`, `image/png`. At most fou
 message that breaks this is dropped. The computer greets a connection that passed the token
 check with one byte, `1`, and the device only starts watching its clipboard after it.
 
+The exact bytes of example messages are in `test-vectors/protocol.txt`, which every
+implementation's tests check.
+
 ## USB accessory (Android)
 
 The computer asks the device to switch to accessory mode (AOA), claims the bulk endpoints and

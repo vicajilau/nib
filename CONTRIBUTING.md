@@ -26,6 +26,9 @@ Both must stay true when you change the code they describe. In short:
 - `nib_client/` — the Flutter app (`lib/`) and its native halves, which mirror each other:
   `android/app/src/main/kotlin/dev/victorcarreras/nib/` and `ios/Runner/Nib/`. A change to what
   goes over the link usually touches the Rust, the Kotlin and the Swift.
+- `test-vectors/` — messages with the exact bytes they must have (pairing codes, input packets,
+  clipboard messages). The Rust, Kotlin, Swift and Dart tests all read the same file, so a change
+  to the protocol on one side fails the tests of the others until they agree.
 - `site-src/`, `site/` — the website, built in every language by `scripts/build-site.py`.
 - `data/` — the desktop entry, the metainfo with the release notes, the icons and the screenshot.
 

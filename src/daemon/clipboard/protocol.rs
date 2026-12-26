@@ -148,6 +148,42 @@ pub fn read_clip(input: &mut impl Read) -> std::io::Result<Clip> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_shared_vectors_read_as_their_items_and_write_back_the_same_bytes() {
+        use crate::daemon::test_vectors::{of, unhex};
+        for v in of("clipboard-ok") {
+            let wire = unhex(v[0]);
+            let items = v[1]
+                .split('|')
+                .map(|item| {
+                    let (mime, data) = item.rsplit_once('=').unwrap();
+                    Item {
+                        mime: mime.to_string(),
+                        data: unhex(data),
+                    }
+                })
+                .collect();
+            let expected = Clip { items };
+            assert_eq!(
+                read_clip(&mut wire.as_slice()).unwrap(),
+                expected,
+                "{}",
+                v[1]
+            );
+            let mut written = Vec::new();
+            write_clip(&mut written, &expected).unwrap();
+            assert_eq!(written, wire, "{}", v[1]);
+        }
+    }
+
+    #[test]
+    fn the_shared_vectors_that_must_be_refused_are() {
+        use crate::daemon::test_vectors::{of, unhex};
+        for v in of("clipboard-bad") {
+            assert!(read_clip(&mut unhex(v[0]).as_slice()).is_err(), "{}", v[1]);
+        }
+    }
+
     use super::*;
 
     const PNG_BYTES: &[u8] = b"\x89PNG\r\n\x1a\nrest of the image";
