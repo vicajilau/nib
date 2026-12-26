@@ -10,17 +10,24 @@ to run the host app (`cargo run`) and client app (`flutter run`).
 
 ## Where things live
 
-- `src/daemon/` — the streaming pipeline: portal session setup (`virtual_monitor.rs`), libei input
-  injection (`eis.rs`),
-  GStreamer pipeline construction (`screencast.rs`), the binary input protocol
-  (`input_injector.rs`), the USB accessory transport
-  (`usb_transport.rs`) and the Wi-Fi one (`wifi/`). `daemon/mod.rs` orchestrates all of these via `NibDaemon`.
-- `src/ui/` — GTK4/Libadwaita widgets (device list, display mode, touch and stylus help).
-- `src/i18n.rs` — the app's translation lookup (`tr(key)`); see its doc comment for why this
-  exists instead of gettext.
-- `nib_client/` — the Flutter/Dart companion app; see its own `README.md` if present, and
-  the native halves: `nib_client/android/.../MainActivity.kt` (Android, `MediaCodec`) and
-  `nib_client/ios/Runner/Nib/` (iOS, `VideoToolbox`), which implement the same method channels.
+[ARCHITECTURE.md](ARCHITECTURE.md) explains how the pieces fit together, and
+[docs/protocol.md](docs/protocol.md) says what the computer and the device send each other.
+Both must stay true when you change the code they describe. In short:
+
+- `src/daemon/` — the streaming. `mod.rs` orchestrates one device's stream (`NibDaemon`);
+  `link.rs`, `mux.rs`, `usb_transport.rs`, `usbmuxd.rs` and `wifi/` carry it to the device;
+  `virtual_monitor.rs`, `eis.rs`, `keyboard.rs` and `screencast.rs` are the display, the input
+  and the video; `channels.rs`, `audio.rs`, `mic.rs` and `clipboard/` are the sound, the
+  microphone and the clipboard; `hold.rs`, `reconnect.rs`, `presence.rs` and `monitor_layout/`
+  keep it going through interruptions.
+- `src/ui/` — GTK4/Libadwaita: the main window and its device list (`status_page/`).
+- `src/i18n/` — the app's translations, one file per language, looked up with `tr(key)`; see
+  `src/i18n.rs` for why this exists instead of gettext. A new string goes in all of them.
+- `nib_client/` — the Flutter app (`lib/`) and its native halves, which mirror each other:
+  `android/app/src/main/kotlin/dev/victorcarreras/nib/` and `ios/Runner/Nib/`. A change to what
+  goes over the link usually touches the Rust, the Kotlin and the Swift.
+- `site-src/`, `site/` — the website, built in every language by `scripts/build-site.py`.
+- `data/` — the desktop entry, the metainfo with the release notes, the icons and the screenshot.
 
 ## Conventions
 

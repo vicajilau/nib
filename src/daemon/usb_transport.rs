@@ -7,7 +7,7 @@
 //! the same either way and the device does not need USB debugging.
 //!
 //! The USB device is driven through usbfs directly, which keeps the transport free of extra
-//! dependencies. The app side of the pipe is `UsbAccessoryBridge.kt`.
+//! dependencies. The app side of the pipe is `LinkBridge.kt`.
 
 use crate::daemon::auth::Token;
 use crate::daemon::mux::{Congestion, DeviceHello, Mux};

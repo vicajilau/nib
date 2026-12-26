@@ -68,6 +68,8 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 
 ## Architecture
 
+This is the short version; [ARCHITECTURE.md](ARCHITECTURE.md) goes into how a stream starts, how the link works and how it recovers, and [docs/protocol.md](docs/protocol.md) is the specification of what is sent over the link.
+
 ```mermaid
 graph TD
     subgraph Host ["Nib Host (Linux Desktop)"]
