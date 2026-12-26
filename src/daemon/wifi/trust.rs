@@ -1,31 +1,23 @@
 //! Devices this machine has paired with, and what each one may do.
 //!
-//! The file is one device per line: `fingerprint<TAB>capabilities<TAB>name`. Capabilities are a
-//! number so a new one never changes the format; a device only ever gets what was granted
-//! explicitly, and pairing grants pointer input alone. Keyboard input is the most dangerous
-//! thing a tablet can send (it is as good as typing commands), so it is a separate grant.
+//! The file is one device per line: `fingerprint<TAB>capabilities<TAB>name`. The capabilities are
+//! a number so that the format can say more later without changing; pairing writes
+//! [`CAP_POINTER`] and nothing reads it back. Every paired device can send pointer and keyboard
+//! input; what lets typing through is the permission the user gives GNOME's portal.
 
 use super::identity::{write_private, Fingerprint};
 use std::fs;
 use std::io;
 use std::path::PathBuf;
 
-/// Pointer and touch input.
+/// What pairing records for a device: pointer and touch input.
 pub const CAP_POINTER: u32 = 1;
-/// Keyboard input from the device.
-pub const CAP_KEYBOARD: u32 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrustedDevice {
     pub fingerprint: Fingerprint,
     pub capabilities: u32,
     pub name: String,
-}
-
-impl TrustedDevice {
-    pub fn allows(&self, capability: u32) -> bool {
-        self.capabilities & capability == capability
-    }
 }
 
 pub struct TrustStore {
@@ -55,7 +47,7 @@ impl TrustStore {
     }
 
     /// Trusts a device that just passed pairing. A device paired again keeps its place and gets
-    /// the new capabilities.
+    /// the new details.
     pub fn add(&mut self, device: TrustedDevice) -> io::Result<()> {
         match self
             .devices
@@ -77,23 +69,6 @@ impl TrustStore {
             self.save()?;
         }
         Ok(removed)
-    }
-
-    pub fn set_capabilities(
-        &mut self,
-        fingerprint: &Fingerprint,
-        capabilities: u32,
-    ) -> io::Result<bool> {
-        let Some(device) = self
-            .devices
-            .iter_mut()
-            .find(|d| d.fingerprint == *fingerprint)
-        else {
-            return Ok(false);
-        };
-        device.capabilities = capabilities;
-        self.save()?;
-        Ok(true)
     }
 
     fn save(&self) -> io::Result<()> {
@@ -149,10 +124,10 @@ mod tests {
         TrustStore::load(path).unwrap()
     }
 
-    fn device(byte: u8, capabilities: u32) -> TrustedDevice {
+    fn device(byte: u8) -> TrustedDevice {
         TrustedDevice {
             fingerprint: Fingerprint([byte; 32]),
-            capabilities,
+            capabilities: CAP_POINTER,
             name: format!("tablet {byte}"),
         }
     }
@@ -160,30 +135,17 @@ mod tests {
     #[test]
     fn devices_survive_a_reload() {
         let mut s = store("reload");
-        s.add(device(1, CAP_POINTER)).unwrap();
-        s.add(device(2, CAP_POINTER | CAP_KEYBOARD)).unwrap();
+        s.add(device(1)).unwrap();
+        s.add(device(2)).unwrap();
         let again = TrustStore::load(s.path.clone()).unwrap();
         assert_eq!(again.devices(), s.devices());
         fs::remove_file(&s.path).unwrap();
     }
 
     #[test]
-    fn pairing_grants_only_what_it_is_given() {
-        let mut s = store("caps");
-        s.add(device(1, CAP_POINTER)).unwrap();
-        let d = s.get(&Fingerprint([1; 32])).unwrap();
-        assert!(d.allows(CAP_POINTER));
-        assert!(!d.allows(CAP_KEYBOARD));
-        s.set_capabilities(&Fingerprint([1; 32]), CAP_POINTER | CAP_KEYBOARD)
-            .unwrap();
-        assert!(s.get(&Fingerprint([1; 32])).unwrap().allows(CAP_KEYBOARD));
-        fs::remove_file(&s.path).unwrap();
-    }
-
-    #[test]
     fn a_forgotten_device_is_gone_for_good() {
         let mut s = store("forget");
-        s.add(device(1, CAP_POINTER)).unwrap();
+        s.add(device(1)).unwrap();
         assert!(s.remove(&Fingerprint([1; 32])).unwrap());
         assert!(!s.remove(&Fingerprint([1; 32])).unwrap());
         let again = TrustStore::load(s.path.clone()).unwrap();
@@ -194,17 +156,19 @@ mod tests {
     #[test]
     fn pairing_again_replaces_instead_of_duplicating() {
         let mut s = store("again");
-        s.add(device(1, CAP_POINTER)).unwrap();
-        s.add(device(1, CAP_POINTER | CAP_KEYBOARD)).unwrap();
+        s.add(device(1)).unwrap();
+        let mut renamed = device(1);
+        renamed.name = "renamed".to_string();
+        s.add(renamed).unwrap();
         assert_eq!(s.devices().len(), 1);
-        assert!(s.devices()[0].allows(CAP_KEYBOARD));
+        assert_eq!(s.devices()[0].name, "renamed");
         fs::remove_file(&s.path).unwrap();
     }
 
     #[test]
     fn a_name_cannot_forge_another_entry() {
         let mut s = store("name");
-        let mut d = device(1, CAP_POINTER);
+        let mut d = device(1);
         d.name = format!("x\n{}\t3\tevil", Fingerprint([9; 32]).to_hex());
         s.add(d).unwrap();
         let again = TrustStore::load(s.path.clone()).unwrap();
