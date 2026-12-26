@@ -35,7 +35,7 @@ mdns-sd = "0.23"
 
 # Logging & Diagnostics
 tracing = "0.1"
-tracing-subscriber = "0.3"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 thiserror = "2.0"
 
 # System Tray / StatusNotifierItem
