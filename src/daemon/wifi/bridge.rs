@@ -16,7 +16,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// First byte the PC sends once TLS is up, so the device knows what the connection is for. The
-/// device answers with one byte: `ACCEPTED` and the exchange goes on, or `REFUSED` and it closes.
+/// device answers with one byte: `ACCEPTED` and the exchange goes on, or it refuses (0) and it closes.
 /// Whether to trust a computer is decided here, before any data is read, and not in the
 /// handshake: that way a refusal is an explicit answer rather than a connection that just breaks.
 ///
@@ -30,9 +30,9 @@ const PURPOSE_PAIR: u8 = 2;
 const PURPOSE_FORGET: u8 = 3;
 const PURPOSE_PROBE: u8 = 4;
 const ACCEPTED: u8 = 1;
-/// Not paired, or not waiting to be. Never to be confused with `BUSY`: a device in use must not
-/// make this computer drop its pairing.
-const REFUSED: u8 = 0;
+/// Anything else the device answers means it is not paired, or not waiting to be; the app sends
+/// 0. Never to be confused with `BUSY`: a device in use must not make this computer drop its
+/// pairing.
 const BUSY: u8 = 2;
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(10);
 /// The user has to read the code on both screens, so pairing waits for a while.
@@ -613,6 +613,7 @@ mod tests {
     fn probing_says_whether_the_device_still_trusts_this_computer() {
         let pc = Identity::generate("pc").unwrap();
         let device = Identity::generate("tablet").unwrap();
+        const REFUSED: u8 = 0;
         for (status, trusted) in [(ACCEPTED, true), (REFUSED, false)] {
             let (addr, tablet_thread) = tablet(&device, None, move |tls| {
                 assert_eq!(purpose_answered(tls, status), PURPOSE_PROBE);

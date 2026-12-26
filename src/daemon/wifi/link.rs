@@ -113,13 +113,8 @@ pub struct TlsLink {
 }
 
 impl TlsLink {
-    /// Connects and completes the handshake, which authenticates both ends (see `tls`). Nothing
-    /// is sent on the connection before that succeeds.
-    pub fn connect(addr: SocketAddr, conn: ClientConnection) -> io::Result<Self> {
-        Self::connect_over(Wire::tcp(addr)?, conn)
-    }
-
-    /// The same over a connection that is already open, such as a tunnel through a cable.
+    /// Completes the handshake over a connection that is already open, which authenticates both
+    /// ends (see `tls`). Nothing is sent on the connection before that succeeds.
     pub fn connect_over(mut tcp: Wire, mut conn: ClientConnection) -> io::Result<Self> {
         tcp.set_read_timeout(Some(HANDSHAKE_TIMEOUT))?;
         tcp.set_write_timeout(Some(HANDSHAKE_TIMEOUT))?;

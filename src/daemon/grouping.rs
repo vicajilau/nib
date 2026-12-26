@@ -1,11 +1,6 @@
 //! Puts the entries `list_devices` returns into one group per physical device, so the same
 //! tablet reachable over a cable and over Wi-Fi is one row with the ways to reach it.
 
-#![allow(
-    dead_code,
-    reason = "the device list switches to groups in the next step"
-)]
-
 use crate::daemon::Connection;
 
 /// One device and every way it can be reached right now, the preferred way first.
