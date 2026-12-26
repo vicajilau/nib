@@ -1,7 +1,7 @@
 # Architecture
 
-How Nib is put together, for someone who is about to change it. The [README](README.md) says
-what Nib does and how to use it; the [protocol](docs/protocol.md) says what goes over the wire.
+How Nib is put together, for someone who is about to change it. The [README](../README.md) says
+what Nib does and how to use it; the [protocol](protocol.md) says what goes over the wire.
 This says where things live and why they are shaped the way they are.
 
 ## The idea
@@ -21,55 +21,96 @@ GTK UI ── NibDaemon ── Link ══════════════ L
                        or Wi-Fi TLS 1.3
 ```
 
+## The pieces
+
+What runs where, and which channel carries what:
+
+```mermaid
+graph TD
+    subgraph Host ["Nib Host (Linux Desktop)"]
+        A[GTK4 / Libadwaita UI - Rust] --> B[USB / Wi-Fi link]
+        A --> C[Portal session: ScreenCast + RemoteDesktop]
+        C --> D[GStreamer H.264 encoder]
+        C --> T[libei: touch & stylus injection]
+        A --> K[Portal session: RemoteDesktop keyboard]
+        A --> W[PipeWire: virtual output & input]
+        A --> CP[Portal clipboard]
+    end
+
+    subgraph Transport ["Multiplexed link: USB accessory, usbmuxd cable tunnel or Wi-Fi (TLS 1.3)"]
+        V[Video: host to device]
+        I[Input: device to host]
+        SO[Sound: host to device]
+        MI[Microphone: device to host]
+        CB[Clipboard: both ways]
+    end
+
+    subgraph Client ["Nib Client (Flutter + Kotlin or Swift)"]
+        G["Video decoder - MediaCodec / VideoToolbox"] --> J[Texture]
+        H[InputSocketClient - touch, stylus & keys]
+        P["SpeakerPlayer - AudioTrack / AVAudioEngine"]
+        R["MicSender - AudioRecord / AVAudioEngine"]
+        CS["ClipboardSync - ClipboardManager / UIPasteboard"]
+    end
+
+    D --> V --> G
+    H --> I
+    I --> T
+    I --> K
+    W --> SO --> P
+    R --> MI --> W
+    CP <--> CB <--> CS
+```
+
 ## The link and the multiplexer
 
 The device's app listens on **loopback ports of its own** (6000 video, 6001 input, 6002 sound,
 6003 microphone, 6004 clipboard). Every connection it accepts becomes a *channel* on the link,
 and the computer dials the matching local port for each. So the video and input servers on the
 computer are ordinary TCP servers, whatever carries the bytes. That is what
-[`daemon/mux.rs`](src/daemon/mux.rs) does, and it is the same on both ends.
+[`daemon/mux.rs`](../src/daemon/mux.rs) does, and it is the same on both ends.
 
 Three things can carry the link, all feeding the same multiplexer:
 
 | Link | Device | Where |
 | --- | --- | --- |
-| USB accessory (AOA), no ADB needed | Android | [`usb_transport.rs`](src/daemon/usb_transport.rs) |
-| TLS 1.3 over Wi-Fi, certificates pinned on both sides | Android, iOS | [`wifi/`](src/daemon/wifi) |
-| The same TLS through the cable, via `usbmuxd` | iOS | [`usbmuxd.rs`](src/daemon/usbmuxd.rs), [`wifi/cable.rs`](src/daemon/wifi/cable.rs) |
+| USB accessory (AOA), no ADB needed | Android | [`usb_transport.rs`](../src/daemon/usb_transport.rs) |
+| TLS 1.3 over Wi-Fi, certificates pinned on both sides | Android, iOS | [`wifi/`](../src/daemon/wifi) |
+| The same TLS through the cable, via `usbmuxd` | iOS | [`usbmuxd.rs`](../src/daemon/usbmuxd.rs), [`wifi/cable.rs`](../src/daemon/wifi/cable.rs) |
 
-[`daemon/link.rs`](src/daemon/link.rs) hides the difference and knows how to open the link again
+[`daemon/link.rs`](../src/daemon/link.rs) hides the difference and knows how to open the link again
 from a `LinkTarget`, which is what makes reconnecting possible.
 
 **Who trusts whom.** The computer connects to the device, never the other way round, so the
 computer opens no port. Trust is the certificate fingerprint checked in the TLS handshake;
 what a device advertises over mDNS is only used to learn where to connect. Pairing is a
 commit-and-reveal exchange that ends in six digits the user compares on both screens
-([`wifi/pairing.rs`](src/daemon/wifi/pairing.rs)).
+([`wifi/pairing.rs`](../src/daemon/wifi/pairing.rs)).
 
 **Why a token.** The servers listen on loopback, which every program on the computer can
 reach. Each stream has a random 16-byte token that only the multiplexer knows, sent first on
-every connection it makes; a server drops any connection that doesn't ([`auth.rs`](src/daemon/auth.rs)).
+every connection it makes; a server drops any connection that doesn't ([`auth.rs`](../src/daemon/auth.rs)).
 
 ## One stream, start to finish
 
-`NibDaemon` ([`daemon/mod.rs`](src/daemon/mod.rs)) owns one device's stream. `start_stream`
+`NibDaemon` ([`daemon/mod.rs`](../src/daemon/mod.rs)) owns one device's stream. `start_stream`
 does, in order:
 
 1. **`connect`**: bind the channel servers (sound, microphone, clipboard) and open the link.
    The device says its screen size in its hello; the stream is always that size.
 2. **`open_display`**: a portal session (`RemoteDesktop` + `ScreenCast`, plus the clipboard if
    asked) that makes a virtual monitor (Extend) or mirrors one (Mirror)
-   ([`virtual_monitor.rs`](src/daemon/virtual_monitor.rs)). The permission is remembered, so
-   GNOME asks only once ([`permission.rs`](src/daemon/permission.rs)).
+   ([`virtual_monitor.rs`](../src/daemon/virtual_monitor.rs)). The permission is remembered, so
+   GNOME asks only once ([`permission.rs`](../src/daemon/permission.rs)).
 3. **`start_input`**: libei on the portal's connection injects touch and stylus
-   ([`eis.rs`](src/daemon/eis.rs)); typing goes through a portal session of its own
-   ([`keyboard.rs`](src/daemon/keyboard.rs)); the input server reads the device's packets
-   ([`input_injector.rs`](src/daemon/input_injector.rs)).
+   ([`eis.rs`](../src/daemon/eis.rs)); typing goes through a portal session of its own
+   ([`keyboard.rs`](../src/daemon/keyboard.rs)); the input server reads the device's packets
+   ([`input_injector.rs`](../src/daemon/input_injector.rs)).
 4. **`start_video`**: a GStreamer pipeline from the monitor's PipeWire node to the video port
-   ([`screencast.rs`](src/daemon/screencast.rs)).
-5. The channels ([`channels.rs`](src/daemon/channels.rs)): sound and microphone are PipeWire
+   ([`screencast.rs`](../src/daemon/screencast.rs)).
+5. The channels ([`channels.rs`](../src/daemon/channels.rs)): sound and microphone are PipeWire
    nodes made by helper programs, the clipboard goes through the portal
-   ([`clipboard/`](src/daemon/clipboard)).
+   ([`clipboard/`](../src/daemon/clipboard)).
 
 `stop_stream` undoes this in reverse, and does its blocking work off the GTK thread.
 
@@ -78,36 +119,36 @@ does, in order:
 A live screen is worth nothing late, so a link that can't keep up is handled by dropping, not
 by queueing:
 
-- [`mux.rs`](src/daemon/mux.rs) limits how much waits for the link and reports congestion.
-- [`frame_gate.rs`](src/daemon/frame_gate.rs) drops whole frames while the link is behind and
+- [`mux.rs`](../src/daemon/mux.rs) limits how much waits for the link and reports congestion.
+- [`frame_gate.rs`](../src/daemon/frame_gate.rs) drops whole frames while the link is behind and
   waits for a key frame before sending again.
-- [`bitrate.rs`](src/daemon/bitrate.rs) cuts the encoder's bitrate at once when the link falls
+- [`bitrate.rs`](../src/daemon/bitrate.rs) cuts the encoder's bitrate at once when the link falls
   behind and raises it a step at a time when it keeps up.
-- [`presence.rs`](src/daemon/presence.rs) pauses the capture while the device's screen is out
+- [`presence.rs`](../src/daemon/presence.rs) pauses the capture while the device's screen is out
   of view.
 
 ## Surviving interruptions
 
 - **A link that drops** (a phone's app goes to the background) does not end the stream: the
   display, sound and input keep running for up to a minute and the stream waits for a new link,
-  so windows stay where they are ([`hold.rs`](src/daemon/hold.rs)).
+  so windows stay where they are ([`hold.rs`](../src/daemon/hold.rs)).
 - **A stream that ends without the user stopping it** is judged by
-  [`reconnect.rs`](src/daemon/reconnect.rs): the computer's lock or sleep
-  ([`away.rs`](src/daemon/away.rs)) and, if the user allowed it, a dropped Wi-Fi link are
+  [`reconnect.rs`](../src/daemon/reconnect.rs): the computer's lock or sleep
+  ([`away.rs`](../src/daemon/away.rs)) and, if the user allowed it, a dropped Wi-Fi link are
   started again; anything else is only reported.
 - **The screens' arrangement** is remembered and put back, because Mutter forgets it for a
-  screen it makes for a screen cast ([`monitor_layout/`](src/daemon/monitor_layout)).
+  screen it makes for a screen cast ([`monitor_layout/`](../src/daemon/monitor_layout)).
 
 ## The desktop app
 
-[`src/ui/status_page/`](src/ui/status_page) is the window. `monitor.rs` polls for devices every
+[`src/ui/status_page/`](../src/ui/status_page) is the window. `monitor.rs` polls for devices every
 three seconds and reconciles them with the running streams; `rows.rs` builds the device list;
 `stream.rs` starts and stops streams for a click; `held.rs` handles streams waiting for a link.
 Devices that are the same physical one (a cable entry and a Wi-Fi entry) are grouped into one
-row ([`daemon/grouping.rs`](src/daemon/grouping.rs), [`devices.rs`](src/daemon/devices.rs)).
+row ([`daemon/grouping.rs`](../src/daemon/grouping.rs), [`devices.rs`](../src/daemon/devices.rs)).
 
-State that has to survive a restart is a small key file ([`settings.rs`](src/settings.rs)).
-Strings are in [`src/i18n/`](src/i18n), one file per language, looked up with `tr(key)`.
+State that has to survive a restart is a small key file ([`settings.rs`](../src/settings.rs)).
+Strings are in [`src/i18n/`](../src/i18n), one file per language, looked up with `tr(key)`.
 
 Threads: GTK owns the main thread; the daemon's async work runs on a Tokio runtime that the
 window enters before it calls into the daemon; the multiplexer, the audio helpers and the
@@ -116,7 +157,7 @@ program) must not run on the GTK thread.
 
 ## The device apps
 
-[`nib_client/`](nib_client) is a Flutter app with the same shape on both platforms.
+[`nib_client/`](../nib_client) is a Flutter app with the same shape on both platforms.
 
 - **Dart** (`lib/`): `ui/` has the screens (`decoder_screen.dart` and the widgets under
   `ui/decoder/`, the Wi-Fi panel), `network/` talks to the native half over method channels and
@@ -136,7 +177,7 @@ stream and starts it again when the app is back.
 | You want to change | Start in |
 | --- | --- |
 | How a stream starts or stops | `daemon/mod.rs` |
-| What goes over the link | `daemon/mux.rs`, [`docs/protocol.md`](docs/protocol.md) |
+| What goes over the link | `daemon/mux.rs`, [`docs/protocol.md`](protocol.md) |
 | Pairing or trust | `daemon/wifi/pairing.rs`, `trust.rs`, `tls.rs` |
 | Video quality on a bad link | `frame_gate.rs`, `bitrate.rs` |
 | The device list | `ui/status_page/` |
