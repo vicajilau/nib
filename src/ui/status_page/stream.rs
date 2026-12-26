@@ -219,41 +219,44 @@ impl ConnectionStatusPage {
                     if let Some(busy) = busy {
                         busy.settle(true);
                     }
-                    if speaker_failed {
-                        if let Some(page) = self_weak.upgrade() {
-                            page.speaker_unavailable();
-                        }
-                    }
-                    if clipboard_failed {
-                        if let Some(page) = self_weak.upgrade() {
-                            page.clipboard_unavailable();
-                        }
-                    }
-                    if mic_failed {
-                        if let Some(page) = self_weak.upgrade() {
-                            page.microphone_unavailable();
-                        }
+                    if let Some(page) = self_weak.upgrade() {
+                        page.report_unavailable(speaker_failed, clipboard_failed, mic_failed);
                     }
                 }
                 Err(e) => {
                     if let Some(page) = self_weak.upgrade() {
-                        if e.is_cancelled() {
-                            tracing::info!(
-                                "Stream request cancelled by user for device {}",
-                                serial_string
-                            );
-                            page.notify_user(i18n::tr("stream_cancelled"), "stream-cancel");
-                        } else {
-                            tracing::error!("Failed to start stream for {}: {}", serial_string, e);
-                            page.notify_user(
-                                &format!("{}: {}", i18n::tr("stream_error"), e),
-                                "stream-error",
-                            );
-                        }
+                        page.report_start_failure(&serial_string, &e);
                     }
                 }
             }
         });
+    }
+
+    /// Says which of the extras the stream started without: it goes on, only without them.
+    fn report_unavailable(&self, speaker: bool, clipboard: bool, microphone: bool) {
+        if speaker {
+            self.speaker_unavailable();
+        }
+        if clipboard {
+            self.clipboard_unavailable();
+        }
+        if microphone {
+            self.microphone_unavailable();
+        }
+    }
+
+    /// Says why a stream did not start: because the user cancelled it, or because it failed.
+    fn report_start_failure(&self, serial: &str, error: &crate::daemon::DaemonError) {
+        if error.is_cancelled() {
+            tracing::info!("Stream request cancelled by user for device {}", serial);
+            self.notify_user(i18n::tr("stream_cancelled"), "stream-cancel");
+        } else {
+            tracing::error!("Failed to start stream for {}: {}", serial, error);
+            self.notify_user(
+                &format!("{}: {}", i18n::tr("stream_error"), error),
+                "stream-error",
+            );
+        }
     }
 
     /// Pairs with a device that is waiting to be paired. The six digits it produces are shown

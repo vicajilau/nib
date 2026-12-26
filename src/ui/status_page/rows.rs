@@ -96,47 +96,53 @@ impl ConnectionStatusPage {
             "phone-symbolic"
         };
         row.set_title(&info.name);
-        let id_label = match info
-            .serial
-            .strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX)
+        row.set_subtitle(&self.row_subtitle(info, stale));
+        row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
+
+        row.add_suffix(&self.medium_widget(view, info));
+
+        let btn = self.action_button(info);
+
+        // A paired Wi-Fi device that has no other way of reaching it can be forgotten from here;
+        // one with several has that in its connection menu.
+        if view.members.len() == 1
+            && crate::daemon::is_paired_wifi(&info.serial)
+            && !info.is_streaming
         {
-            Some(id) => format!("USB: {}", id),
-            None if crate::daemon::wifi::cable::is_key(&info.serial) => format!(
-                "USB: {}",
-                info.serial
-                    .chars()
-                    .skip(crate::daemon::wifi::cable::KEY_PREFIX.len())
-                    .take(8)
-                    .collect::<String>()
-            ),
-            None if crate::daemon::Connection::of(&info.serial)
-                == crate::daemon::Connection::Wifi =>
-            {
-                format!(
-                    "Wi-Fi: {}",
-                    info.serial.chars().skip(5).take(8).collect::<String>()
-                )
+            if stale {
+                row.add_suffix(&self.replace_button(&info.serial, &info.name));
+            } else {
+                row.add_suffix(&self.forget_button(&info.serial, &info.name));
             }
-            None => info.serial.clone(),
-        };
-        row.set_subtitle(&if info.pairing {
+        }
+
+        if !is_offline(info) {
+            row.add_suffix(&btn);
+        }
+        row
+    }
+
+    /// The line under a device's name: what it is waiting for, or how it is reached.
+    fn row_subtitle(&self, info: &DeviceInfo, stale: bool) -> String {
+        if info.pairing {
             i18n::tr("wifi_waiting_pair").to_string()
         } else if stale {
             i18n::tr("wifi_reinstalled").to_string()
         } else if !info.available && !info.is_streaming {
             i18n::tr("wifi_offline").to_string()
         } else {
+            let id = id_label(&info.serial);
             match self.imp().port_slots.borrow_mut().ports_for(&info.serial) {
                 Some((v_port, i_port)) => {
-                    format!("{} • Ports: Video {} / Input {}", id_label, v_port, i_port)
+                    format!("{} • Ports: Video {} / Input {}", id, v_port, i_port)
                 }
-                None => format!("{} • {}", id_label, i18n::tr("no_free_ports")),
+                None => format!("{} • {}", id, i18n::tr("no_free_ports")),
             }
-        });
-        row.add_prefix(&gtk4::Image::from_icon_name(icon_name));
+        }
+    }
 
-        row.add_suffix(&self.medium_widget(view, info));
-
+    /// The button that pairs, starts or stops the device, whichever it is up to.
+    fn action_button(&self, info: &DeviceInfo) -> gtk4::Button {
         let btn = gtk4::Button::new();
         if info.pairing {
             btn.set_label(i18n::tr("pair_device"));
@@ -162,24 +168,7 @@ impl ConnectionStatusPage {
                 self_clone.toggle_device(&serial_clone, Some(btn));
             }
         });
-
-        // A paired Wi-Fi device that has no other way of reaching it can be forgotten from here;
-        // one with several has that in its connection menu.
-        if view.members.len() == 1
-            && crate::daemon::is_paired_wifi(&info.serial)
-            && !info.is_streaming
-        {
-            if stale {
-                row.add_suffix(&self.replace_button(&info.serial, &info.name));
-            } else {
-                row.add_suffix(&self.forget_button(&info.serial, &info.name));
-            }
-        }
-
-        if !is_offline(info) {
-            row.add_suffix(&btn);
-        }
-        row
+        btn
     }
 
     /// The button of a pairing that is probably left over from an earlier installation of the app
@@ -265,61 +254,97 @@ impl ConnectionStatusPage {
         let recommended = recommended_index(&view.members);
         let popover = gtk4::Popover::new();
         for (at, member) in view.members.iter().enumerate() {
-            let medium = Connection::of(&member.serial);
-            let item = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
-
-            let button = gtk4::Button::new();
-            button.add_css_class("flat");
-            button.set_hexpand(true);
-            let lines = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-            lines.set_halign(gtk4::Align::Start);
-            let title = if Some(at) == recommended {
-                format!(
-                    "{} • {}",
-                    i18n::tr(medium.label_key()),
-                    i18n::tr("medium_recommended")
-                )
-            } else {
-                i18n::tr(medium.label_key()).to_string()
-            };
-            let title = gtk4::Label::new(Some(&title));
-            title.set_halign(gtk4::Align::Start);
-            lines.append(&title);
-            let note = gtk4::Label::new(Some(if member.available {
-                i18n::tr(medium.tip_key())
-            } else {
-                i18n::tr("wifi_offline")
-            }));
-            note.set_halign(gtk4::Align::Start);
-            note.add_css_class("caption");
-            note.add_css_class("dim-label");
-            lines.append(&note);
-            button.set_child(Some(&lines));
-            button.set_sensitive(member.available && !info.is_streaming);
-
-            let page = self.clone();
-            let (group, to) = (view.id.clone(), member.serial.clone());
-            let popover_weak = popover.downgrade();
-            button.connect_clicked(move |_| {
-                if let Some(popover) = popover_weak.upgrade() {
-                    popover.popdown();
-                }
-                page.choose_medium(&group, &to);
-            });
-            item.append(&button);
-
-            if member.serial == info.serial {
-                item.append(&gtk4::Image::from_icon_name("object-select-symbolic"));
-            }
-            if crate::daemon::is_paired_wifi(&member.serial) && !info.is_streaming {
-                let forget = self.forget_button(&member.serial, &member.name);
-                item.append(&forget);
-            }
-            list.append(&item);
+            let is_recommended = Some(at) == recommended;
+            list.append(&self.medium_choice(view, info, member, is_recommended, &popover));
         }
         popover.set_child(Some(&list));
         menu.set_popover(Some(&popover));
         menu.upcast()
+    }
+
+    /// One way of reaching the device in the menu: what it is, whether it can be picked, and
+    /// the way to forget it.
+    fn medium_choice(
+        &self,
+        view: &GroupView,
+        info: &DeviceInfo,
+        member: &DeviceInfo,
+        is_recommended: bool,
+        popover: &gtk4::Popover,
+    ) -> gtk4::Box {
+        let medium = Connection::of(&member.serial);
+        let item = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+
+        let button = gtk4::Button::new();
+        button.add_css_class("flat");
+        button.set_hexpand(true);
+        let lines = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        lines.set_halign(gtk4::Align::Start);
+        let title = if is_recommended {
+            format!(
+                "{} • {}",
+                i18n::tr(medium.label_key()),
+                i18n::tr("medium_recommended")
+            )
+        } else {
+            i18n::tr(medium.label_key()).to_string()
+        };
+        let title = gtk4::Label::new(Some(&title));
+        title.set_halign(gtk4::Align::Start);
+        lines.append(&title);
+        let note = gtk4::Label::new(Some(if member.available {
+            i18n::tr(medium.tip_key())
+        } else {
+            i18n::tr("wifi_offline")
+        }));
+        note.set_halign(gtk4::Align::Start);
+        note.add_css_class("caption");
+        note.add_css_class("dim-label");
+        lines.append(&note);
+        button.set_child(Some(&lines));
+        button.set_sensitive(member.available && !info.is_streaming);
+
+        let page = self.clone();
+        let (group, to) = (view.id.clone(), member.serial.clone());
+        let popover_weak = popover.downgrade();
+        button.connect_clicked(move |_| {
+            if let Some(popover) = popover_weak.upgrade() {
+                popover.popdown();
+            }
+            page.choose_medium(&group, &to);
+        });
+        item.append(&button);
+
+        if member.serial == info.serial {
+            item.append(&gtk4::Image::from_icon_name("object-select-symbolic"));
+        }
+        if crate::daemon::is_paired_wifi(&member.serial) && !info.is_streaming {
+            let forget = self.forget_button(&member.serial, &member.name);
+            item.append(&forget);
+        }
+        item
+    }
+}
+
+/// A short name for a device's serial, with the way it is connected: `USB: ...` or `Wi-Fi: ...`.
+fn id_label(serial: &str) -> String {
+    match serial.strip_prefix(crate::daemon::usb_transport::SERIAL_PREFIX) {
+        Some(id) => format!("USB: {}", id),
+        None if crate::daemon::wifi::cable::is_key(serial) => format!(
+            "USB: {}",
+            serial
+                .chars()
+                .skip(crate::daemon::wifi::cable::KEY_PREFIX.len())
+                .take(8)
+                .collect::<String>()
+        ),
+        None if crate::daemon::Connection::of(serial) == crate::daemon::Connection::Wifi => {
+            format!(
+                "Wi-Fi: {}",
+                serial.chars().skip(5).take(8).collect::<String>()
+            )
+        }
+        None => serial.to_string(),
     }
 }
 
@@ -396,6 +421,13 @@ fn recommended_index(members: &[DeviceInfo]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_device_is_named_by_how_it_is_connected_and_the_start_of_its_id() {
+        assert_eq!(id_label("usb:ABC123"), "USB: ABC123");
+        assert_eq!(id_label("iosusb:0123456789abcdef"), "USB: 01234567");
+        assert_eq!(id_label("wifi:0123456789abcdef"), "Wi-Fi: 01234567");
+    }
 
     fn member(serial: &str, available: bool, streaming: bool) -> DeviceInfo {
         DeviceInfo {
