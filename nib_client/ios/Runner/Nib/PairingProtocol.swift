@@ -21,6 +21,7 @@ enum PairingProtocol {
     return Data(hash.finalize())
   }
 
+  /// What the device sends first: the hash of its nonce, which it cannot change afterwards.
   static func commitment(_ nonce: Data) -> Data {
     sha256(Data("nib-pair-commit".utf8), nonce)
   }

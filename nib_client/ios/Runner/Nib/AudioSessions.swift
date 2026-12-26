@@ -5,6 +5,8 @@ import Foundation
 enum AudioSessions {
   private static let lock = NSLock()
 
+  /// Makes the session active, for recording as well as playing when `recording` is set. Once it
+  /// can record, a later call that only plays does not take that away.
   static func activate(recording: Bool) throws {
     lock.lock()
     defer { lock.unlock() }
