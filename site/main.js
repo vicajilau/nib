@@ -39,3 +39,30 @@ document.querySelectorAll('time[datetime]').forEach((time) => {
     // An unknown language tag keeps the date as written.
   }
 });
+
+// Things fade in as they are scrolled to, and the cards light up under the pointer. Both are
+// decoration: without this script, or with reduced motion, the page is shown as it is.
+(() => {
+  const motion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (motion && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('js');
+    const seen = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('in');
+        seen.unobserve(entry.target);
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.card, .step, details, .screenshot, section > .wrap > h2, .compare').forEach((el) => {
+      el.classList.add('reveal');
+      seen.observe(el);
+    });
+  }
+  document.querySelectorAll('.card').forEach((card) => {
+    card.addEventListener('pointermove', (event) => {
+      const box = card.getBoundingClientRect();
+      card.style.setProperty('--mx', event.clientX - box.left + 'px');
+      card.style.setProperty('--my', event.clientY - box.top + 'px');
+    });
+  });
+})();
