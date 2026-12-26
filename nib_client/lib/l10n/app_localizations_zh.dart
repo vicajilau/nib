@@ -140,5 +140,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extraKeysTooltip => '扩展按键';
 
   @override
+  String get controlsTooltip => '显示控件';
+
+  @override
   String get micActiveLabel => '麦克风已开启';
 }

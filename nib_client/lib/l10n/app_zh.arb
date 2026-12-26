@@ -40,5 +40,6 @@
   "updateAvailable": "有可用更新：{version}",
   "keyboardTooltip": "键盘",
   "extraKeysTooltip": "扩展按键",
+  "controlsTooltip": "显示控件",
   "micActiveLabel": "麦克风已开启"
 }

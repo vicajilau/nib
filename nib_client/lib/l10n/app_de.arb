@@ -40,5 +40,6 @@
   "updateAvailable": "Update verfügbar: {version}",
   "keyboardTooltip": "Tastatur",
   "extraKeysTooltip": "Zusatztasten",
+  "controlsTooltip": "Steuerelemente anzeigen",
   "micActiveLabel": "Mikrofon an"
 }

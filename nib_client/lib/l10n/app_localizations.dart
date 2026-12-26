@@ -355,6 +355,12 @@ abstract class AppLocalizations {
   /// **'Extra keys'**
   String get extraKeysTooltip;
 
+  /// Tooltip and label of the tab on the edge that shows the controls
+  ///
+  /// In en, this message translates to:
+  /// **'Show controls'**
+  String get controlsTooltip;
+
   /// Shown on the device's screen for as long as its microphone is being sent to the computer
   ///
   /// In en, this message translates to:

@@ -40,5 +40,6 @@
   "updateAvailable": "アップデートがあります：{version}",
   "keyboardTooltip": "キーボード",
   "extraKeysTooltip": "追加キー",
+  "controlsTooltip": "コントロールを表示",
   "micActiveLabel": "マイクがオン"
 }

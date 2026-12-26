@@ -40,5 +40,6 @@
   "updateAvailable": "Доступно обновление: {version}",
   "keyboardTooltip": "Клавиатура",
   "extraKeysTooltip": "Доп. клавиши",
+  "controlsTooltip": "Показать элементы управления",
   "micActiveLabel": "Микрофон включён"
 }
