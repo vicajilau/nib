@@ -272,7 +272,6 @@ impl ConnectionStatusPage {
             &i18n::tr("first_start_title").replace("{}", name),
             i18n::tr("forget_cancel"),
             i18n::tr("start_stream"),
-            480,
             &content,
         )
         .await

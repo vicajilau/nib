@@ -9,6 +9,9 @@ use libadwaita::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+/// How wide these dialogs are, the same for all so that they look like one family.
+const WIDTH: i32 = 560;
+
 /// Shows `content` in a dialog on top of `parent` and says whether the user chose the main
 /// action. Cancel, Escape and closing the dialog any other way are a no.
 pub async fn ask(
@@ -16,7 +19,6 @@ pub async fn ask(
     title: &str,
     cancel: &str,
     accept: &str,
-    width: i32,
     content: &impl IsA<gtk4::Widget>,
 ) -> bool {
     let (tx, rx) = tokio::sync::oneshot::channel::<bool>();
@@ -32,7 +34,7 @@ pub async fn ask(
 
     let dialog = adw::Dialog::new();
     dialog.set_title(title);
-    dialog.set_content_width(width);
+    dialog.set_content_width(WIDTH);
 
     let cancel = gtk4::Button::with_label(cancel);
     let accept = gtk4::Button::with_label(accept);

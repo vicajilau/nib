@@ -207,7 +207,6 @@ impl NibApplication {
                 i18n::tr("diagnostics_title"),
                 i18n::tr("diagnostics_close"),
                 i18n::tr("diagnostics_copy"),
-                600,
                 &content,
             )
             .await;
