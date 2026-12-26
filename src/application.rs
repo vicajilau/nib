@@ -192,33 +192,31 @@ impl NibApplication {
         let scroll = gtk4::ScrolledWindow::new();
         scroll.set_child(Some(&text));
         scroll.set_min_content_height(320);
-        scroll.set_min_content_width(520);
         scroll.add_css_class("card");
 
-        let dialog = adw::AlertDialog::new(
-            Some(i18n::tr("diagnostics_title")),
-            Some(i18n::tr("diagnostics_body")),
-        );
-        dialog.set_extra_child(Some(&scroll));
-        dialog.add_responses(&[
-            ("close", i18n::tr("diagnostics_close")),
-            ("copy", i18n::tr("diagnostics_copy")),
-        ]);
-        dialog.set_response_appearance("copy", adw::ResponseAppearance::Suggested);
-        dialog.set_default_response(Some("copy"));
-        dialog.set_close_response("close");
+        let explanation = gtk4::Label::new(Some(i18n::tr("diagnostics_body")));
+        explanation.set_wrap(true);
+        explanation.set_xalign(0.0);
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
+        content.append(&explanation);
+        content.append(&scroll);
 
-        let parent = window.clone();
-        dialog.connect_response(None, move |_, response| {
-            if response != "copy" {
-                return;
-            }
-            parent.clipboard().set_text(&report);
-            if let Some(nib_win) = parent.downcast_ref::<NibWindow>() {
-                nib_win.notify(i18n::tr("diagnostics_copied"), "diagnostics-copied");
+        glib::spawn_future_local(async move {
+            let copy = crate::ui::form_dialog::ask(
+                &window,
+                i18n::tr("diagnostics_title"),
+                i18n::tr("diagnostics_close"),
+                i18n::tr("diagnostics_copy"),
+                &content,
+            )
+            .await;
+            if copy {
+                window.clipboard().set_text(&report);
+                if let Some(nib_win) = window.downcast_ref::<NibWindow>() {
+                    nib_win.notify(i18n::tr("diagnostics_copied"), "diagnostics-copied");
+                }
             }
         });
-        dialog.present(Some(&window));
     }
 
     /// Displays the native Libadwaita About dialog.

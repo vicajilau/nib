@@ -30,7 +30,7 @@ fn edit(state: &Cell<DeviceOptions>, changed: &Changed, edit: impl FnOnce(&mut D
 /// A switch for one yes-or-no option.
 fn switch_row(
     title: &str,
-    subtitle: Option<&str>,
+    hint: &str,
     icon: &str,
     active: bool,
     state: &Rc<Cell<DeviceOptions>>,
@@ -39,9 +39,7 @@ fn switch_row(
 ) -> adw::SwitchRow {
     let row = adw::SwitchRow::new();
     row.set_title(title);
-    if let Some(subtitle) = subtitle {
-        row.set_subtitle(subtitle);
-    }
+    row.set_subtitle(hint);
     row.add_prefix(&gtk4::Image::from_icon_name(icon));
     row.set_active(active);
     let (state, changed) = (state.clone(), changed.clone());
@@ -53,18 +51,16 @@ fn switch_row(
 }
 
 /// The form of a device's options, and the options it holds, which change as the user changes
-/// them. `explain` adds what each option does, for when they are chosen for the first time;
-/// `mode_locked` is for a device that is streaming, whose mode can't change meanwhile.
+/// them, each with a line saying what it does. `mode_locked` is for a device that is streaming,
+/// whose mode can't change meanwhile.
 fn options_form(
     initial: DeviceOptions,
-    explain: bool,
     mode_locked: bool,
     changed: impl Fn(DeviceOptions, DeviceOptions) + 'static,
 ) -> (adw::PreferencesGroup, Rc<Cell<DeviceOptions>>) {
     let state = Rc::new(Cell::new(initial));
     let changed: Changed = Rc::new(changed);
     let group = adw::PreferencesGroup::new();
-    let hint = |key: &'static str| explain.then(|| i18n::tr(key));
 
     let mode = adw::ComboRow::new();
     mode.set_title(i18n::tr("mode_title"));
@@ -90,7 +86,7 @@ fn options_form(
 
     group.add(&switch_row(
         i18n::tr("speaker_title"),
-        hint("speaker_subtitle"),
+        i18n::tr("speaker_hint"),
         "audio-speakers-symbolic",
         initial.speaker,
         &state,
@@ -99,7 +95,7 @@ fn options_form(
     ));
     group.add(&switch_row(
         i18n::tr("mic_title"),
-        hint("mic_subtitle"),
+        i18n::tr("mic_hint"),
         "audio-input-microphone-symbolic",
         initial.microphone,
         &state,
@@ -108,7 +104,7 @@ fn options_form(
     ));
     group.add(&switch_row(
         i18n::tr("clipboard_title"),
-        hint("clipboard_subtitle"),
+        i18n::tr("clipboard_hint"),
         "edit-paste-symbolic",
         initial.clipboard,
         &state,
@@ -117,7 +113,7 @@ fn options_form(
     ));
     group.add(&switch_row(
         i18n::tr("reconnect_title"),
-        hint("reconnect_subtitle"),
+        i18n::tr("reconnect_hint"),
         "view-refresh-symbolic",
         initial.reconnect,
         &state,
@@ -174,11 +170,10 @@ impl ConnectionStatusPage {
         let page = self.clone();
         let (form, _) = options_form(
             self.options_for(&info.serial),
-            false,
             info.is_streaming,
             move |old, new| page.options_changed(&group, old, new),
         );
-        form.set_width_request(360);
+        form.set_width_request(420);
         let content = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
         content.set_margin_top(12);
         content.set_margin_bottom(12);
@@ -254,24 +249,31 @@ impl ConnectionStatusPage {
             .flat_map(|v| v.members.iter())
             .find(|m| m.serial == serial)
             .map_or_else(|| serial.to_string(), |m| m.name.clone());
-        let (form, chosen) = options_form(settings::starting_options(), true, false, |_, _| {});
-        let dialog = adw::AlertDialog::new(
-            Some(&i18n::tr("first_start_title").replace("{}", &name)),
-            Some(i18n::tr("first_start_body")),
-        );
-        dialog.set_extra_child(Some(&form));
-        dialog.add_responses(&[
-            ("cancel", i18n::tr("forget_cancel")),
-            ("start", i18n::tr("start_stream")),
-        ]);
-        dialog.set_response_appearance("start", adw::ResponseAppearance::Suggested);
-        dialog.set_default_response(Some("start"));
-        dialog.set_close_response("cancel");
-        if dialog.choose_future(Some(self)).await != "start" {
+        let (form, chosen) = options_form(settings::starting_options(), false, |_, _| {});
+        if !self.ask_to_start(&name, &form).await {
             return None;
         }
         let options = chosen.get();
         settings::save_device_options(&group, &options);
         Some(options)
+    }
+
+    /// Shows the options of a device that was never set up, with a way to start it or not, and
+    /// says whether the user chose to start it.
+    async fn ask_to_start(&self, name: &str, form: &adw::PreferencesGroup) -> bool {
+        let body = gtk4::Label::new(Some(i18n::tr("first_start_body")));
+        body.set_wrap(true);
+        body.set_xalign(0.0);
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
+        content.append(&body);
+        content.append(form);
+        crate::ui::form_dialog::ask(
+            self,
+            &i18n::tr("first_start_title").replace("{}", name),
+            i18n::tr("forget_cancel"),
+            i18n::tr("start_stream"),
+            &content,
+        )
+        .await
     }
 }
