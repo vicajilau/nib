@@ -6,9 +6,9 @@ import 'package:nib_client/network/input_socket_client.dart';
 /// The input packets in `test-vectors/protocol.txt`, which the host, the Android client and
 /// the iOS client check too, so that all of them keep reading and writing the same bytes.
 void main() {
-  final lines = File('../test-vectors/protocol.txt').readAsLinesSync().where(
-    (l) => l.startsWith('input\t'),
-  );
+  final lines = File(
+    '../test-vectors/protocol.txt',
+  ).readAsLinesSync().where((l) => l.startsWith('input\t'));
 
   String hex(Uint8List bytes) =>
       bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
