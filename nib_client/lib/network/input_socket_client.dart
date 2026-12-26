@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import '../input/typed_keys.dart';
 
 /// Low-latency TCP socket client for transmitting binary input events from mobile device to host daemon.
-class InputSocketClient {
+class InputSocketClient implements KeySink {
   /// Delay before the first reconnection attempt after a drop.
   static const Duration initialRetryDelay = Duration(milliseconds: 250);
 
@@ -200,12 +201,15 @@ class InputSocketClient {
   }
 
   /// Types a key on the computer. An older host ignores it.
+  @override
   void sendKey(int keysym) => _sendPacket(buildKeyPacket(keysym));
 
   /// Holds a key down on the computer until [sendKeyUp].
+  @override
   void sendKeyDown(int keysym) =>
       _sendPacket(buildKeyPacket(keysym, eventType: keyDown));
 
+  @override
   void sendKeyUp(int keysym) =>
       _sendPacket(buildKeyPacket(keysym, eventType: keyUp));
 
