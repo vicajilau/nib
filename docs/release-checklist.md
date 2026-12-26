@@ -17,7 +17,7 @@ Every item says what to do and what should happen.
       and open Nib on it. Its row offers USB as well, and a stream over it shows video and takes touch.
       Unplug it and the stream goes back to waiting for the device.
 - [ ] **Start and stop answer at once.** The button shows a spinner and "Starting…" or "Stopping…" from the click, and the window never freezes.
-- [ ] **A device that is switched off** is listed under "Paired, not on the network", with only Forget; at launch nothing is called absent for the first few seconds.
+- [ ] **A device that is switched off** is listed under "Paired, not on the network", with its options button (which holds Forget) and nothing to start; at launch nothing is called absent for the first few seconds.
 - [ ] **Unplug the cable** while streaming. The stream stops and the row goes back to normal.
 
 ## Leaving and coming back
@@ -44,7 +44,7 @@ Every item says what to do and what should happen.
 - [ ] **Pair a new computer.** Both screens show the same six digits. The dialog on the device closes
       by itself and the screen says who was paired.
 - [ ] **A wrong code.** Answer "They're different" on one side. Pairing fails and says so in the dialog.
-- [ ] **Forget** from either side. The other side stops trusting it, and pairing works again.
+- [ ] **Forget** from either side. On the computer it is at the bottom of the options button, in red, and asks to confirm; it is not offered while the device streams. The other side stops trusting it, and pairing works again.
 - [ ] **Reinstall the app** on the device. The computer offers to replace the old pairing.
 
 ## Sound, microphone and typing

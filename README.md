@@ -39,7 +39,7 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 > **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, typing from the device). The iOS/iPadOS client works too, over Wi-Fi and over the USB cable once the device is paired (through `usbmuxd`, the service Xcode also uses): video, sound, microphone and pairing have been tried on an iPhone against a real host. It is not in the App Store yet, so it is built from source on a Mac. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
 
 <p align="center">
-  <img src="data/screenshots/main-window.png" width="760" alt="Nib's main window: a connected tablet with Start Stream">
+  <img src="data/screenshots/main-window.png" width="760" alt="Nib's main window with a connected tablet and its Start Stream button, next to a tablet showing the extended desktop">
 </p>
 
 ---
@@ -148,7 +148,7 @@ Wi-Fi needs no cable, no udev rule and no USB debugging. Both devices must be on
 2. On the desktop, choose **Pair** next to the device.
 3. Both screens show the same six-digit code. Confirm on each that the codes match.
 
-The device then appears in the list with the **Wi-Fi** label, ready to stream. Pairing happens once. To undo it, use **Forget** (asked to confirm first) on either side, which removes the pairing on both. If the other side is not reachable at that moment, it keeps the pairing until it is next in contact, or until you forget it there too.
+The device then appears in the list with the **Wi-Fi** label, ready to stream. Pairing happens once. To undo it, use **Forget** (asked to confirm first), at the bottom of the options button on the device's row, or on the device itself, on either side, which removes the pairing on both. If the other side is not reachable at that moment, it keeps the pairing until it is next in contact, or until you forget it there too.
 
 How it is protected:
 

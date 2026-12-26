@@ -91,7 +91,7 @@
  "type_from_the_tablet_text": "O teclado do tablet, ou um conectado a ele, digita no seu PC, com acentos e atalhos como Ctrl+C e Alt+Tab.",
  "one_clipboard": "Uma área de transferência para todos",
  "one_clipboard_text": "Copie no PC e cole no tablet, ou vice-versa: texto, texto formatado e imagens. Fica desligada até a ativar, e o que copiou por último é o que todos os dispositivos colam.",
- "window_alt": "Janela principal do Nib com um tablet conectado, o botão Start Stream e os controles de som e microfone",
+ "window_alt": "Janela principal do Nib com um tablet conectado e o seu botão Start Stream, ao lado de um tablet que mostra a área de trabalho estendida",
  "window_caption": "O que você verá no seu PC.",
  "changelog": "Novidades",
  "changelog_title": "Novidades do Nib: o que muda em cada versão",
