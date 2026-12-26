@@ -158,6 +158,20 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.7.0" date="2026-12-26">
+      <description>
+        <p>Each device now keeps its own options, and the main window is simpler.</p>
+        <ul>
+          <li>The first time a device is started, Nib asks for its options: display mode, sound, microphone, clipboard and reconnecting by itself. They are remembered for that device, and Cancel starts nothing.</li>
+          <li>Afterwards they are in the options button on the device's row. Sound and microphone change while streaming, and two devices can have different options. The switches that used to be on the main window are gone.</li>
+          <li>Forget moved into that button, in red, so a row no longer holds so many buttons.</li>
+          <li>Starting a stream over USB no longer waits for a device that does not answer to be reset by the system.</li>
+          <li>The diagnostics now say how the video is doing, with the frames per second sent and how long ago.</li>
+          <li>The first-start dialog and the diagnostics share one layout, with Cancel and the main action in the title bar. The main window is kept wide enough for a device row.</li>
+          <li>The description in the About dialog is translated, and mentions the iPhone and the iPad.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.2" date="2026-12-26">
       <description>
         <p>Copied images now always reach the device, and the on-screen controls no longer get in the way.</p>
