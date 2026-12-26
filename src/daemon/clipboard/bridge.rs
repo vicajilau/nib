@@ -344,7 +344,6 @@ async fn deliver(
 
 #[cfg(test)]
 mod tests {
-    use super::super::protocol::read_clip;
     use super::super::protocol::{Item, TEXT};
     use super::super::server::{tests::connect, ClipboardServer};
     use super::*;
@@ -397,14 +396,14 @@ mod tests {
         }
         let copy = clip(vec![text("last copy wins")]);
         forward(ids[0], &copy);
-        assert_eq!(read_clip(&mut apps[1]).unwrap(), copy);
-        assert_eq!(read_clip(&mut apps[2]).unwrap(), copy);
+        assert_eq!(Clip::read(&mut apps[1]).unwrap(), copy);
+        assert_eq!(Clip::read(&mut apps[2]).unwrap(), copy);
         assert_eq!(*lock(&lasts[1]), Some(copy.clone()));
         assert_eq!(*lock(&lasts[0]), None);
         apps[0]
             .set_read_timeout(Some(Duration::from_millis(200)))
             .unwrap();
-        assert!(read_clip(&mut apps[0]).is_err());
+        assert!(Clip::read(&mut apps[0]).is_err());
         for id in ids {
             leave(id);
         }

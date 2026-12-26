@@ -39,65 +39,6 @@ pub fn is_typeable(keysym: u32) -> bool {
     }
 }
 
-/// Parses a 20-byte binary packet starting with magic header `0x53`.
-///
-/// ### Packet Layout (20 Bytes Little-Endian)
-/// - `[0]`: Magic Header Byte (`0x53` = 'S')
-/// - `[1]`: Event type code (`u8`)
-/// - `[2..4]`: Finger slot ID or flags (`u16` LE)
-/// - `[4..8]`: Parameter 1 (`f32` LE - `norm_x`; for a key, the keysym as a `u32` LE)
-///
-/// Event types `0x10`, `0x11` and `0x12` are a key typed, pressed and released.
-/// - `[8..12]`: Parameter 2 (`f32` LE - `norm_y`)
-/// - `[12..20]`: Stylus pressure and tilt, which nothing on the host can forward yet
-pub fn parse_binary_packet(bytes: &[u8; PACKET_LEN]) -> Option<InputEvent> {
-    if bytes[0] != BINARY_MAGIC_HEADER {
-        return None;
-    }
-
-    let event_type = bytes[1];
-    let slot = u16::from_le_bytes([bytes[2], bytes[3]]) as i32;
-    let param1 = f32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
-    let param2 = f32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
-    match event_type {
-        0x01 => Some(InputEvent::TouchDown {
-            x: param1,
-            y: param2,
-            id: slot,
-        }),
-        0x02 => Some(InputEvent::TouchMove {
-            x: param1,
-            y: param2,
-            id: slot,
-        }),
-        0x03 => Some(InputEvent::TouchUp { id: slot }),
-        0x04 => Some(InputEvent::StylusDown {
-            x: param1,
-            y: param2,
-        }),
-        0x05 => Some(InputEvent::StylusMove {
-            x: param1,
-            y: param2,
-        }),
-        0x06 => Some(InputEvent::StylusUp {
-            x: param1,
-            y: param2,
-        }),
-        // The keysym is a whole number, so it is not read as the float the others are.
-        0x10..=0x12 => {
-            let keysym = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
-            let action = match event_type {
-                0x10 => KeyAction::Typed,
-                0x11 => KeyAction::Down,
-                _ => KeyAction::Up,
-            };
-            is_typeable(keysym).then_some(InputEvent::Key { keysym, action })
-        }
-        0x20 => Some(InputEvent::Visibility { visible: slot != 0 }),
-        _ => None,
-    }
-}
-
 /// Drains every complete packet from the front of `buffer` into a batch of events, leaving any
 /// trailing partial packet in place for the next socket read.
 ///
@@ -123,7 +64,7 @@ fn drain_packets(buffer: &mut Vec<u8>) -> Vec<InputEvent> {
         pkt_bytes.copy_from_slice(&buffer[offset..offset + PACKET_LEN]);
         offset += PACKET_LEN;
 
-        match parse_binary_packet(&pkt_bytes) {
+        match InputEvent::parse(&pkt_bytes) {
             Some(event) => batch.push(event),
             None => tracing::warn!("Invalid binary packet received"),
         }
@@ -283,7 +224,7 @@ mod tests {
                 "hidden" => InputEvent::Visibility { visible: false },
                 other => panic!("unknown input vector {other}"),
             };
-            assert_eq!(parse_binary_packet(&packet), Some(expected), "{}", v[0]);
+            assert_eq!(InputEvent::parse(&packet), Some(expected), "{}", v[0]);
         }
     }
 
@@ -313,14 +254,14 @@ mod tests {
         // A Unicode keysym is far past what a float holds exactly.
         let keysym = 0x0100_0000 + 0x1f600;
         assert_eq!(
-            parse_binary_packet(&key_packet(keysym)),
+            InputEvent::parse(&key_packet(keysym)),
             Some(InputEvent::Key {
                 keysym,
                 action: KeyAction::Typed
             })
         );
         assert_eq!(
-            parse_binary_packet(&key_packet(0x41)),
+            InputEvent::parse(&key_packet(0x41)),
             Some(InputEvent::Key {
                 keysym: 0x41,
                 action: KeyAction::Typed
@@ -372,7 +313,7 @@ mod tests {
             let mut pkt = key_packet(0xffe3);
             pkt[1] = event_type;
             assert_eq!(
-                parse_binary_packet(&pkt),
+                InputEvent::parse(&pkt),
                 Some(InputEvent::Key {
                     keysym: 0xffe3,
                     action
@@ -456,7 +397,7 @@ mod tests {
         pkt[4..8].copy_from_slice(&0.5f32.to_le_bytes()); // x
         pkt[8..12].copy_from_slice(&0.75f32.to_le_bytes()); // y
 
-        let event = parse_binary_packet(&pkt).expect("Should parse touch down packet");
+        let event = InputEvent::parse(&pkt).expect("Should parse touch down packet");
         assert_eq!(
             event,
             InputEvent::TouchDown {
@@ -477,7 +418,7 @@ mod tests {
         pkt[12..16].copy_from_slice(&0.85f32.to_le_bytes()); // pressure
         pkt[16..20].copy_from_slice(&15.0f32.to_le_bytes()); // tilt_x
 
-        let event = parse_binary_packet(&pkt).expect("Should parse stylus down packet");
+        let event = InputEvent::parse(&pkt).expect("Should parse stylus down packet");
         assert_eq!(event, InputEvent::StylusDown { x: 0.25, y: 0.60 });
     }
 
@@ -485,7 +426,7 @@ mod tests {
     fn test_parse_binary_invalid_magic() {
         let mut pkt = [0u8; 20];
         pkt[0] = 0x00; // Invalid magic
-        assert_eq!(parse_binary_packet(&pkt), None);
+        assert_eq!(InputEvent::parse(&pkt), None);
     }
     fn free_port() -> u16 {
         std::net::TcpListener::bind(("127.0.0.1", 0))
@@ -575,11 +516,11 @@ mod tests {
     #[test]
     fn a_visibility_packet_says_whether_the_screen_is_in_view() {
         assert_eq!(
-            parse_binary_packet(&packet(0x20, 1, 0.0, 0.0)),
+            InputEvent::parse(&packet(0x20, 1, 0.0, 0.0)),
             Some(InputEvent::Visibility { visible: true })
         );
         assert_eq!(
-            parse_binary_packet(&packet(0x20, 0, 0.0, 0.0)),
+            InputEvent::parse(&packet(0x20, 0, 0.0, 0.0)),
             Some(InputEvent::Visibility { visible: false })
         );
     }

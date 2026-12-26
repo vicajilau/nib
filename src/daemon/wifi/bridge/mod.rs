@@ -258,7 +258,7 @@ pub fn pair(
 mod tests {
     use super::super::tls::test_server::server_config;
     use super::*;
-    use crate::daemon::mux::{encode, Decoder, Frame};
+    use crate::daemon::mux::{Decoder, Frame};
     use rustls::{ServerConnection, StreamOwned};
     use std::io::Read;
     use std::net::{TcpListener, TcpStream};
@@ -312,17 +312,23 @@ mod tests {
 
         let (addr, tablet_thread) = tablet(&device, None, |tls| {
             assert_eq!(purpose(tls), PURPOSE_STREAM);
-            tls.write_all(&encode(&Frame::Hello(HELLO.to_vec())))
+            tls.write_all(&Frame::Hello(HELLO.to_vec()).encode())
                 .unwrap();
-            tls.write_all(&encode(&Frame::Open {
-                channel: 1,
-                port: 6000,
-            }))
+            tls.write_all(
+                &Frame::Open {
+                    channel: 1,
+                    port: 6000,
+                }
+                .encode(),
+            )
             .unwrap();
-            tls.write_all(&encode(&Frame::Data {
-                channel: 1,
-                payload: b"ping".to_vec(),
-            }))
+            tls.write_all(
+                &Frame::Data {
+                    channel: 1,
+                    payload: b"ping".to_vec(),
+                }
+                .encode(),
+            )
             .unwrap();
             // The PC's reply comes back as a data frame.
             let mut decoder = Decoder::default();
@@ -409,7 +415,7 @@ mod tests {
         let device = Identity::generate("tablet").unwrap();
         let (wire, tablet_thread) = tunnel_to_tablet(&device, |tls| {
             assert_eq!(purpose(tls), PURPOSE_STREAM);
-            tls.write_all(&encode(&Frame::Hello(HELLO.to_vec())))
+            tls.write_all(&Frame::Hello(HELLO.to_vec()).encode())
                 .unwrap();
             tls.flush().unwrap();
             // Stays until the computer closes the link.
