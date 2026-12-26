@@ -2,7 +2,7 @@
 //! it, and hands out what the device copied when it is pasted. It also passes what one device
 //! copies on to the others, so the last copy anywhere is the clipboard everywhere.
 
-use super::protocol::{is_valid, Clip, Item, HTML, MAX_CLIP, PNG, RELAYED, TEXT};
+use super::protocol::{Clip, HTML, PNG, RELAYED};
 use super::server::Outgoing;
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
@@ -10,13 +10,14 @@ use ashpd::desktop::clipboard::{Clipboard, RequestClipboardOptions, SetSelection
 use ashpd::desktop::remote_desktop::RemoteDesktop;
 use ashpd::desktop::Session;
 use futures_util::StreamExt;
-use std::io::{ErrorKind, Read, Write};
-use std::os::fd::{AsRawFd, OwnedFd};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::Receiver;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+mod portal;
+use portal::{deliver, read_selection};
+mod peers;
+use peers::{forward, join, leave};
 
 /// What a portal offers text as, in order of preference.
 const TEXT_TYPES: [&str; 2] = ["text/plain;charset=utf-8", "text/plain"];
@@ -49,36 +50,6 @@ pub type PasteNotice = Arc<dyn Fn() + Send + Sync>;
 /// How soon after a notice another one is held back: a program that is pasted into asks for the
 /// content more than once.
 const NOTICE_EVERY: Duration = Duration::from_secs(2);
-
-/// The devices that share the clipboard right now, so that what one of them copies reaches
-/// the others too: the last copy anywhere is the clipboard everywhere.
-struct Peer {
-    id: u64,
-    outgoing: Outgoing,
-    /// What that bridge moved last, which is told about what it is sent here too.
-    last: Arc<Mutex<Option<Clip>>>,
-}
-
-static PEERS: LazyLock<Mutex<Vec<Peer>>> = LazyLock::new(Mutex::default);
-static NEXT_PEER: AtomicU64 = AtomicU64::new(1);
-
-fn join(outgoing: Outgoing, last: Arc<Mutex<Option<Clip>>>) -> u64 {
-    let id = NEXT_PEER.fetch_add(1, Ordering::SeqCst);
-    lock(&PEERS).push(Peer { id, outgoing, last });
-    id
-}
-
-fn leave(id: u64) {
-    lock(&PEERS).retain(|p| p.id != id);
-}
-
-/// Sends a copy that came from the device `from` to every other device.
-fn forward(from: u64, clip: &Clip) {
-    for peer in lock(&PEERS).iter().filter(|p| p.id != from) {
-        *lock(&peer.last) = Some(clip.clone());
-        peer.outgoing.send(clip);
-    }
-}
 
 /// Keeps the computer's clipboard and the app's in step for as long as it lives.
 pub struct Bridge {
@@ -275,114 +246,6 @@ async fn serve_pastes(ours: String, offered: Arc<Mutex<Option<Clip>>>, notice: P
     }
 }
 
-/// Reads what the portal offers of the `wanted` kinds, as much as fits in [`MAX_CLIP`]. A kind
-/// that is too large or isn't what it says is left out.
-async fn read_selection(
-    clipboard: &Clipboard,
-    session: &Session<RemoteDesktop>,
-    wanted: &[&str],
-) -> Clip {
-    let mut clip = Clip::default();
-    for mime in wanted {
-        let kind = if *mime == "text/plain" { TEXT } else { mime };
-        let room = MAX_CLIP - clip.size();
-        let fd = match clipboard.selection_read(session, mime).await {
-            Ok(fd) => fd,
-            Err(e) => {
-                tracing::info!("The portal wouldn't give the clipboard as {mime}: {e}");
-                continue;
-            }
-        };
-        let data = tokio::task::spawn_blocking(move || read_limited(fd.into(), room)).await;
-        match data {
-            Ok(Ok(Some(data))) if is_valid(kind, &data) => {
-                if !clip.items.iter().any(|i| i.mime == kind) {
-                    clip.items.push(Item {
-                        mime: kind.to_string(),
-                        data,
-                    });
-                }
-            }
-            Ok(Ok(Some(data))) => {
-                tracing::info!("The clipboard as {mime} isn't valid ({} bytes)", data.len());
-            }
-            Ok(Ok(None)) => tracing::info!("The clipboard as {mime} is too large"),
-            Ok(Err(e)) => tracing::info!("Couldn't read the clipboard as {mime}: {e}"),
-            Err(e) => tracing::info!("Couldn't read the clipboard as {mime}: {e}"),
-        }
-    }
-    clip
-}
-
-/// How long the program that owns the clipboard has to start and finish writing it.
-const SOURCE_PATIENCE: Duration = Duration::from_secs(5);
-
-/// Reads all of `fd` if it is at most `limit` bytes.
-///
-/// The portal hands out a pipe that does not block, and the program that owns the clipboard (a
-/// browser, say, with an image) may not have written anything yet when it is first read: that is
-/// an empty pipe, not the end of the data. So an empty pipe is waited on, up to
-/// [`SOURCE_PATIENCE`] in all.
-fn read_limited(fd: OwnedFd, limit: usize) -> std::io::Result<Option<Vec<u8>>> {
-    let deadline = Instant::now() + SOURCE_PATIENCE;
-    let mut file = std::fs::File::from(fd);
-    let mut bytes = Vec::new();
-    let mut chunk = [0u8; 64 * 1024];
-    loop {
-        match file.read(&mut chunk) {
-            Ok(0) => break,
-            Ok(n) => {
-                bytes.extend_from_slice(&chunk[..n]);
-                if bytes.len() > limit {
-                    return Ok(None);
-                }
-            }
-            Err(e) if e.kind() == ErrorKind::Interrupted => {}
-            Err(e) if e.kind() == ErrorKind::WouldBlock => {
-                let left = deadline.saturating_duration_since(Instant::now());
-                if left.is_zero() {
-                    return Err(ErrorKind::TimedOut.into());
-                }
-                wait_until_readable(&file, left);
-            }
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(Some(bytes))
-}
-
-/// Blocks until `file` has something to read or has been closed, or `at_most` has passed.
-fn wait_until_readable(file: &std::fs::File, at_most: Duration) {
-    let mut watched = libc::pollfd {
-        fd: file.as_raw_fd(),
-        events: libc::POLLIN,
-        revents: 0,
-    };
-    let millis = at_most.as_millis().min(i32::MAX as u128) as libc::c_int;
-    // Whatever poll says, the next read tells what happened; an interrupted wait just repeats.
-    // SAFETY: `watched` is one valid `pollfd` and the count passed is 1.
-    unsafe { libc::poll(&mut watched, 1, millis) };
-}
-
-/// Writes `data` to whoever is pasting. Whether it all went is the answer.
-async fn deliver(
-    clipboard: &Clipboard,
-    session: &Session<RemoteDesktop>,
-    serial: u32,
-    data: Vec<u8>,
-) -> bool {
-    let Ok(fd) = clipboard.selection_write(session, serial).await else {
-        return false;
-    };
-    tokio::task::spawn_blocking(move || {
-        std::fs::File::from(OwnedFd::from(fd))
-            .write_all(&data)
-            .is_ok()
-    })
-    .await
-    .unwrap_or(false)
-}
-
 #[cfg(test)]
 mod tests {
     use super::super::protocol::{Item, TEXT};
@@ -390,7 +253,6 @@ mod tests {
     use super::*;
     use crate::daemon::auth::{Token, TOKEN_LEN};
     use std::io::Read;
-    use std::os::fd::FromRawFd;
 
     fn text(s: &str) -> Item {
         Item {
@@ -401,44 +263,6 @@ mod tests {
 
     fn clip(items: Vec<Item>) -> Clip {
         Clip { items }
-    }
-
-    #[test]
-    fn a_source_that_is_slow_to_write_is_waited_for() {
-        let mut ends = [0; 2];
-        // SAFETY: `ends` has room for the two descriptors `pipe2` returns.
-        assert_eq!(
-            unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_NONBLOCK) },
-            0
-        );
-        // SAFETY: both descriptors are new and owned by nothing else.
-        let (reader, writer) =
-            unsafe { (OwnedFd::from_raw_fd(ends[0]), OwnedFd::from_raw_fd(ends[1])) };
-        let source = thread::spawn(move || {
-            thread::sleep(Duration::from_millis(150));
-            let mut writer = std::fs::File::from(writer);
-            writer.write_all(b"the image").unwrap();
-        });
-        assert_eq!(
-            read_limited(reader, 1024).unwrap(),
-            Some(b"the image".to_vec())
-        );
-        source.join().unwrap();
-    }
-
-    #[test]
-    fn data_over_the_limit_is_not_returned() {
-        let mut ends = [0; 2];
-        // SAFETY: as above.
-        assert_eq!(
-            unsafe { libc::pipe2(ends.as_mut_ptr(), libc::O_NONBLOCK) },
-            0
-        );
-        // SAFETY: as above.
-        let (reader, writer) =
-            unsafe { (OwnedFd::from_raw_fd(ends[0]), OwnedFd::from_raw_fd(ends[1])) };
-        std::fs::File::from(writer).write_all(&[1u8; 100]).unwrap();
-        assert_eq!(read_limited(reader, 10).unwrap(), None);
     }
 
     #[test]
