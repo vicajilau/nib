@@ -89,3 +89,18 @@ pub async fn open_link(
         Err(DaemonError::other("Unknown device"))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_device_that_is_not_known_has_no_link() {
+        let token = Token::generate().unwrap();
+        let err = open_link("somebody-else".to_string(), HashMap::new(), token)
+            .await
+            .err()
+            .expect("an unknown device must not open a link");
+        assert!(err.to_string().contains("Unknown device"), "{err}");
+    }
+}

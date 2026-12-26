@@ -340,3 +340,19 @@ impl NibDaemon {
         self.is_streaming = false;
     }
 }
+
+#[cfg(test)]
+mod size_tests {
+    use super::landscape_even;
+
+    #[test]
+    fn a_screen_is_held_in_landscape() {
+        assert_eq!(landscape_even(1200, 2000), (2000, 1200));
+        assert_eq!(landscape_even(2000, 1200), (2000, 1200));
+    }
+
+    #[test]
+    fn the_sides_are_made_even_for_h264() {
+        assert_eq!(landscape_even(1201, 2001), (2000, 1200));
+    }
+}

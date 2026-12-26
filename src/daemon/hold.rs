@@ -21,11 +21,13 @@ impl NibDaemon {
     /// Whether the stream can wait for its link to come back: the link dropped but the display
     /// is still there, so a new link can take its place and the windows stay where they are.
     pub fn can_hold(&self) -> bool {
-        self.is_streaming
-            && self.held_since.is_none()
-            && self.link_target.is_some()
-            && self.lost_wifi_link()
-            && self.portal_alive()
+        can_hold(
+            self.is_streaming,
+            self.held_since.is_some(),
+            self.link_target.is_some(),
+            self.lost_wifi_link(),
+            self.portal_alive(),
+        )
     }
 
     /// Lets go of the dropped link and waits for another. The capture stops, as there is nobody
@@ -81,5 +83,39 @@ impl NibDaemon {
     pub fn is_session_alive(&self) -> bool {
         let link_up = self.link.as_ref().is_none_or(Link::is_alive);
         link_up && self.portal_alive()
+    }
+}
+
+/// Whether a stream can wait for its link: it is running and not already waiting, it knows how to
+/// open the link again, and the link that dropped was a Wi-Fi one while the display is still there.
+fn can_hold(
+    streaming: bool,
+    already_held: bool,
+    can_reopen: bool,
+    lost_wifi_link: bool,
+    portal_alive: bool,
+) -> bool {
+    streaming && !already_held && can_reopen && lost_wifi_link && portal_alive
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_running_stream_that_lost_its_wifi_link_waits_for_a_new_one() {
+        assert!(can_hold(true, false, true, true, true));
+    }
+
+    #[test]
+    fn each_missing_condition_keeps_the_stream_from_waiting() {
+        assert!(!can_hold(false, false, true, true, true), "not streaming");
+        assert!(!can_hold(true, true, true, true, true), "already waiting");
+        assert!(!can_hold(true, false, false, true, true), "cannot reopen");
+        assert!(
+            !can_hold(true, false, true, false, true),
+            "link did not drop"
+        );
+        assert!(!can_hold(true, false, true, true, false), "display is gone");
     }
 }
