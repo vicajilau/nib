@@ -47,6 +47,9 @@ Both must stay true when you change the code they describe. In short:
   its own file named after it (`ClipItem.kt`, `pair_control.dart`, `Computer.swift`). The
   exceptions are a widget with its `State` class, and private helper types, which stay next to
   the code that uses them. Split a file that grows a second public type.
+- **No loose functions**: outside `main`, code lives in a class. A helper that does not need
+  state is a static method of a class named for what it does (`ForgetDialog.confirm`,
+  `Keysym.forCodePoint`), kept `abstract final` when it is never instantiated.
 - **Interfaces and enums**: document the type, and every method of an interface and every
   variant of an enum, saying what it means and when it happens. They are the contract between
   parts of the code, so the reader should not have to read the implementations to learn it.

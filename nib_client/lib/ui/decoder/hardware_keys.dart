@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-import '../../input/typed_keys.dart';
+import '../../input/keysym.dart';
 import '../../network/input_socket_client.dart';
 
 /// Passes the keys of a hardware keyboard on to the computer: the ones the hidden text field
@@ -29,7 +29,7 @@ class HardwareKeys {
     if (!isConnected()) return false;
     final key = event.logicalKey;
 
-    final modifier = keysymForModifier(key);
+    final modifier = Keysym.forModifier(key);
     if (modifier != null) {
       if (event is KeyDownEvent && _held.add(modifier)) {
         socket.sendKeyDown(modifier);
@@ -45,31 +45,31 @@ class HardwareKeys {
 
     final shift =
         HardwareKeyboard.instance.isShiftPressed &&
-        (keysymForSpecialKey(key) != null || _held.isNotEmpty);
-    if (shift) socket.sendKeyDown(keysymShift);
+        (Keysym.forSpecialKey(key) != null || _held.isNotEmpty);
+    if (shift) socket.sendKeyDown(Keysym.shift);
     socket.sendKey(keysym);
-    if (shift) socket.sendKeyUp(keysymShift);
+    if (shift) socket.sendKeyUp(Keysym.shift);
     return true;
   }
 
   int? _keysymFor(KeyEvent event) {
     final key = event.logicalKey;
-    int? keysym = keysymForSpecialKey(key);
+    int? keysym = Keysym.forSpecialKey(key);
     if (keysym == null && _held.isNotEmpty) {
       // A shortcut: the letter is what the key is, not what it would have typed.
-      final codePoint = shortcutCodePoint(key);
-      if (codePoint != null) keysym = keysymForCodePoint(codePoint);
+      final codePoint = Keysym.shortcutCodePoint(key);
+      if (codePoint != null) keysym = Keysym.forCodePoint(codePoint);
     }
     if (keysym == null && !isTypingFieldFocused()) {
       // Typing without the on-screen keyboard: nothing else is taking the text.
       if (key == LogicalKeyboardKey.enter) {
-        keysym = keysymReturn;
+        keysym = Keysym.enter;
       } else if (key == LogicalKeyboardKey.backspace) {
-        keysym = keysymBackSpace;
+        keysym = Keysym.backSpace;
       } else {
         final character = event.character;
         if (character != null && character.runes.length == 1) {
-          keysym = keysymForCodePoint(character.runes.first);
+          keysym = Keysym.forCodePoint(character.runes.first);
         }
       }
     }

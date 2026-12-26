@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nib_client/input/typed_keys.dart';
+import 'package:nib_client/input/keysym.dart';
 import 'package:nib_client/ui/extra_keys_bar.dart';
 
 void main() {
@@ -35,8 +35,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Del'), 200);
     await tester.tap(find.text('Del'));
 
-    expect(modifiers, [keysymControl]);
-    expect(keys, [keysymEscape, keysymLeft, keysymDelete]);
+    expect(modifiers, [Keysym.control]);
+    expect(keys, [Keysym.escape, Keysym.left, Keysym.delete]);
   });
 
   testWidgets('every modifier can be tapped', (tester) async {
@@ -47,7 +47,12 @@ void main() {
       await tester.tap(find.text(label));
     }
 
-    expect(modifiers, [keysymControl, keysymAlt, keysymShift, keysymSuper]);
+    expect(modifiers, [
+      Keysym.control,
+      Keysym.alt,
+      Keysym.shift,
+      Keysym.superKey,
+    ]);
   });
 
   testWidgets('a held modifier looks held', (tester) async {
@@ -61,7 +66,7 @@ void main() {
     }
 
     await tester.pumpWidget(
-      bar(held: {keysymControl}, modifiers: [], keys: []),
+      bar(held: {Keysym.control}, modifiers: [], keys: []),
     );
 
     expect(colorOf('Ctrl'), isNot(colorOf('Alt')));
