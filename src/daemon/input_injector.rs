@@ -286,6 +286,41 @@ impl InputServer {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_shared_vectors_parse_to_the_events_they_name() {
+        use crate::daemon::test_vectors::{of, unhex};
+        for v in of("input") {
+            let packet: [u8; PACKET_LEN] = unhex(v[4]).try_into().unwrap();
+            let slot: i32 = v[1].parse().unwrap();
+            let (first, y): (f32, f32) = (v[2].parse().unwrap_or(0.0), v[3].parse().unwrap());
+            let keysym: u32 = v[2].parse().unwrap_or(0);
+            let key = |action| InputEvent::Key { keysym, action };
+            let expected = match v[0] {
+                "touch_down" => InputEvent::TouchDown {
+                    x: first,
+                    y,
+                    id: slot,
+                },
+                "touch_move" => InputEvent::TouchMove {
+                    x: first,
+                    y,
+                    id: slot,
+                },
+                "touch_up" => InputEvent::TouchUp { id: slot },
+                "stylus_down" => InputEvent::StylusDown { x: first, y },
+                "stylus_move" => InputEvent::StylusMove { x: first, y },
+                "stylus_up" => InputEvent::StylusUp { x: first, y },
+                "key_typed" => key(KeyAction::Typed),
+                "key_down" => key(KeyAction::Down),
+                "key_up" => key(KeyAction::Up),
+                "visible" => InputEvent::Visibility { visible: true },
+                "hidden" => InputEvent::Visibility { visible: false },
+                other => panic!("unknown input vector {other}"),
+            };
+            assert_eq!(parse_binary_packet(&packet), Some(expected), "{}", v[0]);
+        }
+    }
+
     use super::*;
     use std::time::Duration;
 

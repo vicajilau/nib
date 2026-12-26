@@ -209,6 +209,26 @@ mod tests {
     }
 
     #[test]
+    fn the_shared_vectors_give_the_same_commitments_and_codes() {
+        use crate::daemon::test_vectors::{of, unhex};
+        for v in of("commitment") {
+            let nonce: [u8; NONCE_LEN] = unhex(v[0]).try_into().unwrap();
+            assert_eq!(commitment(&nonce).to_vec(), unhex(v[1]), "{}", v[0]);
+        }
+        for v in of("pairing-code") {
+            let fingerprint = |hex: &str| Fingerprint(unhex(hex).try_into().unwrap());
+            let nonce = |hex: &str| -> [u8; NONCE_LEN] { unhex(hex).try_into().unwrap() };
+            let code = pairing_code(
+                &fingerprint(v[0]),
+                &fingerprint(v[1]),
+                &nonce(v[2]),
+                &nonce(v[3]),
+            );
+            assert_eq!(code, v[4], "{}", v[0]);
+        }
+    }
+
+    #[test]
     fn code_depends_on_every_input() {
         let base = pairing_code(&fp(1), &fp(2), &[3; NONCE_LEN], &[4; NONCE_LEN]);
         assert_ne!(

@@ -413,3 +413,76 @@ final class ClipboardProtocolTests: XCTestCase {
     XCTAssertThrowsError(try ClipboardProtocol.decode(from: Script(try ClipboardProtocol.encode(twice))))
   }
 }
+
+/// The vectors in `test-vectors/protocol.txt`, which the host and the Android client check too, so
+/// that all of them keep reading and writing the same bytes.
+final class SharedVectorsTests: XCTestCase {
+  private final class Script: ByteStream {
+    var input: Data
+    init(_ input: Data) { self.input = input }
+    func readExactly(_ count: Int) throws -> Data {
+      guard input.count >= count else { throw LinkError("the connection ended") }
+      defer { input = Data(input.dropFirst(count)) }
+      return Data(input.prefix(count))
+    }
+    func write(_ data: Data) throws {}
+  }
+
+  private func of(_ kind: String) throws -> [[String]] {
+    let file = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("test-vectors/protocol.txt")
+    let found = try String(contentsOf: file, encoding: .utf8)
+      .split(separator: "\n", omittingEmptySubsequences: true)
+      .filter { !$0.hasPrefix("#") }
+      .map { $0.split(separator: "\t", omittingEmptySubsequences: false).map(String.init) }
+      .filter { $0[0] == kind }
+      .map { Array($0.dropFirst()) }
+    XCTAssertFalse(found.isEmpty, "no `\(kind)` vectors")
+    return found
+  }
+
+  private func unhex(_ text: String) -> Data {
+    var data = Data()
+    var index = text.startIndex
+    while index < text.endIndex {
+      let next = text.index(index, offsetBy: 2)
+      data.append(UInt8(text[index..<next], radix: 16)!)
+      index = next
+    }
+    return data
+  }
+
+  func testTheCommitmentsAreTheSame() throws {
+    for v in try of("commitment") {
+      XCTAssertEqual(WifiIdentity.hex(PairingProtocol.commitment(unhex(v[0]))), v[1])
+    }
+  }
+
+  func testThePairingCodesAreTheSame() throws {
+    for v in try of("pairing-code") {
+      XCTAssertEqual(
+        PairingProtocol.code(pc: unhex(v[0]), tablet: unhex(v[1]), noncePc: unhex(v[2]), nonceTablet: unhex(v[3])),
+        v[4])
+    }
+  }
+
+  func testTheCopiesReadAsTheirItemsAndWriteBackTheSameBytes() throws {
+    for v in try of("clipboard-ok") {
+      let wire = unhex(v[0])
+      let items = v[1].split(separator: "|").map { item -> ClipItem in
+        let at = item.lastIndex(of: "=")!
+        return ClipItem(mime: String(item[..<at]), data: unhex(String(item[item.index(after: at)...])))
+      }
+      let clip = try ClipboardProtocol.decode(from: Script(wire))
+      XCTAssertEqual(clip, Clip(items: items), v[1])
+      XCTAssertEqual(try ClipboardProtocol.encode(clip), wire, v[1])
+    }
+  }
+
+  func testTheCopiesThatMustBeRefusedAre() throws {
+    for v in try of("clipboard-bad") {
+      XCTAssertThrowsError(try ClipboardProtocol.decode(from: Script(unhex(v[0]))), v[1])
+    }
+  }
+}

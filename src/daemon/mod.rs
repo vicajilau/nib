@@ -22,6 +22,8 @@ pub mod reconnect;
 pub mod screencast;
 pub mod slots;
 pub mod sync;
+#[cfg(test)]
+mod test_vectors;
 pub mod usb_transport;
 pub mod usbmuxd;
 pub mod virtual_monitor;
