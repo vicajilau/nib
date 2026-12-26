@@ -195,6 +195,33 @@ nav.main details.langs {
   animation: float 7s ease-in-out infinite;
 }
 @keyframes float { 50% { transform: translateY(-10px); } }
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+  list-style: none;
+  margin: 1.4rem 0 0;
+  padding: 0;
+}
+.acts li {
+  padding: .3rem .9rem;
+  border-radius: 999px;
+  border: 1px solid #ffffff2e;
+  font-size: .9rem;
+  font-weight: 600;
+  color: #c9c8cc;
+  background: #ffffff0d;
+  animation: act 16s ease-in-out infinite;
+}
+.acts li:nth-child(2) { animation-delay: 4s; }
+.acts li:nth-child(3) { animation-delay: 8s; }
+.acts li:nth-child(4) { animation-delay: 12s; }
+/* Each one lights up while its part of the scene plays: a quarter of the loop. */
+@keyframes act {
+  0%, 23% { color: #fff; background: #e66100; border-color: #e66100; box-shadow: 0 4px 18px #e6610066; }
+  25%, 100% { color: #c9c8cc; background: #ffffff0d; border-color: #ffffff2e; box-shadow: none; }
+}
 .btn.ghost { background: #ffffff14; border-color: #ffffff38; color: #fff; backdrop-filter: blur(6px); }
 .btn.ghost:hover { background: #ffffff24; filter: none; }
 
@@ -470,6 +497,7 @@ footer.site a { color: var(--muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .aurora i, .hero .illustration, .pulse i, .route b { animation: none; }
+  .acts li { animation: none; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto; }
 }

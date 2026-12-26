@@ -1,70 +1,169 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="t d">
   <title id="t">A desktop monitor with a tablet beside it, extending the desktop</title>
-  <desc id="d">Illustration: the tablet shows the continuation of the desktop wallpaper.</desc>
+  <desc id="d">Illustration: a window is dragged from the monitor onto the tablet, drawn on with a stylus, typed to from the tablet's keyboard, and a copied line is pasted across.</desc>
   <defs>
     <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#613583"/>
       <stop offset="1" stop-color="#a51d2d"/>
     </linearGradient>
-    <clipPath id="mon"><rect x="40" y="40" width="360" height="215" rx="6"/></clipPath>
-    <clipPath id="tab"><rect x="436" y="78" width="168" height="124" rx="6"/></clipPath>
+    <clipPath id="mon"><rect x="30" y="36" width="440" height="262" rx="6"/></clipPath>
+    <clipPath id="tab"><rect x="520" y="104" width="210" height="146" rx="6"/></clipPath>
     <style>
-      .win { animation: drag 9s cubic-bezier(.45,0,.25,1) infinite; }
+      .go { animation-duration: 16s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+      .win { animation-name: drag; }
+      .stroke { stroke-dasharray: 100; animation-name: scribble; animation-timing-function: linear; }
+      .paste { animation-name: pasted; animation-timing-function: linear; }
+      .ripple { animation-name: tap; transform-box: fill-box; transform-origin: center; animation-timing-function: ease-out; }
+      .pen { animation-name: write; animation-timing-function: linear; }
+      .keys { animation-name: slide; }
+      .l1 { animation-name: type1; transform-box: fill-box; transform-origin: left; animation-timing-function: linear; }
+      .l2 { animation-name: type2; transform-box: fill-box; transform-origin: left; animation-timing-function: linear; }
+      .l3 { animation-name: type3; transform-box: fill-box; transform-origin: left; animation-timing-function: linear; }
+      .chip { animation-name: copy; animation-timing-function: ease-in-out; }
       .link { animation: flow 1s linear infinite; }
+      .key { animation: press 1.4s steps(1) infinite; }
+      .key:nth-child(2n) { animation-delay: -.5s; }
+      .key:nth-child(3n) { animation-delay: -.9s; }
+
       @keyframes drag {
-        0%, 14% { transform: translateX(0); }
-        42%, 62% { transform: translateX(330px); }
-        90%, 100% { transform: translateX(0); }
+        0%, 3% { transform: translateX(0); }
+        22%, 92% { transform: translateX(410px); }
+        100% { transform: translateX(0); }
+      }
+      @keyframes scribble {
+        0%, 30% { stroke-dashoffset: 100; opacity: 0; }
+        31% { stroke-dashoffset: 100; opacity: 1; }
+        44%, 94% { stroke-dashoffset: 0; opacity: 1; }
+        99%, 100% { stroke-dashoffset: 0; opacity: 0; }
+      }
+      @keyframes pasted {
+        0%, 89% { opacity: 0; }
+        90%, 94% { opacity: 1; }
+        99%, 100% { opacity: 0; }
+      }
+      @keyframes tap {
+        0%, 26% { transform: scale(.2); opacity: 0; }
+        27% { transform: scale(.2); opacity: .9; }
+        31%, 100% { transform: scale(2.6); opacity: 0; }
+      }
+      @keyframes write {
+        0%, 30% { transform: translate(564px, 160px); opacity: 0; }
+        31% { transform: translate(564px, 160px); opacity: 1; }
+        35% { transform: translate(588px, 140px); }
+        38% { transform: translate(612px, 160px); }
+        41% { transform: translate(636px, 140px); }
+        44% { transform: translate(660px, 160px); opacity: 1; }
+        47%, 100% { transform: translate(676px, 170px); opacity: 0; }
+      }
+      @keyframes slide {
+        0%, 47% { transform: translateY(70px); }
+        51%, 73% { transform: translateY(0); }
+        77%, 100% { transform: translateY(70px); }
+      }
+      @keyframes type1 {
+        0%, 52% { transform: scaleX(0); }
+        58%, 94% { transform: scaleX(1); }
+        98%, 100% { transform: scaleX(0); }
+      }
+      @keyframes type2 {
+        0%, 58% { transform: scaleX(0); }
+        64%, 94% { transform: scaleX(1); }
+        98%, 100% { transform: scaleX(0); }
+      }
+      @keyframes type3 {
+        0%, 64% { transform: scaleX(0); }
+        70%, 94% { transform: scaleX(1); }
+        98%, 100% { transform: scaleX(0); }
+      }
+      @keyframes copy {
+        0%, 76% { transform: translate(380px, 215px); opacity: 0; }
+        78% { transform: translate(380px, 215px); opacity: 1; }
+        84% { transform: translate(500px, 170px); opacity: 1; }
+        88% { transform: translate(590px, 190px); opacity: 1; }
+        90%, 100% { transform: translate(590px, 190px); opacity: 0; }
       }
       @keyframes flow { to { stroke-dashoffset: -10; } }
+      @keyframes press { 0%, 100% { fill: #5e5c64; } 50% { fill: #e66100; } }
+
+      /* Without motion, the scene is shown at its busiest instead of playing. */
       @media (prefers-reduced-motion: reduce) {
-        .win, .link { animation: none; }
-        .win { transform: translateX(330px); }
-        .win.mon { transform: none; }
+        .go, .link, .key { animation: none; }
+        .win { transform: translateX(410px); }
+        .stroke { stroke-dashoffset: 0; opacity: 1; }
+        .paste { opacity: 1; }
+        .ripple, .pen, .chip, .keys { opacity: 0; }
+        .l1, .l2, .l3 { transform: none; }
       }
     </style>
   </defs>
+
   <!-- monitor -->
-  <rect x="30" y="30" width="380" height="235" rx="14" fill="#3d3846"/>
+  <rect x="18" y="24" width="464" height="286" rx="14" fill="#3d3846"/>
   <g clip-path="url(#mon)">
-    <rect x="40" y="40" width="360" height="215" fill="url(#wall)"/>
-    <path d="M40 150C120 170 170 220 250 226S350 214 400 196V255H40z" fill="#e66100"/>
-    <path d="M40 188C110 200 160 236 240 242S350 238 400 224V255H40z" fill="#f8e45c"/>
-    <rect x="40" y="40" width="360" height="22" fill="#241f31" opacity=".85"/>
-    <circle cx="56" cy="51" r="4" fill="#f6f5f4" opacity=".9"/>
-    <rect x="170" y="47" width="60" height="8" rx="4" fill="#f6f5f4" opacity=".7"/>
-    <g class="win mon">
-        <rect x="86" y="96" width="150" height="96" rx="8" fill="#f6f5f4" opacity=".95"/>
-        <rect x="86" y="96" width="150" height="18" rx="8" fill="#deddda"/>
-        <rect x="98" y="128" width="96" height="7" rx="3.5" fill="#c0bfbc"/>
-        <rect x="98" y="144" width="120" height="7" rx="3.5" fill="#c0bfbc"/>
-        <rect x="98" y="160" width="72" height="7" rx="3.5" fill="#c0bfbc"/>
-      </g>
+    <rect x="30" y="36" width="440" height="262" fill="url(#wall)"/>
+    <path d="M30 170C130 190 190 250 290 256S410 244 470 222V298H30z" fill="#e66100"/>
+    <path d="M30 214C110 226 170 268 270 274S410 270 470 254V298H30z" fill="#f8e45c"/>
+    <rect x="30" y="36" width="440" height="20" fill="#241f31" opacity=".85"/>
+    <circle cx="46" cy="46" r="4" fill="#f6f5f4" opacity=".9"/>
+    <rect x="210" y="43" width="60" height="7" rx="3.5" fill="#f6f5f4" opacity=".7"/>
+    <!-- an editor that is typed into from the tablet -->
+    <rect x="252" y="168" width="178" height="92" rx="8" fill="#f6f5f4"/>
+    <path d="M252 176a8 8 0 0 1 8 -8h162a8 8 0 0 1 8 8v8h-178z" fill="#deddda"/>
+    <circle cx="264" cy="176" r="2.6" fill="#e66100"/>
+    <rect class="go l1" x="268" y="198" width="140" height="6" rx="3" fill="#77767b"/>
+    <rect class="go l2" x="268" y="214" width="112" height="6" rx="3" fill="#77767b"/>
+    <rect class="go l3" x="268" y="230" width="126" height="6" rx="3" fill="#77767b"/>
+    <g class="go win">
+      <rect x="90" y="82" width="140" height="70" rx="8" fill="#f6f5f4"/>
+      <path d="M90 90a8 8 0 0 1 8 -8h124a8 8 0 0 1 8 8v8h-140z" fill="#deddda"/>
+      <circle cx="102" cy="90" r="2.6" fill="#e66100"/>
+      <rect x="104" y="106" width="86" height="5" rx="2.5" fill="#c0bfbc"/>
+      <rect x="104" y="140" width="70" height="5" rx="2.5" fill="#c0bfbc"/>
+      <path class="go stroke" pathLength="100" d="M104 126q12 -20 24 0t24 0t24 0t24 0t24 0" fill="none" stroke="#e66100" stroke-width="3.2" stroke-linecap="round"/>
+      <rect class="go paste" x="104" y="140" width="70" height="5" rx="2.5" fill="#e66100"/>
+    </g>
   </g>
-  <path d="M190 265h50l8 40h-66z" fill="#9a9996"/>
-  <rect x="150" y="300" width="130" height="14" rx="7" fill="#77767b"/>
+  <path d="M212 310h56l9 42h-74z" fill="#9a9996"/>
+  <rect x="160" y="346" width="160" height="14" rx="7" fill="#77767b"/>
+
+  <!-- the link -->
+  <path class="link" d="M486 178h18" stroke="#e66100" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
+
   <!-- tablet -->
-  <rect x="426" y="68" width="188" height="144" rx="14" fill="#c0bfbc"/>
-  <rect x="428" y="70" width="184" height="140" rx="12" fill="#f6f5f4"/>
+  <rect x="508" y="92" width="234" height="170" rx="16" fill="#c0bfbc"/>
+  <rect x="510" y="94" width="230" height="166" rx="14" fill="#f6f5f4"/>
   <g clip-path="url(#tab)">
-    <rect x="436" y="78" width="168" height="124" fill="url(#wall)"/>
-    <path d="M436 142C486 152 520 180 570 184S596 180 604 176V202H436z" fill="#e66100"/>
-    <path d="M436 168C480 176 514 196 566 200S596 198 604 196V202H436z" fill="#f8e45c"/>
-    <g transform="translate(36 0)">
-      <g class="win">
-        <rect x="86" y="96" width="150" height="96" rx="8" fill="#f6f5f4" opacity=".95"/>
-        <rect x="86" y="96" width="150" height="18" rx="8" fill="#deddda"/>
-        <rect x="98" y="128" width="96" height="7" rx="3.5" fill="#c0bfbc"/>
-        <rect x="98" y="144" width="120" height="7" rx="3.5" fill="#c0bfbc"/>
-        <rect x="98" y="160" width="72" height="7" rx="3.5" fill="#c0bfbc"/>
+    <rect x="520" y="104" width="210" height="146" fill="url(#wall)"/>
+    <path d="M520 190C560 200 600 226 650 232S710 228 730 224V250H520z" fill="#e66100"/>
+    <path d="M520 216C556 224 596 242 640 246S712 244 730 242V250H520z" fill="#f8e45c"/>
+    <g transform="translate(50 28)"><g class="go win">
+      <rect x="90" y="82" width="140" height="70" rx="8" fill="#f6f5f4"/>
+      <path d="M90 90a8 8 0 0 1 8 -8h124a8 8 0 0 1 8 8v8h-140z" fill="#deddda"/>
+      <circle cx="102" cy="90" r="2.6" fill="#e66100"/>
+      <rect x="104" y="106" width="86" height="5" rx="2.5" fill="#c0bfbc"/>
+      <rect x="104" y="140" width="70" height="5" rx="2.5" fill="#c0bfbc"/>
+      <path class="go stroke" pathLength="100" d="M104 126q12 -20 24 0t24 0t24 0t24 0t24 0" fill="none" stroke="#e66100" stroke-width="3.2" stroke-linecap="round"/>
+      <rect class="go paste" x="104" y="140" width="70" height="5" rx="2.5" fill="#e66100"/>
+    </g></g>
+    <circle class="go ripple" cx="618" cy="160" r="9" fill="#fff" opacity="0"/>
+    <g class="go keys">
+      <rect x="520" y="186" width="210" height="64" fill="#2b2b2e"/>
+      <g fill="#5e5c64">
+        <rect class="key" x="530" y="194" width="22" height="13" rx="3"/><rect class="key" x="556" y="194" width="22" height="13" rx="3"/><rect class="key" x="582" y="194" width="22" height="13" rx="3"/><rect class="key" x="608" y="194" width="22" height="13" rx="3"/><rect class="key" x="634" y="194" width="22" height="13" rx="3"/><rect class="key" x="660" y="194" width="22" height="13" rx="3"/><rect class="key" x="686" y="194" width="22" height="13" rx="3"/>
+        <rect class="key" x="540" y="211" width="22" height="13" rx="3"/><rect class="key" x="566" y="211" width="22" height="13" rx="3"/><rect class="key" x="592" y="211" width="22" height="13" rx="3"/><rect class="key" x="618" y="211" width="22" height="13" rx="3"/><rect class="key" x="644" y="211" width="22" height="13" rx="3"/><rect class="key" x="670" y="211" width="22" height="13" rx="3"/>
+        <rect class="key" x="580" y="228" width="80" height="13" rx="3"/>
       </g>
     </g>
   </g>
-  <!-- link between them -->
-  <path class="link" d="M412 140h12" stroke="#e66100" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
-  <!-- stylus -->
-  <g transform="rotate(32 560 250)">
-    <rect x="552" y="214" width="10" height="84" rx="5" fill="#e9e7ee"/>
-    <path d="M552 214h10l-5 -14z" fill="#9a9996"/>
+
+  <!-- what is copied crosses to the tablet -->
+  <rect class="go chip" x="-11" y="-7" width="22" height="14" rx="4" fill="#e66100" opacity="0"/>
+
+  <!-- the stylus -->
+  <g class="go pen" opacity="0">
+    <g transform="rotate(24)">
+      <path d="M0 0l3 -9h-6z" fill="#9a9996"/>
+      <rect x="-3" y="-47" width="6" height="39" rx="3" fill="#e9e7ee"/>
+    </g>
   </g>
 </svg>
