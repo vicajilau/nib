@@ -134,20 +134,7 @@ impl ConnectionStatusPage {
     /// phone/tablet already disconnected on its end.
     fn close_ended_streams(&self) {
         let imp = self.imp();
-        let ended: Vec<(String, Cause)> = imp
-            .daemons
-            .borrow()
-            .iter()
-            .filter(|(_, d)| d.is_streaming && d.held_for().is_none() && !d.is_session_alive())
-            .map(|(serial, d)| {
-                let cause = if d.lost_wifi_link() {
-                    Cause::Link
-                } else {
-                    Cause::Portal
-                };
-                (serial.clone(), cause)
-            })
-            .collect();
+        let ended = reconcile::ended(&self.stream_facts());
         if ended.is_empty() {
             return;
         }
@@ -189,16 +176,26 @@ impl ConnectionStatusPage {
         });
     }
 
-    /// Stops the streams of devices that were unplugged, except those waiting for a new link.
-    fn close_unplugged_streams(&self, devices: &[String]) {
-        let imp = self.imp();
-        let unplugged: Vec<String> = imp
+    /// What is known of each stream, for deciding what to do with it.
+    fn stream_facts(&self) -> Vec<reconcile::StreamFacts> {
+        self.imp()
             .daemons
             .borrow()
             .iter()
-            .filter(|(s, d)| !devices.contains(s) && d.held_for().is_none())
-            .map(|(s, _)| s.clone())
-            .collect();
+            .map(|(serial, d)| reconcile::StreamFacts {
+                serial: serial.clone(),
+                is_streaming: d.is_streaming,
+                held: d.held_for().is_some(),
+                session_alive: d.is_session_alive(),
+                lost_wifi_link: d.lost_wifi_link(),
+            })
+            .collect()
+    }
+
+    /// Stops the streams of devices that were unplugged, except those waiting for a new link.
+    fn close_unplugged_streams(&self, devices: &[String]) {
+        let imp = self.imp();
+        let unplugged = reconcile::unplugged(&self.stream_facts(), devices);
         if unplugged.is_empty() {
             return;
         }
@@ -264,18 +261,7 @@ impl ConnectionStatusPage {
     /// Shows the devices, grouped as they are, if they differ from what is shown.
     fn show_devices(&self, groups: &[crate::daemon::grouping::Group], infos: &[DeviceInfo]) {
         let imp = self.imp();
-        let views: Vec<GroupView> = groups
-            .iter()
-            .map(|g| GroupView {
-                id: g.id.clone(),
-                members: g
-                    .keys
-                    .iter()
-                    .filter_map(|k| infos.iter().find(|i| &i.serial == k).cloned())
-                    .collect(),
-            })
-            .filter(|v| !v.members.is_empty())
-            .collect();
+        let views = reconcile::views(groups, infos);
         if *imp.cached_device_infos.borrow() != views {
             *imp.cached_device_infos.borrow_mut() = views.clone();
             self.render(&views);
