@@ -68,46 +68,9 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 
 ## Architecture
 
-This is the short version; [ARCHITECTURE.md](ARCHITECTURE.md) goes into how a stream starts, how the link works and how it recovers, and [docs/protocol.md](docs/protocol.md) is the specification of what is sent over the link.
+Nib turns the tablet into a display by capturing a virtual monitor on the computer, sending it to the device as H.264 over one multiplexed link (a USB cable or Wi-Fi), and carrying touch, stylus, keys, sound, the microphone and the clipboard back and forth on the same link.
 
-```mermaid
-graph TD
-    subgraph Host ["Nib Host (Linux Desktop)"]
-        A[GTK4 / Libadwaita UI - Rust] --> B[USB / Wi-Fi link]
-        A --> C[Portal session: ScreenCast + RemoteDesktop]
-        C --> D[GStreamer H.264 encoder]
-        C --> T[libei: touch & stylus injection]
-        A --> K[Portal session: RemoteDesktop keyboard]
-        A --> W[PipeWire: virtual output & input]
-        A --> CP[Portal clipboard]
-    end
-
-    subgraph Transport ["Multiplexed link: USB accessory, usbmuxd cable tunnel or Wi-Fi (TLS 1.3)"]
-        V[Video: host to device]
-        I[Input: device to host]
-        SO[Sound: host to device]
-        MI[Microphone: device to host]
-        CB[Clipboard: both ways]
-    end
-
-    subgraph Client ["Nib Client (Flutter + Kotlin or Swift)"]
-        G["Video decoder - MediaCodec / VideoToolbox"] --> J[Texture]
-        H[InputSocketClient - touch, stylus & keys]
-        P["SpeakerPlayer - AudioTrack / AVAudioEngine"]
-        R["MicSender - AudioRecord / AVAudioEngine"]
-        CS["ClipboardSync - ClipboardManager / UIPasteboard"]
-    end
-
-    D --> V --> G
-    H --> I
-    I --> T
-    I --> K
-    W --> SO --> P
-    R --> MI --> W
-    CP <--> CB <--> CS
-```
-
-Every channel is a connection on a loopback port of the device (6000 video, 6001 input, 6002 sound, 6003 microphone, 6004 clipboard) that the link carries to a port on the computer. Video and input use the per-device port pair described above; sound, microphone and clipboard use a free port the system picks for each stream. A computer or device that doesn't know about a channel just refuses it, so versions with and without sound, typing or the microphone still work together.
+[docs/architecture.md](docs/architecture.md) explains how it is put together, how a stream starts and how the link recovers, and [docs/protocol.md](docs/protocol.md) is the specification of what is sent over it.
 
 ### 1. Host application (Linux)
 
