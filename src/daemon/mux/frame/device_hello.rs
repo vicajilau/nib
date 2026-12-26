@@ -10,3 +10,28 @@ pub struct DeviceHello {
     /// entries: it is never what makes a device trusted. Absent from older apps.
     pub id: Option<String>,
 }
+
+impl DeviceHello {
+    /// Reads the greeting (`key=value` lines), or `None` if what the device needs to say is missing.
+    pub fn parse(payload: &[u8]) -> Option<Self> {
+        let text = String::from_utf8_lossy(payload);
+        let value = |key: &str| {
+            text.lines()
+                .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
+                .map(str::trim)
+        };
+        let (width, height) = (
+            value("width")?.parse().ok()?,
+            value("height")?.parse().ok()?,
+        );
+        Some(Self {
+            name: value("name").unwrap_or_default().to_string(),
+            is_tablet: value("tablet") == Some("1"),
+            width,
+            height,
+            id: value("id")
+                .filter(|id| id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+                .map(str::to_ascii_lowercase),
+        })
+    }
+}

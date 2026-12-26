@@ -1,7 +1,7 @@
 //! The loopback port the device's app talks to: it greets a client that passed the token check,
 //! and passes on what the app copies and what the computer copied.
 
-use super::protocol::{read_clip, Clip, SYNCING};
+use super::protocol::{Clip, SYNCING};
 use crate::daemon::auth::{verify_then, Token};
 use crate::daemon::sync::lock;
 use std::io::{ErrorKind, Write};
@@ -115,7 +115,7 @@ fn listen_to(shared: &Arc<Shared>, mut stream: TcpStream, incoming: Sender<Clip>
     }
     let shared = shared.clone();
     thread::spawn(move || {
-        while let Ok(clip) = read_clip(&mut reader) {
+        while let Ok(clip) = Clip::read(&mut reader) {
             if incoming.send(clip).is_err() {
                 break;
             }
@@ -133,7 +133,7 @@ fn listen_to(shared: &Arc<Shared>, mut stream: TcpStream, incoming: Sender<Clip>
 
 #[cfg(test)]
 pub(super) mod tests {
-    use super::super::protocol::{write_clip, Item, PNG, TEXT};
+    use super::super::protocol::{Item, PNG, TEXT};
     use super::*;
     use crate::daemon::auth::TOKEN_LEN;
     use std::io::Read;
@@ -179,7 +179,7 @@ pub(super) mod tests {
                 data: PNG_BYTES.to_vec(),
             },
         ]);
-        write_clip(&mut app, &from_device).unwrap();
+        from_device.write(&mut app).unwrap();
         assert_eq!(
             received.recv_timeout(Duration::from_secs(5)).unwrap(),
             from_device
@@ -187,7 +187,7 @@ pub(super) mod tests {
 
         let from_computer = clip(vec![text("from the computer")]);
         assert!(outgoing.send(&from_computer));
-        assert_eq!(read_clip(&mut app).unwrap(), from_computer);
+        assert_eq!(Clip::read(&mut app).unwrap(), from_computer);
     }
 
     #[test]

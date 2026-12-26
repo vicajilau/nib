@@ -26,41 +26,22 @@ pub const HEADER: usize = 9;
 /// The kind byte of a data frame on the wire.
 pub(super) const KIND_DATA: u8 = 3;
 
-pub fn encode(frame: &Frame) -> Vec<u8> {
-    let (kind, channel, payload): (u8, u32, Vec<u8>) = match frame {
-        Frame::Hello(p) => (1, 0, p.clone()),
-        Frame::Open { channel, port } => (2, *channel, port.to_le_bytes().to_vec()),
-        Frame::Data { channel, payload } => (KIND_DATA, *channel, payload.clone()),
-        Frame::Close { channel } => (4, *channel, Vec::new()),
-    };
-    let mut out = Vec::with_capacity(HEADER + payload.len());
-    out.push(kind);
-    out.extend_from_slice(&channel.to_le_bytes());
-    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
-    out.extend_from_slice(&payload);
-    out
-}
-
-pub fn parse_hello(payload: &[u8]) -> Option<DeviceHello> {
-    let text = String::from_utf8_lossy(payload);
-    let value = |key: &str| {
-        text.lines()
-            .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
-            .map(str::trim)
-    };
-    let (width, height) = (
-        value("width")?.parse().ok()?,
-        value("height")?.parse().ok()?,
-    );
-    Some(DeviceHello {
-        name: value("name").unwrap_or_default().to_string(),
-        is_tablet: value("tablet") == Some("1"),
-        width,
-        height,
-        id: value("id")
-            .filter(|id| id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit()))
-            .map(str::to_ascii_lowercase),
-    })
+impl Frame {
+    /// The bytes that carry this frame on the wire.
+    pub fn encode(&self) -> Vec<u8> {
+        let (kind, channel, payload): (u8, u32, Vec<u8>) = match self {
+            Frame::Hello(p) => (1, 0, p.clone()),
+            Frame::Open { channel, port } => (2, *channel, port.to_le_bytes().to_vec()),
+            Frame::Data { channel, payload } => (KIND_DATA, *channel, payload.clone()),
+            Frame::Close { channel } => (4, *channel, Vec::new()),
+        };
+        let mut out = Vec::with_capacity(HEADER + payload.len());
+        out.push(kind);
+        out.extend_from_slice(&channel.to_le_bytes());
+        out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        out.extend_from_slice(&payload);
+        out
+    }
 }
 
 #[cfg(test)]
@@ -81,7 +62,7 @@ mod tests {
             },
             Frame::Close { channel: 7 },
         ];
-        let wire: Vec<u8> = frames.iter().flat_map(encode).collect();
+        let wire: Vec<u8> = frames.iter().flat_map(Frame::encode).collect();
         for cut in 0..wire.len() {
             let mut decoder = Decoder::default();
             let mut got = decoder.push(&wire[..cut]).unwrap();
@@ -101,7 +82,8 @@ mod tests {
 
     #[test]
     fn hello_reads_the_device_details() {
-        let hello = parse_hello(b"name=Redmi Pad 2 Pro\ntablet=1\nwidth=2560\nheight=1600\n");
+        let hello =
+            DeviceHello::parse(b"name=Redmi Pad 2 Pro\ntablet=1\nwidth=2560\nheight=1600\n");
         assert_eq!(
             hello,
             Some(DeviceHello {
@@ -112,13 +94,13 @@ mod tests {
                 id: None,
             })
         );
-        assert_eq!(parse_hello(b"name=Phone\n"), None);
+        assert_eq!(DeviceHello::parse(b"name=Phone\n"), None);
     }
 
     #[test]
     fn hello_carries_the_device_id_only_if_well_formed() {
         let with = |id: &str| {
-            parse_hello(format!("name=P\nwidth=1\nheight=2\nid={id}\n").as_bytes())
+            DeviceHello::parse(format!("name=P\nwidth=1\nheight=2\nid={id}\n").as_bytes())
                 .unwrap()
                 .id
         };

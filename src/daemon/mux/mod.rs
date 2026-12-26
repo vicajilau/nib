@@ -11,7 +11,7 @@ mod congestion;
 mod frame;
 
 pub use congestion::{Congestion, SharedCongestion};
-pub use frame::{encode, parse_hello, Decoder, DeviceHello, Frame, HEADER};
+pub use frame::{Decoder, DeviceHello, Frame, HEADER};
 
 use crate::daemon::auth::Token;
 use crate::daemon::sync::lock;
@@ -62,7 +62,7 @@ impl Reader {
     fn handle(&mut self, frame: Frame) {
         match frame {
             Frame::Hello(payload) => {
-                if let Some(hello) = parse_hello(&payload) {
+                if let Some(hello) = DeviceHello::parse(&payload) {
                     let _ = self.hello.send(hello);
                 }
             }
@@ -77,7 +77,7 @@ impl Reader {
     }
 
     fn refuse(&self, channel: u32) {
-        let _ = self.to_link.send(encode(&Frame::Close { channel }));
+        let _ = self.to_link.send(Frame::Close { channel }.encode());
     }
 
     /// Connects the device's new connection to the local port it asks for, or refuses it.
@@ -128,17 +128,18 @@ impl Reader {
                 if n == 0 {
                     break;
                 }
-                let data = encode(&Frame::Data {
+                let data = Frame::Data {
                     channel,
                     payload: buf[..n].to_vec(),
-                });
+                }
+                .encode();
                 backlog.add(data.len());
                 if tx.send(data).is_err() {
                     return;
                 }
             }
             if lock(&table).remove(&channel).is_some() {
-                let _ = tx.send(encode(&Frame::Close { channel }));
+                let _ = tx.send(Frame::Close { channel }.encode());
             }
         })
     }
@@ -325,7 +326,7 @@ mod tests {
             move |bytes: &[u8]| out_tx.send(bytes.to_vec()).map_err(std::io::Error::other),
             move |stop, on_data| {
                 for frame in &frames {
-                    on_data(&encode(frame));
+                    on_data(&frame.encode());
                 }
                 while !stop.load(Ordering::Relaxed) {
                     thread::sleep(Duration::from_millis(5));
@@ -472,7 +473,7 @@ mod tests {
         }
 
         fn send(&self, frame: Frame) {
-            self.to_mux.send(encode(&frame)).unwrap();
+            self.to_mux.send(frame.encode()).unwrap();
         }
     }
 
@@ -587,9 +588,7 @@ mod tests {
     fn the_hello_reaches_the_receiver_even_when_split() {
         let (_listener, ports) = listener();
         let mut live = Live::start(ports);
-        let wire = encode(&Frame::Hello(
-            b"name=Pad\ntablet=1\nwidth=1200\nheight=1920\n".to_vec(),
-        ));
+        let wire = Frame::Hello(b"name=Pad\ntablet=1\nwidth=1200\nheight=1920\n".to_vec()).encode();
         let (a, b) = wire.split_at(wire.len() / 2);
         live.to_mux.send(a.to_vec()).unwrap();
         live.to_mux.send(b.to_vec()).unwrap();
@@ -633,10 +632,13 @@ mod tests {
             |stop, on_data| {
                 // An unmapped port makes the multiplexer answer with a Close, which cannot be
                 // written.
-                on_data(&encode(&Frame::Open {
-                    channel: 1,
-                    port: 7777,
-                }));
+                on_data(
+                    &Frame::Open {
+                        channel: 1,
+                        port: 7777,
+                    }
+                    .encode(),
+                );
                 while !stop.load(Ordering::Relaxed) {
                     thread::sleep(Duration::from_millis(5));
                 }
@@ -668,10 +670,13 @@ mod tests {
                 Ok(())
             },
             |stop, on_data| {
-                on_data(&encode(&Frame::Open {
-                    channel: 1,
-                    port: 6000,
-                }));
+                on_data(
+                    &Frame::Open {
+                        channel: 1,
+                        port: 6000,
+                    }
+                    .encode(),
+                );
                 while !stop.load(Ordering::Relaxed) {
                     thread::sleep(Duration::from_millis(5));
                 }

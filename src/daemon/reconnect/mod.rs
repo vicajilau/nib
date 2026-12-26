@@ -24,40 +24,9 @@ pub const SETTLE: Duration = Duration::from_secs(8);
 /// withdrawn its old announcement and the new one is what is seen.
 pub const LET_GO: Duration = Duration::from_secs(3);
 
-pub fn judge(s: &Situation) -> Verdict {
-    let comes_back = s.explained_by_away || (s.cause == Cause::Link && s.auto_reconnect);
-    if !comes_back {
-        return if s.elapsed > SETTLE {
-            Verdict::Report
-        } else {
-            Verdict::Wait
-        };
-    }
-    if s.elapsed > GIVE_UP {
-        return Verdict::GiveUp;
-    }
-    let let_go = s.explained_by_away || s.elapsed >= LET_GO;
-    if !s.away_now && s.reachable && let_go {
-        Verdict::Start
-    } else {
-        Verdict::Wait
-    }
-}
-
 /// How long a stream waits for its link to come back with the display kept, before it is
 /// stopped and made again from scratch.
 pub const HOLD: Duration = Duration::from_secs(60);
-
-/// `elapsed` is the time since the link dropped; `reachable`, whether the device can be reached.
-pub fn judge_hold(elapsed: Duration, reachable: bool, away_now: bool) -> HoldVerdict {
-    if elapsed >= HOLD {
-        HoldVerdict::GiveUp
-    } else if reachable && !away_now && elapsed >= LET_GO {
-        HoldVerdict::Attach
-    } else {
-        HoldVerdict::Wait
-    }
-}
 
 #[cfg(test)]
 mod tests {
@@ -76,12 +45,12 @@ mod tests {
 
     #[test]
     fn a_dropped_link_is_restarted_once_the_device_is_back() {
-        assert_eq!(judge(&link_dropped(5)), Verdict::Start);
+        assert_eq!(link_dropped(5).judge(), Verdict::Start);
     }
 
     #[test]
     fn a_dropped_link_is_left_alone_for_a_moment() {
-        assert_eq!(judge(&link_dropped(1)), Verdict::Wait);
+        assert_eq!(link_dropped(1).judge(), Verdict::Wait);
     }
 
     #[test]
@@ -90,7 +59,7 @@ mod tests {
             reachable: false,
             ..link_dropped(120)
         };
-        assert_eq!(judge(&s), Verdict::Wait);
+        assert_eq!(s.judge(), Verdict::Wait);
     }
 
     #[test]
@@ -99,7 +68,7 @@ mod tests {
             reachable: false,
             ..link_dropped(601)
         };
-        assert_eq!(judge(&s), Verdict::GiveUp);
+        assert_eq!(s.judge(), Verdict::GiveUp);
     }
 
     #[test]
@@ -108,12 +77,12 @@ mod tests {
             auto_reconnect: false,
             ..link_dropped(9)
         };
-        assert_eq!(judge(&s), Verdict::Report);
+        assert_eq!(s.judge(), Verdict::Report);
         let s = Situation {
             auto_reconnect: false,
             ..link_dropped(2)
         };
-        assert_eq!(judge(&s), Verdict::Wait);
+        assert_eq!(s.judge(), Verdict::Wait);
     }
 
     #[test]
@@ -122,7 +91,7 @@ mod tests {
             cause: Cause::Portal,
             ..link_dropped(20)
         };
-        assert_eq!(judge(&s), Verdict::Report);
+        assert_eq!(s.judge(), Verdict::Report);
     }
 
     #[test]
@@ -134,7 +103,7 @@ mod tests {
                 auto_reconnect: false,
                 ..link_dropped(1)
             };
-            assert_eq!(judge(&s), Verdict::Start);
+            assert_eq!(s.judge(), Verdict::Start);
         }
     }
 
@@ -145,27 +114,30 @@ mod tests {
             away_now: true,
             ..link_dropped(30)
         };
-        assert_eq!(judge(&s), Verdict::Wait);
+        assert_eq!(s.judge(), Verdict::Wait);
         let s = Situation {
             away_now: true,
             ..link_dropped(30)
         };
-        assert_eq!(judge(&s), Verdict::Wait);
+        assert_eq!(s.judge(), Verdict::Wait);
     }
 
     #[test]
     fn a_held_stream_takes_a_new_link_once_the_device_is_back() {
         let secs = Duration::from_secs;
-        assert_eq!(judge_hold(secs(1), true, false), HoldVerdict::Wait);
-        assert_eq!(judge_hold(secs(5), true, false), HoldVerdict::Attach);
-        assert_eq!(judge_hold(secs(5), false, false), HoldVerdict::Wait);
-        assert_eq!(judge_hold(secs(5), true, true), HoldVerdict::Wait);
+        assert_eq!(HoldVerdict::judge(secs(1), true, false), HoldVerdict::Wait);
+        assert_eq!(
+            HoldVerdict::judge(secs(5), true, false),
+            HoldVerdict::Attach
+        );
+        assert_eq!(HoldVerdict::judge(secs(5), false, false), HoldVerdict::Wait);
+        assert_eq!(HoldVerdict::judge(secs(5), true, true), HoldVerdict::Wait);
     }
 
     #[test]
     fn a_held_stream_is_given_up_after_a_while_whatever_the_device_does() {
         let late = HOLD + Duration::from_secs(1);
-        assert_eq!(judge_hold(late, true, false), HoldVerdict::GiveUp);
-        assert_eq!(judge_hold(late, false, false), HoldVerdict::GiveUp);
+        assert_eq!(HoldVerdict::judge(late, true, false), HoldVerdict::GiveUp);
+        assert_eq!(HoldVerdict::judge(late, false, false), HoldVerdict::GiveUp);
     }
 }

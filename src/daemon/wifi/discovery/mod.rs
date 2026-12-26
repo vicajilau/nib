@@ -7,7 +7,6 @@
 use crate::daemon::sync::lock;
 use mdns_sd::{ServiceDaemon, ServiceEvent};
 use std::collections::HashMap;
-use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -15,43 +14,6 @@ mod found;
 pub use found::Found;
 
 const SERVICE: &str = "_nib._tcp.local.";
-
-/// Turns what an advertisement carries into a `Found`, or nothing if it is malformed.
-pub fn parse_found(
-    fullname: &str,
-    port: u16,
-    addresses: &[Ipv4Addr],
-    id: Option<&str>,
-    pair: Option<&str>,
-    name: Option<&str>,
-) -> Option<Found> {
-    let id = id?;
-    if id.len() != 16 || !id.bytes().all(|b| b.is_ascii_hexdigit()) || port == 0 {
-        return None;
-    }
-    // Prefer a routable address over a link-local one.
-    let address = addresses
-        .iter()
-        .find(|a| !a.is_link_local() && !a.is_loopback() && !a.is_unspecified())
-        .or_else(|| addresses.first())?;
-    let name = name
-        .map(|n| {
-            n.chars()
-                .filter(|c| !c.is_control())
-                .take(64)
-                .collect::<String>()
-                .trim()
-                .to_string()
-        })
-        .filter(|n| !n.is_empty());
-    Some(Found {
-        fullname: fullname.to_string(),
-        id: id.to_ascii_lowercase(),
-        pairing: pair == Some("1"),
-        name,
-        addr: SocketAddr::from((*address, port)),
-    })
-}
 
 /// Keeps a list of the Nib apps on the network up to date in the background.
 pub struct Discovery {
@@ -73,7 +35,7 @@ impl Discovery {
                         ServiceEvent::ServiceResolved(service) => {
                             let addresses =
                                 service.get_addresses_v4().into_iter().collect::<Vec<_>>();
-                            let parsed = parse_found(
+                            let parsed = Found::parse(
                                 service.get_fullname(),
                                 service.get_port(),
                                 &addresses,
@@ -119,11 +81,12 @@ impl Drop for Discovery {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::net::Ipv4Addr;
 
     const ID: &str = "0123456789abcdef";
 
     fn parse(id: Option<&str>, pair: Option<&str>, name: Option<&str>) -> Option<Found> {
-        parse_found(
+        Found::parse(
             "Nib._nib._tcp.local.",
             4000,
             &[Ipv4Addr::new(169, 254, 1, 1), Ipv4Addr::new(192, 168, 1, 9)],
@@ -155,9 +118,9 @@ mod tests {
         assert!(parse(None, None, None).is_none());
         assert!(parse(Some("short"), None, None).is_none());
         assert!(parse(Some("zzzzzzzzzzzzzzzz"), None, None).is_none());
-        let no_port = parse_found("x", 0, &[Ipv4Addr::LOCALHOST], Some(ID), None, None);
+        let no_port = Found::parse("x", 0, &[Ipv4Addr::LOCALHOST], Some(ID), None, None);
         assert!(no_port.is_none());
-        let no_address = parse_found("x", 4000, &[], Some(ID), None, None);
+        let no_address = Found::parse("x", 4000, &[], Some(ID), None, None);
         assert!(no_address.is_none());
     }
 

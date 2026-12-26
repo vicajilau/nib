@@ -1,5 +1,5 @@
 use super::Shared;
-use crate::daemon::clipboard::protocol::{write_clip, Clip};
+use crate::daemon::clipboard::protocol::Clip;
 use crate::daemon::sync::lock;
 use std::net::Shutdown;
 use std::sync::Arc;
@@ -16,7 +16,7 @@ impl Outgoing {
         let Some(stream) = client.as_mut() else {
             return false;
         };
-        if write_clip(stream, clip).is_ok() {
+        if clip.write(stream).is_ok() {
             return true;
         }
         if let Some(stream) = client.take() {

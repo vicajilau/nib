@@ -47,12 +47,12 @@ impl ConnectionStatusPage {
         });
     }
 
-    /// Settles the streams that ended without the user stopping them, as `reconnect::judge`
+    /// Settles the streams that ended without the user stopping them, as `Situation::judge`
     /// decides: those the computer's lock or sleep explains, and Wi-Fi links that dropped when
     /// the user asked for them to be reconnected, are started again once the device can be
     /// reached; a device that doesn't return soon is given up on; the others are reported.
     fn restart_after_away(&self, devices: &[String]) {
-        use crate::daemon::reconnect::{judge, Situation, Verdict};
+        use crate::daemon::reconnect::{Situation, Verdict};
         let imp = self.imp();
         let auto_reconnect = imp.reconnect_row.is_active();
         let mut to_start = Vec::new();
@@ -60,14 +60,15 @@ impl ConnectionStatusPage {
         {
             let mut waiting = imp.to_restart.borrow_mut();
             waiting.retain(|serial, closed| {
-                let verdict = judge(&Situation {
+                let verdict = Situation {
                     cause: closed.cause,
                     elapsed: closed.at.elapsed(),
                     explained_by_away: crate::daemon::away::explains_a_closed_stream(closed.at),
                     away_now: crate::daemon::away::is_away(),
                     reachable: devices.contains(serial) && crate::daemon::is_available(serial),
                     auto_reconnect,
-                });
+                }
+                .judge();
                 match verdict {
                     Verdict::Wait => true,
                     Verdict::GiveUp => false,

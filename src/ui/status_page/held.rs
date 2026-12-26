@@ -32,7 +32,7 @@ impl ConnectionStatusPage {
     /// up when it takes too long or the screen changed size, and makes the stream again from
     /// scratch, as for any other dropped link.
     pub(super) fn settle_held_streams(&self, devices: &[String]) {
-        use crate::daemon::reconnect::{judge_hold, HoldVerdict};
+        use crate::daemon::reconnect::HoldVerdict;
         let imp = self.imp();
         let away_now = crate::daemon::away::is_away();
         let mut attach = Vec::new();
@@ -45,7 +45,7 @@ impl ConnectionStatusPage {
                 continue;
             }
             let reachable = devices.contains(serial) && crate::daemon::is_available(serial);
-            match judge_hold(elapsed, reachable, away_now) {
+            match HoldVerdict::judge(elapsed, reachable, away_now) {
                 HoldVerdict::Wait => {}
                 HoldVerdict::Attach => attach.push(serial.clone()),
                 HoldVerdict::GiveUp => give_up.push(serial.clone()),
