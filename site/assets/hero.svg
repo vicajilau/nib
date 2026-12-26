@@ -64,7 +64,7 @@
   <path class="link" d="M412 140h12" stroke="#e66100" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
   <!-- stylus -->
   <g transform="rotate(32 560 250)">
-    <rect x="552" y="214" width="10" height="84" rx="5" fill="#241f31"/>
+    <rect x="552" y="214" width="10" height="84" rx="5" fill="#e9e7ee"/>
     <path d="M552 214h10l-5 -14z" fill="#9a9996"/>
   </g>
 </svg>

@@ -34,15 +34,21 @@
 
   <main>
     <section class="hero">
+      <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wrap">
         <h1>{{your_tablet_as_a}}</h1>
         <p class="lead">{{nib_turns_an_android}}</p>
         <div class="buttons">
           <a class="btn primary" href="#install">{{install_nib}}</a>
-          <a class="btn" href="https://github.com/vicajilau/nib">{{view_on_github}}</a>
+          <a class="btn ghost" href="https://github.com/vicajilau/nib">{{view_on_github}}</a>
         </div>
         <p class="note">{{free_and_open_source}}</p>
-        <img class="illustration" src="{{root}}assets/hero.svg" alt="{{hero_alt}}" width="640" height="360">
+        <ul class="chips" aria-hidden="true">
+          <li>H.264</li><li>TLS 1.3</li><li>USB · Wi-Fi</li><li>GPL-3.0</li>
+        </ul>
+        <div class="stage">
+          <img class="illustration" src="{{root}}assets/hero.svg" alt="{{hero_alt}}" width="640" height="360">
+        </div>
       </div>
     </section>
 
@@ -50,11 +56,12 @@
       <div class="wrap">
         <h2>{{made_to_feel_like}}</h2>
         <p class="sub">{{nib_streams_a_new}}</p>
-        <div class="grid">
-          <div class="card">
+        <div class="grid bento">
+          <div class="card wide latency">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
             <h3>{{low_latency}}</h3>
             <p>{{hardware_accelerated_h_264}}</p>
+            <div class="pulse" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           </div>
           <div class="card">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
@@ -91,10 +98,11 @@
             <h3>{{cable_or_wi_fi}}</h3>
             <p>{{use_the_cable_for}}</p>
           </div>
-          <div class="card">
+          <div class="card wide private">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
             <h3>{{private_by_design}}</h3>
             <p>{{wi_fi_is_encrypted}}</p>
+            <div class="route" aria-hidden="true"><span>PC</span><b></b><em>TLS 1.3</em><b></b><span>&#9645;</span></div>
           </div>
         </div>
       </div>
