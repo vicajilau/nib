@@ -1,0 +1,30 @@
+name: Audit
+
+# Checks the Rust dependencies against the RustSec advisory database. It is separate from CI so
+# that a new advisory, which has nothing to do with a pull request, cannot fail unrelated ones:
+# it runs when the lockfile changes and once a week.
+on:
+  push:
+    branches: [main]
+    paths: [Cargo.lock]
+  pull_request:
+    paths: [Cargo.lock]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  audit:
+    name: Dependency advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      # Fails on a known vulnerability; a crate that is only unmaintained is a warning.
+      - name: Audit
+        run: cargo audit

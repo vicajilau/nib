@@ -51,7 +51,9 @@ Both must stay true when you change the code they describe. In short:
 ## Before opening a PR
 
 CI checks formatting, lints, builds and tests both the host and the client, and that the version
-is declared the same everywhere. Run these locally first:
+is declared the same everywhere. A separate workflow checks the Rust dependencies for known
+vulnerabilities when `Cargo.lock` changes and every Monday; Dependabot proposes the updates.
+Run these locally first:
 
 ```bash
 cargo fmt
