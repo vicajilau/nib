@@ -99,5 +99,9 @@
  "changelog_heading": "Novità di Nib",
  "changelog_sub": "Tutte le versioni di Nib, dalla più recente alla più vecchia. Le note sono in inglese.",
  "changelog_latest": "Ultima",
- "changelog_on_github": "Versione su GitHub"
+ "changelog_on_github": "Versione su GitHub",
+ "device_not_found": "Il mio dispositivo non compare via cavo",
+ "device_not_found_answer": "Scollegalo e ricollegalo dopo aver installato Nib, così la regola udev gli si applica, e apri l'app Nib sul dispositivo. Il debug USB non serve. Se ancora non compare, prova un altro cavo (alcuni servono solo a caricare) oppure usa il Wi-Fi.",
+ "no_wifi_device": "Il mio dispositivo non compare via Wi-Fi",
+ "no_wifi_device_answer": "I due dispositivi devono essere sulla stessa rete, e la rete deve permettere che si vedano: molte reti ospiti e hotspot pubblici non lo permettono. Il dispositivo è visibile solo mentre Nib è aperto sul suo schermo. Associalo una volta, confermando lo stesso codice su entrambi gli schermi; se la rete continua a essere d'intralcio, usa il cavo."
 }

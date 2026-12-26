@@ -99,5 +99,9 @@
  "changelog_heading": "Novidades do Nib",
  "changelog_sub": "Todas as versões do Nib, da mais recente à mais antiga. As notas estão em inglês.",
  "changelog_latest": "Mais recente",
- "changelog_on_github": "Versão no GitHub"
+ "changelog_on_github": "Versão no GitHub",
+ "device_not_found": "O meu dispositivo não aparece por cabo",
+ "device_not_found_answer": "Desligue-o e volte a ligá-lo depois de instalar o Nib, para que a regra udev lhe seja aplicada, e abra a app Nib no dispositivo. A depuração USB não é necessária. Se continuar sem aparecer, experimente outro cabo (alguns só carregam) ou use Wi-Fi.",
+ "no_wifi_device": "O meu dispositivo não aparece por Wi-Fi",
+ "no_wifi_device_answer": "Os dois dispositivos têm de estar na mesma rede, e a rede tem de deixar que se vejam: muitas redes de convidados e pontos de acesso públicos não deixam. O dispositivo só é visível enquanto o Nib está aberto no seu ecrã. Emparelhe-o uma vez, confirmando o mesmo código nos dois ecrãs; se a rede continuar a atrapalhar, use o cabo."
 }

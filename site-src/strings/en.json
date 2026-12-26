@@ -99,5 +99,9 @@
  "changelog_heading": "What's new in Nib",
  "changelog_sub": "Every release of Nib, newest first.",
  "changelog_latest": "Latest",
- "changelog_on_github": "Release on GitHub"
+ "changelog_on_github": "Release on GitHub",
+ "device_not_found": "My device doesn't show up over the cable",
+ "device_not_found_answer": "Unplug it and plug it in again after installing Nib, so the udev rule applies to it, and open the Nib app on the device. No USB debugging is needed. If it still doesn't show up, try another cable (some only charge), or use Wi-Fi.",
+ "no_wifi_device": "My device doesn't show up over Wi-Fi",
+ "no_wifi_device_answer": "Both devices must be on the same network, and the network must let them see each other: many guest networks and public hotspots don't. The device is only visible while Nib is open on its screen. Pair it once, confirming the same code on both screens; if the network still gets in the way, use the cable."
 }
