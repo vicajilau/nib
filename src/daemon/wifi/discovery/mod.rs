@@ -145,4 +145,36 @@ mod tests {
         let found = parse(Some("0123456789ABCDEF"), None, None).unwrap();
         assert_eq!(found.id, "0123456789abcdef");
     }
+
+    mod from_anywhere {
+        use super::*;
+        use proptest::prelude::*;
+
+        proptest! {
+            /// What another machine advertises is read or refused, and a device is only ever
+            /// taken with a well formed id, a port and an address.
+            #[test]
+            fn an_advertisement_is_read_or_refused(
+                fullname in ".{0,40}",
+                port in any::<u16>(),
+                addresses in proptest::collection::vec(any::<[u8; 4]>(), 0..4),
+                id in proptest::option::of(".{0,24}"),
+                pair in proptest::option::of(".{0,4}"),
+                name in proptest::option::of(".{0,200}"),
+            ) {
+                let addresses: Vec<Ipv4Addr> = addresses.into_iter().map(Ipv4Addr::from).collect();
+                if let Some(found) = Found::parse(
+                    &fullname, port, &addresses, id.as_deref(), pair.as_deref(), name.as_deref(),
+                ) {
+                    prop_assert_eq!(found.id.len(), 16);
+                    prop_assert!(port != 0);
+                    prop_assert!(!addresses.is_empty());
+                    if let Some(name) = found.name {
+                        prop_assert!(name.chars().count() <= 64);
+                        prop_assert!(!name.chars().any(char::is_control));
+                    }
+                }
+            }
+        }
+    }
 }
