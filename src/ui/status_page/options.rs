@@ -254,7 +254,7 @@ impl ConnectionStatusPage {
             Some(&i18n::tr("first_start_title").replace("{}", &name)),
             Some(i18n::tr("first_start_body")),
         );
-        dialog.set_content_width(480);
+        form.set_width_request(460);
         dialog.set_extra_child(Some(&form));
         dialog.add_responses(&[
             ("cancel", i18n::tr("forget_cancel")),
