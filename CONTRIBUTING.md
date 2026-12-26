@@ -16,10 +16,10 @@ The host logs at `info`; `RUST_LOG=nib=debug cargo run` shows more of what it do
 Both must stay true when you change the code they describe. In short:
 
 - `src/daemon/` — the streaming. `mod.rs` orchestrates one device's stream (`NibDaemon`);
-  `link.rs`, `mux/`, `usb_transport.rs`, `usbmuxd.rs` and `wifi/` carry it to the device;
-  `virtual_monitor.rs`, `eis.rs`, `keyboard.rs` and `screencast/` are the display, the input
-  and the video; `channels.rs`, `audio.rs`, `mic.rs` and `clipboard/` are the sound, the
-  microphone and the clipboard; `hold.rs`, `reconnect.rs`, `presence.rs` and `monitor_layout/`
+  `link/`, `mux/`, `usb_transport/`, `usbmuxd.rs` and `wifi/` carry it to the device;
+  `virtual_monitor/`, `eis.rs`, `keyboard.rs` and `screencast/` are the display, the input
+  and the video; `channels/`, `audio.rs`, `mic.rs` and `clipboard/` are the sound, the
+  microphone and the clipboard; `hold.rs`, `reconnect/`, `presence/` and `monitor_layout/`
   keep it going through interruptions.
 - `src/ui/` — GTK4/Libadwaita: the main window and its device list (`status_page/`).
 - `src/i18n/` — the app's translations, one file per language, looked up with `tr(key)`; see
@@ -50,7 +50,9 @@ Both must stay true when you change the code they describe. In short:
 - **One public type per file**: each public class, struct, interface, protocol or enum lives in
   its own file named after it (`ClipItem.kt`, `pair_control.dart`, `Computer.swift`). The
   exceptions are a widget with its `State` class, and private helper types, which stay next to
-  the code that uses them. Split a file that grows a second public type.
+  the code that uses them. Split a file that grows a second public type. In Rust, a module that
+  holds several becomes a directory: `mod.rs` keeps the module's main type and re-exports the
+  others, so the paths used elsewhere do not change.
 - **Interfaces and enums**: document the type, and every method of an interface and every
   variant of an enum, saying what it means and when it happens. They are the contract between
   parts of the code, so the reader should not have to read the implementations to learn it.
