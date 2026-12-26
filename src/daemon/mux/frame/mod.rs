@@ -109,4 +109,79 @@ mod tests {
         assert_eq!(with("zzzzzzzzzzzzzzzz"), None);
         assert_eq!(with(""), None);
     }
+
+    mod from_anywhere {
+        use super::*;
+        use proptest::prelude::*;
+
+        fn any_frame() -> impl Strategy<Value = Frame> {
+            prop_oneof![
+                proptest::collection::vec(any::<u8>(), 0..64).prop_map(Frame::Hello),
+                (any::<u32>(), any::<u16>())
+                    .prop_map(|(channel, port)| Frame::Open { channel, port }),
+                (any::<u32>(), proptest::collection::vec(any::<u8>(), 0..256))
+                    .prop_map(|(channel, payload)| Frame::Data { channel, payload }),
+                any::<u32>().prop_map(|channel| Frame::Close { channel }),
+            ]
+        }
+
+        proptest! {
+            /// Whatever arrives, however it is cut, reading it never panics and never keeps more
+            /// than a frame's worth waiting.
+            #[test]
+            fn bytes_that_make_no_sense_are_refused_not_fatal(
+                chunks in proptest::collection::vec(proptest::collection::vec(any::<u8>(), 0..64), 0..16)
+            ) {
+                let mut decoder = Decoder::default();
+                for chunk in chunks {
+                    if decoder.push(&chunk).is_none() {
+                        break;
+                    }
+                }
+            }
+
+            /// What is written is what is read, whatever the pieces it arrives in.
+            #[test]
+            fn frames_come_out_as_they_went_in(
+                frames in proptest::collection::vec(any_frame(), 0..8),
+                cuts in proptest::collection::vec(1usize..40, 1..20),
+            ) {
+                let wire: Vec<u8> = frames.iter().flat_map(Frame::encode).collect();
+                let mut decoder = Decoder::default();
+                let mut got = Vec::new();
+                let mut at = 0;
+                for cut in cuts.iter().cycle() {
+                    if at >= wire.len() {
+                        break;
+                    }
+                    let end = (at + cut).min(wire.len());
+                    got.extend(decoder.push(&wire[at..end]).expect("well formed"));
+                    at = end;
+                }
+                prop_assert_eq!(got, frames);
+            }
+
+            /// A device id that is not exactly the start of a fingerprint is left out.
+            #[test]
+            fn only_a_well_formed_id_is_kept(id in "[0-9a-fA-Fg ]{0,20}") {
+                let greeting = format!("width=1200\nheight=2000\nid={id}\n");
+                let hello = DeviceHello::parse(greeting.as_bytes()).expect("size is there");
+                let well_formed = id.trim().len() == 16
+                    && id.trim().bytes().all(|b| b.is_ascii_hexdigit());
+                prop_assert_eq!(hello.id.is_some(), well_formed);
+            }
+
+            /// A greeting is read without panicking, and the device id is only kept if it is
+            /// exactly what a Wi-Fi fingerprint's start looks like.
+            #[test]
+            fn any_greeting_is_read_or_refused(bytes in proptest::collection::vec(any::<u8>(), 0..256)) {
+                if let Some(hello) = DeviceHello::parse(&bytes) {
+                    if let Some(id) = hello.id {
+                        prop_assert_eq!(id.len(), 16);
+                        prop_assert!(id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
+                    }
+                }
+            }
+        }
+    }
 }

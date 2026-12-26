@@ -356,4 +356,36 @@ mod tests {
         close(at((0.5, 0.0)), (1280.0, 0.0));
         close(at((0.5, 0.95)), (1280.0, 1439.5));
     }
+
+    mod from_anywhere {
+        use super::*;
+        use proptest::prelude::*;
+
+        /// Any number the device sends, including ones that are not numbers.
+        fn any_coordinate() -> impl Strategy<Value = f32> {
+            prop_oneof![
+                -2.0f32..3.0,
+                any::<f32>(),
+                Just(f32::NAN),
+                Just(f32::INFINITY),
+                Just(f32::NEG_INFINITY),
+            ]
+        }
+
+        proptest! {
+            /// A touch never lands outside the output it was meant for, whatever the device says
+            /// and however the output and the stream are shaped.
+            #[test]
+            fn a_position_never_leaves_its_output(
+                origin in (0u32..10_000, 0u32..10_000),
+                size in (1u32..8_000, 1u32..8_000),
+                frame in (1u32..8_000, 1u32..8_000),
+                point in (any_coordinate(), any_coordinate()),
+            ) {
+                let (x, y) = position_in(origin, size, frame, point);
+                prop_assert!(x >= origin.0 as f32 && x < (origin.0 + size.0) as f32, "x = {x}");
+                prop_assert!(y >= origin.1 as f32 && y < (origin.1 + size.1) as f32, "y = {y}");
+            }
+        }
+    }
 }

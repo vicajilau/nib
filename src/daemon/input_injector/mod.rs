@@ -564,4 +564,33 @@ mod tests {
         assert!(presence.try_recv().is_err());
         server.stop();
     }
+
+    mod from_anywhere {
+        use super::*;
+        use proptest::prelude::*;
+
+        proptest! {
+            /// Anything the device sends is read or refused, and what is not Nib's packet is never
+            /// an event.
+            #[test]
+            fn any_packet_is_read_or_refused(bytes in proptest::array::uniform20(any::<u8>())) {
+                let event = InputEvent::parse(&bytes);
+                if bytes[0] != BINARY_MAGIC_HEADER {
+                    prop_assert!(event.is_none());
+                }
+                if let Some(InputEvent::Key { keysym, .. }) = event {
+                    prop_assert!(is_typeable(keysym));
+                }
+            }
+
+            /// Whatever the stream holds, reading it leaves at most the start of one packet.
+            #[test]
+            fn what_is_left_is_less_than_a_packet(
+                mut buffer in proptest::collection::vec(any::<u8>(), 0..400)
+            ) {
+                let _ = drain_packets(&mut buffer);
+                prop_assert!(buffer.len() < PACKET_LEN);
+            }
+        }
+    }
 }
