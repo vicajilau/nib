@@ -74,6 +74,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "替换"),
     ("replace_next", "请在设备上打开 Nib，并从此列表中配对"),
     ("menu_about", "关于 Nib"),
+    ("about_comments", "将你的 Android 平板或手机，或 iPhone 或 iPad，用作第二块显示器"),
     ("menu_diagnostics", "诊断信息"),
     ("reconnect_title", "自动重新连接"),
     ("waiting_for_device", "连接已断开。正在等待设备返回"),

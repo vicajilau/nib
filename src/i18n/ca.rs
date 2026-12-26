@@ -104,6 +104,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "Substitueix"),
     ("replace_next", "Obriu Nib al dispositiu i aparelleu-lo des d'aquesta llista"),
     ("menu_about", "Quant a Nib"),
+    ("about_comments", "Fes servir la teva tauleta o mòbil Android, o el teu iPhone o iPad, com a segona pantalla"),
     ("menu_diagnostics", "Diagnòstic"),
     ("reconnect_title", "Reconnecta sol"),
     ("waiting_for_device", "Connexió perduda. Esperant que el dispositiu torni"),

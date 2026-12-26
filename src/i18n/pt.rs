@@ -59,6 +59,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "Substituir"),
     ("replace_next", "Abra o Nib no dispositivo e pareie-o a partir desta lista"),
     ("menu_about", "Sobre o Nib"),
+    ("about_comments", "Use o seu tablet ou telemóvel Android, ou o seu iPhone ou iPad, como segundo ecrã"),
     ("menu_diagnostics", "Diagnóstico"),
     ("reconnect_title", "Reconectar sozinho"),
     ("waiting_for_device", "Ligação perdida. A aguardar que o dispositivo volte"),

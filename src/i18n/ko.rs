@@ -80,6 +80,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "교체"),
     ("replace_next", "기기에서 Nib를 열고 이 목록에서 페어링하세요"),
     ("menu_about", "Nib 정보"),
+    ("about_comments", "Android 태블릿이나 휴대폰, iPhone 또는 iPad를 보조 디스플레이로 사용하세요"),
     ("menu_diagnostics", "진단 정보"),
     ("reconnect_title", "자동으로 다시 연결"),
     ("waiting_for_device", "연결이 끊어졌습니다. 기기가 돌아오기를 기다리는 중"),

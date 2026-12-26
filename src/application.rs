@@ -230,7 +230,7 @@ impl NibApplication {
             .application_icon(config::APP_ID)
             .developer_name("Vicajilau")
             .version(config::VERSION)
-            .comments("Use your Android tablet or phone as a second display")
+            .comments(i18n::tr("about_comments"))
             .website("https://github.com/vicajilau/nib")
             .issue_url("https://github.com/vicajilau/nib/issues")
             .license_type(gtk4::License::Gpl30)

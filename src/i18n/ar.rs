@@ -74,6 +74,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "استبدال"),
     ("replace_next", "افتح Nib على الجهاز واقرنه من هذه القائمة"),
     ("menu_about", "حول Nib"),
+    ("about_comments", "استخدم جهازك اللوحي أو هاتف Android أو iPhone أو iPad كشاشة ثانية"),
     ("menu_diagnostics", "التشخيص"),
     ("reconnect_title", "إعادة الاتصال تلقائيًا"),
     ("waiting_for_device", "انقطع الاتصال. في انتظار عودة الجهاز"),
