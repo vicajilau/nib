@@ -134,9 +134,205 @@ fn same_scale(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-3
 }
 
+/// Screens and layouts made by hand, for tests here and in what uses them.
+#[cfg(test)]
+pub(in crate::daemon::monitor_layout) mod testing {
+    use super::*;
+
+    /// A screen of `w` by `h` logical pixels at (`x`, `y`), whose monitor is `serial` of `vendor`.
+    /// It can be set to the scales 1, 1.25, 1.5 and 2.
+    pub fn screen(
+        vendor: &str,
+        serial: &str,
+        (x, y, w, h): (i32, i32, i32, i32),
+        scale: f64,
+        primary: bool,
+    ) -> Screen {
+        let id = (
+            "DP-1".to_string(),
+            vendor.to_string(),
+            "product".to_string(),
+            serial.to_string(),
+        );
+        Screen {
+            rect: Rect { x, y, w, h },
+            pixels: (
+                (f64::from(w) * scale).round() as i32,
+                (f64::from(h) * scale).round() as i32,
+            ),
+            scale,
+            scales: vec![1.0, 1.25, 1.5, 2.0],
+            transform: 0,
+            primary,
+            monitors: vec![(id, "mode".to_string(), HashMap::new())],
+        }
+    }
+
+    /// The screen Mutter makes for a screen cast.
+    pub fn extra(at: (i32, i32, i32, i32)) -> Screen {
+        screen(VIRTUAL_VENDOR, "", at, 1.0, false)
+    }
+
+    /// A layout of `screens`, counted by the scale as GNOME does by default.
+    pub fn layout(screens: Vec<Screen>) -> Layout {
+        Layout {
+            layout_mode: 1,
+            serial: 7,
+            screens,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::testing::*;
     use super::*;
+    use crate::daemon::monitor_layout::Arrangement;
+
+    const MAIN: (i32, i32, i32, i32) = (0, 0, 1920, 1080);
+
+    fn main_screen() -> Screen {
+        screen("DEL", "A1", MAIN, 1.0, true)
+    }
+
+    #[test]
+    fn the_extra_screen_is_called_by_what_it_is_and_a_real_one_by_its_monitor() {
+        assert_eq!(extra((1920, 0, 2560, 1600)).key(), "virtual");
+        assert_eq!(main_screen().key(), "DEL product A1");
+    }
+
+    #[test]
+    fn a_screen_is_not_called_by_the_port_it_is_plugged_into() {
+        let mut moved = main_screen();
+        moved.monitors[0].0 .0 = "HDMI-2".to_string();
+        assert_eq!(moved.key(), main_screen().key());
+    }
+
+    #[test]
+    fn nothing_is_arranged_without_a_main_screen() {
+        let layout = layout(vec![
+            screen("DEL", "A1", MAIN, 1.0, false),
+            extra((1920, 0, 2560, 1600)),
+        ]);
+        assert!(layout.arrangement().is_none());
+    }
+
+    #[test]
+    fn nothing_is_arranged_unless_there_is_exactly_one_extra_screen() {
+        assert!(layout(vec![main_screen()]).arrangement().is_none());
+        let two = layout(vec![
+            main_screen(),
+            extra((1920, 0, 100, 100)),
+            extra((0, 1080, 100, 100)),
+        ]);
+        assert!(two.arrangement().is_none());
+    }
+
+    #[test]
+    fn nothing_is_arranged_when_two_screens_cannot_be_told_apart() {
+        let twin = screen("DEL", "A1", (0, 1080, 1920, 1080), 1.0, false);
+        let layout = layout(vec![main_screen(), twin, extra((1920, 0, 2560, 1600))]);
+        assert!(layout.arrangement().is_none());
+    }
+
+    #[test]
+    fn the_arrangement_is_where_each_screen_is_from_the_main_one() {
+        let layout = layout(vec![
+            main_screen(),
+            screen("LG", "B2", (-1280, 200, 1280, 800), 1.5, false),
+            extra((1920, 0, 2560, 1600)),
+        ]);
+        let arrangement = layout.arrangement().unwrap();
+        assert_eq!(arrangement.main, "DEL product A1");
+        assert_eq!(arrangement.places.len(), 3);
+        let at = |key: &str| arrangement.places[key];
+        assert_eq!((at("virtual").x, at("virtual").y), (1920, 0));
+        assert_eq!((at("LG product B2").x, at("LG product B2").y), (-1280, 200));
+        assert_eq!(at("LG product B2").scale, 1.5);
+    }
+
+    #[test]
+    fn the_arrangement_follows_the_main_screen_wherever_it_is() {
+        let at_origin = layout(vec![main_screen(), extra((1920, 0, 2560, 1600))]);
+        let shifted = layout(vec![
+            screen("DEL", "A1", (500, 300, 1920, 1080), 1.0, true),
+            extra((2420, 300, 2560, 1600)),
+        ]);
+        assert_eq!(at_origin.arrangement(), shifted.arrangement());
+    }
+
+    fn wanted(offset: (i32, i32), scale: f64) -> Arrangement {
+        let mut places = std::collections::BTreeMap::new();
+        places.insert(
+            "DEL product A1".to_string(),
+            crate::daemon::monitor_layout::Placement {
+                x: 0,
+                y: 0,
+                scale: 1.0,
+            },
+        );
+        places.insert(
+            "virtual".to_string(),
+            crate::daemon::monitor_layout::Placement {
+                x: offset.0,
+                y: offset.1,
+                scale,
+            },
+        );
+        Arrangement {
+            main: "DEL product A1".to_string(),
+            places,
+        }
+    }
+
+    #[test]
+    fn the_targets_put_each_screen_where_the_arrangement_says() {
+        let layout = layout(vec![main_screen(), extra((1920, 0, 2560, 1600))]);
+        let targets = layout.targets_for(&wanted((-2560, 100), 1.0)).unwrap();
+        let virtual_screen = targets.iter().find(|t| t.key == "virtual").unwrap();
+        assert_eq!(
+            virtual_screen.rect,
+            Rect {
+                x: -2560,
+                y: 100,
+                w: 2560,
+                h: 1600
+            }
+        );
+    }
+
+    #[test]
+    fn a_scale_is_applied_to_the_size_of_the_screen() {
+        let layout = layout(vec![main_screen(), extra((1920, 0, 2560, 1600))]);
+        let targets = layout.targets_for(&wanted((1920, 0), 2.0)).unwrap();
+        let virtual_screen = targets.iter().find(|t| t.key == "virtual").unwrap();
+        assert_eq!(virtual_screen.scale, 2.0);
+        assert_eq!((virtual_screen.rect.w, virtual_screen.rect.h), (1280, 800));
+    }
+
+    #[test]
+    fn a_scale_the_screen_cannot_be_set_to_is_left_as_it_is() {
+        let layout = layout(vec![main_screen(), extra((1920, 0, 2560, 1600))]);
+        let targets = layout.targets_for(&wanted((1920, 0), 1.7)).unwrap();
+        let virtual_screen = targets.iter().find(|t| t.key == "virtual").unwrap();
+        assert_eq!(virtual_screen.scale, 1.0);
+    }
+
+    #[test]
+    fn an_arrangement_for_other_screens_gives_no_targets() {
+        let other_main = layout(vec![
+            screen("LG", "Z9", MAIN, 1.0, true),
+            extra((1920, 0, 2560, 1600)),
+        ]);
+        assert!(other_main.targets_for(&wanted((1920, 0), 1.0)).is_none());
+
+        let one_more = layout(vec![
+            main_screen(),
+            screen("LG", "B2", (0, 1080, 1280, 800), 1.0, false),
+            extra((1920, 0, 2560, 1600)),
+        ]);
+        assert!(one_more.targets_for(&wanted((1920, 0), 1.0)).is_none());
+    }
 
     #[test]
     fn a_screen_takes_up_its_pixels_over_the_scale() {
