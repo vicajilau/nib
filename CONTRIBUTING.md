@@ -89,6 +89,10 @@ flutter test
    whose declarations disagree or whose notes still say `TODO`.
 4. Before tagging, go through [the release checklist](docs/release-checklist.md).
 
+## Security problems
+
+Do not open an issue for a vulnerability: see [the security policy](SECURITY.md).
+
 ## Code of Conduct
 
 This project follows the [GNOME Code of Conduct](https://conduct.gnome.org/).
