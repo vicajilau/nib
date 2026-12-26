@@ -470,9 +470,9 @@ final class SharedVectorsTests: XCTestCase {
   func testTheCopiesReadAsTheirItemsAndWriteBackTheSameBytes() throws {
     for v in try of("clipboard-ok") {
       let wire = unhex(v[0])
-      let items = v[1].split(separator: "|").map { item -> ClipItem in
-        let at = item.lastIndex(of: "=")!
-        return ClipItem(mime: String(item[..<at]), data: unhex(String(item[item.index(after: at)...])))
+      let items = v[1].components(separatedBy: "|").map { (item: String) -> ClipItem in
+        let at = item.range(of: "=", options: .backwards)!
+        return ClipItem(mime: String(item[..<at.lowerBound]), data: unhex(String(item[at.upperBound...])))
       }
       let clip = try ClipboardProtocol.decode(from: Script(wire))
       XCTAssertEqual(clip, Clip(items: items), v[1])
