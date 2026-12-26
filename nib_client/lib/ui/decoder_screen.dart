@@ -9,6 +9,7 @@ import '../network/media_decoder_engine.dart';
 import '../network/wifi_pairing.dart';
 import '../update/update_checker.dart';
 import 'decoder/control_button.dart';
+import 'decoder/controls_handle.dart';
 import 'decoder/hardware_keys.dart';
 import 'decoder/lingering.dart';
 import 'decoder/mic_badge.dart';
@@ -143,7 +144,7 @@ class _DecoderScreenState extends State<DecoderScreen>
     if (mounted) setState(() {});
   }
 
-  /// Shows the keyboard buttons, and lets them fade out again unless the keyboard is up.
+  /// Shows the controls, and lets them fade out again unless the keyboard is up.
   void _showControls() {
     _controls.raise(
       const Duration(seconds: 3),
@@ -243,9 +244,12 @@ class _DecoderScreenState extends State<DecoderScreen>
     super.dispose();
   }
 
-  /// Fades [child] in and out with the keyboard buttons, and takes no touches while hidden.
-  Widget _fading(Widget child) {
-    final visible = _controls.on || _typing.focus.hasFocus;
+  /// Whether the controls are showing: after the tab was touched, and while the keyboard is up.
+  bool get _controlsShown => _controls.on || _typing.focus.hasFocus;
+
+  /// Fades [child] in while [shown] (out, with [inverse]), and takes no touches while it is out.
+  Widget _fading(bool shown, Widget child, {bool inverse = false}) {
+    final visible = shown != inverse;
     return IgnorePointer(
       ignoring: !visible,
       child: AnimatedOpacity(
@@ -264,6 +268,10 @@ class _DecoderScreenState extends State<DecoderScreen>
     final l10n = AppLocalizations.of(context)!;
     final connected = _decoderEngine.isConnected;
     final typing = _typing.focus.hasFocus;
+    // Above the keyboard and the extra keys, so the controls are not covered by them.
+    final controlsBottom =
+        MediaQuery.viewInsetsOf(context).bottom +
+        (typing && _typing.extraKeysShown ? 64.0 : 0.0);
 
     return Scaffold(
       backgroundColor: const Color(0xFF1E1E1E),
@@ -299,57 +307,68 @@ class _DecoderScreenState extends State<DecoderScreen>
               ),
             ),
 
-          // Button that shows the keyboard, to type on the computer.
+          // The tab that brings the controls up. Nothing else does: a touch on the picture is for
+          // the computer.
           if (connected)
             Positioned(
-              top: 24,
-              left: 24,
-              child: _fading(
-                ControlButton(
-                  tooltip: l10n.keyboardTooltip,
-                  icon: Icons.keyboard,
-                  active: typing,
-                  onPressed: () {
-                    _showControls();
-                    _typing.toggleKeyboard();
-                  },
+              right: 0,
+              top: 0,
+              bottom: controlsBottom,
+              child: Center(
+                child: _fading(
+                  _controlsShown,
+                  ControlsHandle(onTap: _showControls),
+                  inverse: true,
                 ),
               ),
             ),
 
-          // Button that opens the touch guide, next to the keyboard button.
+          // The controls: the keyboard, the touch guide and the extra keys while typing.
           if (connected)
             Positioned(
-              top: 24,
-              left: 80,
-              child: _fading(
-                ControlButton(
-                  tooltip: l10n.touchGuide,
-                  icon: Icons.help_outline,
-                  active: _showTouchGuide,
-                  onPressed: () {
-                    _showControls();
-                    setState(() => _showTouchGuide = !_showTouchGuide);
-                  },
-                ),
-              ),
-            ),
-
-          // Button that shows or hides the extra keys, while the keyboard is up.
-          if (connected && typing)
-            Positioned(
-              top: 80,
-              left: 24,
-              child: _fading(
-                ExcludeFocus(
-                  child: ControlButton(
-                    tooltip: l10n.extraKeysTooltip,
-                    icon: Icons.more_horiz,
-                    active: _typing.extraKeysShown,
-                    onPressed: () {
-                      _showControls();
-                      _typing.toggleExtraKeys();
-                    },
+              right: 16,
+              top: 0,
+              bottom: controlsBottom,
+              child: Center(
+                child: _fading(
+                  _controlsShown,
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ControlButton(
+                        tooltip: l10n.keyboardTooltip,
+                        icon: Icons.keyboard,
+                        active: typing,
+                        onPressed: () {
+                          _showControls();
+                          _typing.toggleKeyboard();
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      ControlButton(
+                        tooltip: l10n.touchGuide,
+                        icon: Icons.help_outline,
+                        active: _showTouchGuide,
+                        onPressed: () {
+                          _showControls();
+                          setState(() => _showTouchGuide = !_showTouchGuide);
+                        },
+                      ),
+                      if (typing) ...[
+                        const SizedBox(height: 12),
+                        ExcludeFocus(
+                          child: ControlButton(
+                            tooltip: l10n.extraKeysTooltip,
+                            icon: Icons.more_horiz,
+                            active: _typing.extraKeysShown,
+                            onPressed: () {
+                              _showControls();
+                              _typing.toggleExtraKeys();
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -382,7 +401,6 @@ class _DecoderScreenState extends State<DecoderScreen>
 
         return Listener(
           onPointerDown: (e) {
-            if (_decoderEngine.isConnected) _showControls();
             _stylusHandler.handlePointerDown(e, videoBounds);
           },
           onPointerMove: (e) =>
