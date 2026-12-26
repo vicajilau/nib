@@ -86,7 +86,7 @@ impl FrameSender {
         let map = buffer
             .map_readable()
             .map_err(|_| gstreamer::FlowError::Error)?;
-        self.write(map.as_slice());
+        write_frame(&self.client, map.as_slice());
         self.stats.sent(map.as_slice().len(), now);
         self.report(now);
         Ok(gstreamer::FlowSuccess::Ok)
@@ -107,22 +107,89 @@ impl FrameSender {
             );
         }
     }
+}
 
-    /// Writes one frame, with its length in front, to the client, if there is one and it is not
-    /// busy being replaced. A client that can't be written to is let go.
-    fn write(&self, frame: &[u8]) {
-        let Ok(mut guard) = self.client.try_lock() else {
-            return;
-        };
-        if let Some(stream) = guard.as_mut() {
-            let len_bytes = (frame.len() as u32).to_be_bytes();
-            if stream.write_all(&len_bytes).is_err()
-                || stream.write_all(frame).is_err()
-                || stream.flush().is_err()
-            {
-                tracing::warn!("Failed to write frame to video TCP stream; client disconnected");
-                *guard = None;
+/// Writes one frame, with its length in front, to the client, if there is one and it is not busy
+/// being replaced. A client that can't be written to is let go.
+fn write_frame(client: &Mutex<Option<TcpStream>>, frame: &[u8]) {
+    let Ok(mut guard) = client.try_lock() else {
+        return;
+    };
+    if let Some(stream) = guard.as_mut() {
+        let len_bytes = (frame.len() as u32).to_be_bytes();
+        if stream.write_all(&len_bytes).is_err()
+            || stream.write_all(frame).is_err()
+            || stream.flush().is_err()
+        {
+            tracing::warn!("Failed to write frame to video TCP stream; client disconnected");
+            *guard = None;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Read;
+    use std::net::TcpListener;
+
+    fn pair() -> (TcpStream, TcpStream) {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let near = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (far, _) = listener.accept().unwrap();
+        (near, far)
+    }
+
+    #[test]
+    fn a_frame_goes_with_its_length_in_front() {
+        let (near, mut far) = pair();
+        let client = Mutex::new(Some(near));
+        write_frame(&client, b"abc");
+        write_frame(&client, b"de");
+        let mut got = [0u8; 4 + 3 + 4 + 2];
+        far.read_exact(&mut got).unwrap();
+        assert_eq!(&got[..4], &3u32.to_be_bytes());
+        assert_eq!(&got[4..7], b"abc");
+        assert_eq!(&got[7..11], &2u32.to_be_bytes());
+        assert_eq!(&got[11..], b"de");
+        assert!(client.lock().unwrap().is_some());
+    }
+
+    #[test]
+    fn with_no_client_the_frame_is_dropped_quietly() {
+        let client = Mutex::new(None);
+        write_frame(&client, b"abc");
+        assert!(client.lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn a_client_being_replaced_is_not_waited_for() {
+        let (near, mut far) = pair();
+        let client = Mutex::new(Some(near));
+        let busy = client.lock().unwrap();
+        write_frame(&client, b"abc");
+        drop(busy);
+        far.set_nonblocking(true).unwrap();
+        let mut got = [0u8; 1];
+        assert!(
+            far.read(&mut got).is_err(),
+            "nothing should have been written"
+        );
+        assert!(client.lock().unwrap().is_some());
+    }
+
+    #[test]
+    fn a_client_that_went_away_is_let_go() {
+        let (near, far) = pair();
+        drop(far);
+        let client = Mutex::new(Some(near));
+        // The first writes may still be accepted by the system: keep going until it notices.
+        for _ in 0..200 {
+            write_frame(&client, &[0u8; 64 * 1024]);
+            if client.lock().unwrap().is_none() {
+                return;
             }
         }
+        panic!("the client that went away was never let go");
     }
 }
