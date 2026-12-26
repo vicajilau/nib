@@ -1,5 +1,6 @@
 //! Sending the encoded frames to the device, as the link allows.
 
+use super::stats::Stats;
 use crate::daemon::bitrate::{self, Bitrate};
 use crate::daemon::frame_gate::{ask_for_key_frame, FrameGate, Verdict};
 use crate::daemon::mux::SharedCongestion;
@@ -22,6 +23,7 @@ pub(super) struct FrameSender {
     /// Set when the capture starts again after a pause, so the video waits for a key frame.
     resumed: Arc<AtomicBool>,
     client: Arc<Mutex<Option<TcpStream>>>,
+    stats: Stats,
 }
 
 impl FrameSender {
@@ -45,6 +47,7 @@ impl FrameSender {
             congestion,
             resumed,
             client,
+            stats: Stats::new(std::time::Instant::now()),
         }
     }
 
@@ -75,6 +78,8 @@ impl FrameSender {
                 if ask {
                     ask_for_key_frame(appsink.upcast_ref());
                 }
+                self.stats.dropped();
+                self.report(now);
                 return Ok(gstreamer::FlowSuccess::Ok);
             }
         }
@@ -82,7 +87,25 @@ impl FrameSender {
             .map_readable()
             .map_err(|_| gstreamer::FlowError::Error)?;
         self.write(map.as_slice());
+        self.stats.sent(map.as_slice().len(), now);
+        self.report(now);
         Ok(gstreamer::FlowSuccess::Ok)
+    }
+
+    /// Says how the video is doing, every few seconds: with `RUST_LOG=nib=debug` it shows whether
+    /// a stream that is not smooth is short of frames, dropping them, or waiting for the link.
+    fn report(&mut self, now: std::time::Instant) {
+        if let Some(r) = self.stats.report(now) {
+            tracing::debug!(
+                "Video: {:.1} fps sent, {} dropped, {} kbit/s, longest gap {} ms, encoder at {} kbit/s{}",
+                r.fps(),
+                r.dropped,
+                r.kbps,
+                r.longest_gap_ms,
+                self.bitrate.current(),
+                if self.congestion.is_congested() { ", link behind" } else { "" },
+            );
+        }
     }
 
     /// Writes one frame, with its length in front, to the client, if there is one and it is not

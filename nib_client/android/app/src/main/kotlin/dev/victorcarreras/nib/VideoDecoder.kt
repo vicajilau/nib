@@ -2,6 +2,7 @@ package dev.victorcarreras.nib
 
 import android.media.MediaCodec
 import android.media.MediaFormat
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import java.io.DataInputStream
@@ -136,6 +137,8 @@ class VideoDecoder(
 
             if (mediaCodec == null) openCodec(surface, width, height)
             feedCodec(frameData, frameLen)
+            stats.received(SystemClock.elapsedRealtime())
+            report()
         }
     }
 
@@ -178,7 +181,10 @@ class VideoDecoder(
         try {
             while (!Thread.currentThread().isInterrupted) {
                 val outputIndex = codec.dequeueOutputBuffer(bufferInfo, 10_000L)
-                if (outputIndex >= 0) codec.releaseOutputBuffer(outputIndex, true)
+                if (outputIndex >= 0) {
+                    codec.releaseOutputBuffer(outputIndex, true)
+                    stats.shown(SystemClock.elapsedRealtime())
+                }
             }
         } catch (e: IllegalStateException) {
             Log.w(TAG, "Decoder output stopped: ${e.message}")
@@ -198,6 +204,19 @@ class VideoDecoder(
             mediaCodec?.release()
         } catch (_: Exception) {}
         mediaCodec = null
+    }
+
+    private val stats = StreamStats(SystemClock.elapsedRealtime())
+
+    /** Says how the video is doing, every few seconds: `adb logcat -s FlutterNibDecoder`. */
+    private fun report() {
+        val r = stats.report(SystemClock.elapsedRealtime()) ?: return
+        Log.i(
+            TAG,
+            "Video: %.1f fps received, %.1f fps shown, longest gap %d ms received, %d ms shown".format(
+                r.receivedPerSecond, r.shownPerSecond, r.longestReceiveGapMillis, r.longestShowGapMillis,
+            ),
+        )
     }
 
     private companion object {

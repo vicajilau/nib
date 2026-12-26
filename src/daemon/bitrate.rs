@@ -44,8 +44,7 @@ impl Bitrate {
     }
 
     /// The bitrate now in use, in kbit/s.
-    #[cfg(test)]
-    fn current(&self) -> u32 {
+    pub fn current(&self) -> u32 {
         self.current
     }
 

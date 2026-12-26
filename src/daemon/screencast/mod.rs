@@ -6,6 +6,7 @@
 mod clients;
 mod encoder;
 mod sender;
+mod stats;
 
 use crate::daemon::auth::Token;
 use crate::daemon::frame_gate::ask_for_key_frame;
