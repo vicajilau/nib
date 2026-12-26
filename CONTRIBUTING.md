@@ -11,7 +11,7 @@ The host logs at `info`; `RUST_LOG=nib=debug cargo run` shows more of what it do
 
 ## Where things live
 
-[ARCHITECTURE.md](ARCHITECTURE.md) explains how the pieces fit together, and
+[docs/architecture.md](docs/architecture.md) explains how the pieces fit together, and
 [docs/protocol.md](docs/protocol.md) says what the computer and the device send each other.
 Both must stay true when you change the code they describe. In short:
 
