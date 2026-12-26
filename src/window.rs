@@ -46,6 +46,9 @@ glib::wrapper! {
         @implements gtk4::Accessible, gtk4::Buildable, gtk4::ConstraintTarget, gtk4::Native, gtk4::Root, gtk4::ShortcutManager, gio::ActionGroup, gio::ActionMap;
 }
 
+/// The narrowest the window can be made, in pixels.
+const MIN_WIDTH: i32 = 560;
+
 impl NibWindow {
     /// Instantiates a new `NibWindow` attached to the GTK application instance.
     pub fn new(app: &crate::application::NibApplication) -> Self {
@@ -77,6 +80,9 @@ impl NibWindow {
         header_bar.pack_end(&menu_button);
 
         let main_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        // A device's row needs room for its name, its connection, its options and its button; below
+        // this it breaks into a column of letters.
+        main_box.set_width_request(MIN_WIDTH);
         main_box.append(&header_bar);
         main_box.append(&imp.view);
 

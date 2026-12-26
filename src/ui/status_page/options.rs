@@ -250,24 +250,86 @@ impl ConnectionStatusPage {
             .find(|m| m.serial == serial)
             .map_or_else(|| serial.to_string(), |m| m.name.clone());
         let (form, chosen) = options_form(settings::starting_options(), false, |_, _| {});
-        let dialog = adw::AlertDialog::new(
-            Some(&i18n::tr("first_start_title").replace("{}", &name)),
-            Some(i18n::tr("first_start_body")),
-        );
-        form.set_width_request(460);
-        dialog.set_extra_child(Some(&form));
-        dialog.add_responses(&[
-            ("cancel", i18n::tr("forget_cancel")),
-            ("start", i18n::tr("start_stream")),
-        ]);
-        dialog.set_response_appearance("start", adw::ResponseAppearance::Suggested);
-        dialog.set_default_response(Some("start"));
-        dialog.set_close_response("cancel");
-        if dialog.choose_future(Some(self)).await != "start" {
+        if !self.ask_to_start(&name, &form).await {
             return None;
         }
         let options = chosen.get();
         settings::save_device_options(&group, &options);
         Some(options)
+    }
+
+    /// Shows the options of a device that was never set up, with a way to start it or not, and
+    /// says whether the user chose to start it. A dialog of its own, not an alert, so that it
+    /// is as wide as its lines need and gives way when the window is narrow.
+    async fn ask_to_start(&self, name: &str, form: &adw::PreferencesGroup) -> bool {
+        let (tx, rx) = tokio::sync::oneshot::channel::<bool>();
+        let answer = Rc::new(RefCell::new(Some(tx)));
+        let reply = {
+            let answer = answer.clone();
+            move |start: bool| {
+                if let Some(tx) = answer.borrow_mut().take() {
+                    let _ = tx.send(start);
+                }
+            }
+        };
+
+        let dialog = adw::Dialog::new();
+        dialog.set_title(&i18n::tr("first_start_title").replace("{}", name));
+        dialog.set_content_width(480);
+
+        let body = gtk4::Label::new(Some(i18n::tr("first_start_body")));
+        body.set_wrap(true);
+        body.set_xalign(0.0);
+
+        let cancel = gtk4::Button::with_label(i18n::tr("forget_cancel"));
+        let start = gtk4::Button::with_label(i18n::tr("start_stream"));
+        start.add_css_class("suggested-action");
+        let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
+        buttons.set_homogeneous(true);
+        buttons.append(&cancel);
+        buttons.append(&start);
+
+        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 18);
+        for set in [
+            gtk4::Widget::set_margin_top,
+            gtk4::Widget::set_margin_bottom,
+            gtk4::Widget::set_margin_start,
+            gtk4::Widget::set_margin_end,
+        ] {
+            set(content.upcast_ref(), 18);
+        }
+        content.append(&body);
+        content.append(form);
+        content.append(&buttons);
+
+        let scrolled = gtk4::ScrolledWindow::new();
+        scrolled.set_hscrollbar_policy(gtk4::PolicyType::Never);
+        scrolled.set_propagate_natural_height(true);
+        scrolled.set_child(Some(&content));
+        let toolbar = adw::ToolbarView::new();
+        toolbar.add_top_bar(&adw::HeaderBar::new());
+        toolbar.set_content(Some(&scrolled));
+        dialog.set_child(Some(&toolbar));
+        dialog.set_default_widget(Some(&start));
+
+        let (on_start, on_cancel, on_close) = (reply.clone(), reply.clone(), reply);
+        let closing = dialog.downgrade();
+        start.connect_clicked(move |_| {
+            on_start(true);
+            if let Some(dialog) = closing.upgrade() {
+                dialog.close();
+            }
+        });
+        let closing = dialog.downgrade();
+        cancel.connect_clicked(move |_| {
+            on_cancel(false);
+            if let Some(dialog) = closing.upgrade() {
+                dialog.close();
+            }
+        });
+        // Closed any other way, as with Escape or the close button, it is a cancel.
+        dialog.connect_closed(move |_| on_close(false));
+        dialog.present(Some(self));
+        rx.await.unwrap_or(false)
     }
 }
