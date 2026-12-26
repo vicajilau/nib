@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import '../input/typed_keys.dart';
+import '../input/key_sink.dart';
 
 /// Low-latency TCP socket client for transmitting binary input events from mobile device to host daemon.
 class InputSocketClient implements KeySink {

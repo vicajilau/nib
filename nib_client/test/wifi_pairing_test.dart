@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nib_client/network/wifi_pairing.dart';
+import 'package:nib_client/network/paired_computer.dart';
+import 'package:nib_client/network/pairing_result.dart';
+import 'package:nib_client/network/rename_result.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

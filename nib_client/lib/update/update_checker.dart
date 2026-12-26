@@ -2,28 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
-
-/// A newer version of the app, and where to get it.
-class AvailableUpdate {
-  const AvailableUpdate(this.version, this.url);
-
-  /// The version, without a leading `v`, e.g. `0.1.2`.
-  final String version;
-
-  /// A GitHub address to open in the browser: the app itself, or the release page.
-  final String url;
-}
-
-/// What the native side knows about the installed app.
-class InstalledApp {
-  const InstalledApp(this.version, this.installer);
-
-  /// The version name, e.g. `0.1.1`.
-  final String version;
-
-  /// The package that installed the app, or null when it was installed by hand.
-  final String? installer;
-}
+import 'available_update.dart';
 
 /// Tells people about a newer release of the app.
 ///

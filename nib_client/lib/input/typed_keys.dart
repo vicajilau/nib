@@ -59,58 +59,6 @@ List<int> keysForField(String text) {
   return keys;
 }
 
-/// A modifier going down or up on the computer.
-class ModifierChange {
-  const ModifierChange(this.keysym, {required this.down});
-
-  final int keysym;
-  final bool down;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ModifierChange && other.keysym == keysym && other.down == down;
-
-  @override
-  int get hashCode => Object.hash(keysym, down);
-
-  @override
-  String toString() => 'ModifierChange(${down ? 'down' : 'up'} $keysym)';
-}
-
-/// Where the keys typed on the device go: the computer's end of the link.
-abstract interface class KeySink {
-  void sendKey(int keysym);
-  void sendKeyDown(int keysym);
-  void sendKeyUp(int keysym);
-}
-
-/// Modifiers tapped on the device and held on the computer until the key they go with has been
-/// typed: tap Ctrl, then `c`, and Ctrl+C is what the computer gets. Tapping a held one again
-/// lets it go without a key.
-class StickyModifiers {
-  final Set<int> _held = {};
-
-  bool isHeld(int keysym) => _held.contains(keysym);
-
-  bool get isEmpty => _held.isEmpty;
-
-  /// Holds [keysym], or lets it go if it was held. Returns what to tell the computer.
-  List<ModifierChange> toggle(int keysym) {
-    final down = _held.add(keysym);
-    if (!down) _held.remove(keysym);
-    return [ModifierChange(keysym, down: down)];
-  }
-
-  /// Lets go of everything held, as after a key was typed or the keyboard was put away.
-  List<ModifierChange> release() {
-    final changes = [
-      for (final keysym in _held) ModifierChange(keysym, down: false),
-    ];
-    _held.clear();
-    return changes;
-  }
-}
-
 /// The keysym for a key of a hardware keyboard that the text field doesn't take: the ones for
 /// moving around, getting out and the function keys. Null for any other key.
 int? keysymForSpecialKey(LogicalKeyboardKey key) => _specialKeys[key];

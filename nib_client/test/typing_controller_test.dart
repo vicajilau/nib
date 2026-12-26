@@ -5,6 +5,7 @@ import 'package:nib_client/input/typed_keys.dart';
 import 'package:nib_client/ui/decoder/lingering.dart';
 import 'package:nib_client/ui/decoder/typing_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:nib_client/input/key_sink.dart';
 
 class _Sink implements KeySink {
   final List<String> sent = [];
