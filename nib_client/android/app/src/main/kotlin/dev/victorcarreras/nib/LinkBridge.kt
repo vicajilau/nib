@@ -21,7 +21,7 @@ import kotlin.concurrent.thread
  * The video and input sockets the rest of the app connects to are served here, on the same
  * loopback ports (6000 for video, 6001 for input, 6002 for sound and 6003 for the microphone and 6004 for the clipboard). Each connection is carried across the link to the
  * computer, which opens the real connection on its side. The framing matches the host's
- * `mux.rs`.
+ * `mux/frame.rs`.
  *
  * Only one link can be up at a time, since they all serve the same two ports.
  */

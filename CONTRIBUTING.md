@@ -16,7 +16,7 @@ The host logs at `info`; `RUST_LOG=nib=debug cargo run` shows more of what it do
 Both must stay true when you change the code they describe. In short:
 
 - `src/daemon/` — the streaming. `mod.rs` orchestrates one device's stream (`NibDaemon`);
-  `link.rs`, `mux.rs`, `usb_transport.rs`, `usbmuxd.rs` and `wifi/` carry it to the device;
+  `link.rs`, `mux/`, `usb_transport.rs`, `usbmuxd.rs` and `wifi/` carry it to the device;
   `virtual_monitor.rs`, `eis.rs`, `keyboard.rs` and `screencast.rs` are the display, the input
   and the video; `channels.rs`, `audio.rs`, `mic.rs` and `clipboard/` are the sound, the
   microphone and the clipboard; `hold.rs`, `reconnect.rs`, `presence.rs` and `monitor_layout/`

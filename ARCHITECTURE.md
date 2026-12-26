@@ -27,7 +27,7 @@ The device's app listens on **loopback ports of its own** (6000 video, 6001 inpu
 6003 microphone, 6004 clipboard). Every connection it accepts becomes a *channel* on the link,
 and the computer dials the matching local port for each. So the video and input servers on the
 computer are ordinary TCP servers, whatever carries the bytes. That is what
-[`daemon/mux.rs`](src/daemon/mux.rs) does, and it is the same on both ends.
+[`daemon/mux/`](src/daemon/mux/mod.rs) does, and it is the same on both ends.
 
 Three things can carry the link, all feeding the same multiplexer:
 
@@ -78,7 +78,7 @@ does, in order:
 A live screen is worth nothing late, so a link that can't keep up is handled by dropping, not
 by queueing:
 
-- [`mux.rs`](src/daemon/mux.rs) limits how much waits for the link and reports congestion.
+- [`mux/congestion.rs`](src/daemon/mux/congestion.rs) limits how much waits for the link and reports congestion.
 - [`frame_gate.rs`](src/daemon/frame_gate.rs) drops whole frames while the link is behind and
   waits for a key frame before sending again.
 - [`bitrate.rs`](src/daemon/bitrate.rs) cuts the encoder's bitrate at once when the link falls
@@ -136,7 +136,7 @@ stream and starts it again when the app is back.
 | You want to change | Start in |
 | --- | --- |
 | How a stream starts or stops | `daemon/mod.rs` |
-| What goes over the link | `daemon/mux.rs`, [`docs/protocol.md`](docs/protocol.md) |
+| What goes over the link | `daemon/mux/`, [`docs/protocol.md`](docs/protocol.md) |
 | Pairing or trust | `daemon/wifi/pairing.rs`, `trust.rs`, `tls.rs` |
 | Video quality on a bad link | `frame_gate.rs`, `bitrate.rs` |
 | The device list | `ui/status_page/` |
