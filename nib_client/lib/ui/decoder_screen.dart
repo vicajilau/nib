@@ -17,6 +17,7 @@ import 'decoder/typing_controller.dart';
 import 'decoder/update_banner.dart';
 import 'decoder/waiting_view.dart';
 import 'extra_keys_bar.dart';
+import 'wifi/pairing_code_dialog.dart';
 import 'wifi_panel.dart';
 import '../network/pairing_result.dart';
 import '../update/available_update.dart';
