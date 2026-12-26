@@ -19,8 +19,12 @@ mod geometry;
 use dbus::{DisplayConfig, Layout};
 use futures_util::StreamExt;
 use geometry::is_valid_layout;
-use std::collections::BTreeMap;
 use std::time::Duration;
+
+mod arrangement;
+mod placement;
+pub use arrangement::Arrangement;
+pub use placement::Placement;
 
 /// How long to let a burst of changes settle before looking at the layout.
 const SETTLE: Duration = Duration::from_millis(300);
@@ -50,24 +54,6 @@ pub async fn follow(device: String) {
         tokio::time::sleep(SETTLE).await;
         while futures_util::poll!(changes.next()).is_ready() {}
     }
-}
-
-/// Where a screen is relative to the main one, and its scale.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Placement {
-    /// The screen's corner from the main screen's corner.
-    pub x: i32,
-    pub y: i32,
-    pub scale: f64,
-}
-
-/// Where every screen is relative to the main one, and at what scale.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Arrangement {
-    /// The main screen, by its key.
-    pub main: String,
-    /// Each screen, by key.
-    pub places: BTreeMap<String, Placement>,
 }
 
 /// What is known of the arrangement since the extra screen last came.
