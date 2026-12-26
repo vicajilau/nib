@@ -96,15 +96,21 @@ impl FrameSender {
     /// a stream that is not smooth is short of frames, dropping them, or waiting for the link.
     fn report(&mut self, now: std::time::Instant) {
         if let Some(r) = self.stats.report(now) {
-            tracing::debug!(
-                "Video: {:.1} fps sent, {} dropped, {} kbit/s, longest gap {} ms, encoder at {} kbit/s{}",
+            let summary = format!(
+                "{:.1} fps sent, {} dropped, {} kbit/s, longest gap {} ms, encoder at {} kbit/s{}",
                 r.fps(),
                 r.dropped,
                 r.kbps,
                 r.longest_gap_ms,
                 self.bitrate.current(),
-                if self.congestion.is_congested() { ", link behind" } else { "" },
+                if self.congestion.is_congested() {
+                    ", link behind"
+                } else {
+                    ""
+                },
             );
+            tracing::debug!("Video: {summary}");
+            crate::diagnostics::note_video(summary);
         }
     }
 }

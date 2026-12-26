@@ -187,7 +187,7 @@ The permissions GNOME asks for are remembered in `~/.config/nib/portal-tokens`, 
 
 ### If something goes wrong
 
-Choose **Diagnostics** in the main menu: it shows the versions, the desktop, the video encoder, what is connected and the recent log, so you can read it and copy it into an [issue](https://github.com/vicajilau/nib/issues). Serial numbers and fingerprints are shortened, and Nib sends nothing anywhere.
+Choose **Diagnostics** in the main menu: it shows the versions, the desktop, the video encoder, how the video is doing (frames sent and dropped, bitrate), what is connected and the recent log, so you can read it and copy it into an [issue](https://github.com/vicajilau/nib/issues). Serial numbers and fingerprints are shortened, and Nib sends nothing anywhere.
 
 ### One row per device
 
