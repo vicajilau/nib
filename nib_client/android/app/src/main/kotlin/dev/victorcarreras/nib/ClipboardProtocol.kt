@@ -6,22 +6,6 @@ import java.io.IOException
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 
-/** One kind of content of a copy. */
-class ClipItem(val mime: String, val data: ByteArray) {
-    override fun equals(other: Any?) = other is ClipItem && mime == other.mime && data.contentEquals(other.data)
-    override fun hashCode() = 31 * mime.hashCode() + data.contentHashCode()
-}
-
-/** What one copy holds. */
-class Clip(val items: List<ClipItem>) {
-    val size: Int get() = items.sumOf { it.data.size }
-
-    fun dataOf(mime: String): ByteArray? = items.firstOrNull { it.mime == mime }?.data
-
-    override fun equals(other: Any?) = other is Clip && items == other.items
-    override fun hashCode() = items.hashCode()
-}
-
 /**
  * The messages of the clipboard port, matching the host's `clipboard.rs`: a 4-byte big-endian
  * length of the rest, a count of items, and for each item the length of its type and the type,

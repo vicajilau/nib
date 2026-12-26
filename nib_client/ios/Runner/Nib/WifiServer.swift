@@ -2,15 +2,6 @@ import Foundation
 import Network
 import Security
 
-protocol WifiServerListener: AnyObject {
-  /// A computer is pairing: ask the user whether this code matches the one it shows.
-  func onPairingCode(_ code: String, decide: @escaping (Bool) -> Void)
-  func onPairingEnded(success: Bool)
-  func onLinkChanged(connected: Bool)
-  /// The list of paired computers changed without the user doing it here.
-  func onPairedChanged()
-}
-
 /// Lets a computer reach this device over Wi-Fi, over TLS 1.3 with both ends authenticated by
 /// certificate fingerprint. The computer connects to the device, so the computer never opens a
 /// port.

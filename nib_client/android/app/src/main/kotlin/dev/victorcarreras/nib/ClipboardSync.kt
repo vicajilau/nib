@@ -20,14 +20,6 @@ import java.net.Socket
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
-/** What the clipboard needs from the rest of the app. */
-object ClipboardAccess {
-    @Volatile var context: Context? = null
-
-    /** Told when the app comes to the front, the only time Android lets it read the clipboard. */
-    @Volatile var onFocus: (() -> Unit)? = null
-}
-
 /**
  * Shares this device's clipboard with the computer, when the person turned that on there.
  *

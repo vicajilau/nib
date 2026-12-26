@@ -1,20 +1,5 @@
 import Foundation
 
-/// One kind of content of a copy.
-struct ClipItem: Equatable {
-  let mime: String
-  let data: Data
-}
-
-/// What one copy holds.
-struct Clip: Equatable {
-  let items: [ClipItem]
-
-  var size: Int { items.reduce(0) { $0 + $1.data.count } }
-
-  func data(of mime: String) -> Data? { items.first { $0.mime == mime }?.data }
-}
-
 /// The messages of the clipboard port, matching the host's `clipboard.rs` and the Android side:
 /// a 4-byte big-endian length of the rest, a count of items, and for each item the length of its
 /// type and the type, then the 4-byte length of its data and the data. What arrives is checked

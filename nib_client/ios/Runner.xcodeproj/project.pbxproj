@@ -18,6 +18,9 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		5AADA857C4C06FD4B514F0DC /* AnnexB.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7797C23A904AA67CA46BDDD9 /* AnnexB.swift */; };
 		88D9B7573036D51BAD6DB117 /* BlockingConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF11EA7759DF4278AF2DE97 /* BlockingConnection.swift */; };
+		ABD53D96324AE2D798FF4C4E /* Outcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88F9287DCAB221A5605293DA /* Outcome.swift */; };
+		37B3345D461F5AD48C46C6DB /* LinkError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32DE1DF695C13DF2DBC96A77 /* LinkError.swift */; };
+		AD9A58A60F73A114524282CE /* ByteStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0689BF6A8118AA80AC7AF716 /* ByteStream.swift */; };
 		5C62DB9D1A6E42916B6E380A /* DeviceDescription.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA565CC920CFE8D5E1151B4 /* DeviceDescription.swift */; };
 		530AF1AB9DB110A80A1B95C4 /* HandshakeLimiter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73366AC8706296C2348FCF7D /* HandshakeLimiter.swift */; };
 		AFF3292A5507D12DC37CE50D /* LinkBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69805BF5DA95344B3C90B769 /* LinkBridge.swift */; };
@@ -25,13 +28,19 @@
 		8108FD509BF12522C0FAAAF6 /* NibBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40DFE4F6E6F2E9C8B9891AF2 /* NibBridge.swift */; };
 		35B675D32EFABA64E8479F1D /* PairingProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8388BA158AA0C68302966EC6 /* PairingProtocol.swift */; };
 		0F2F970D4148AE8E7E6E3C4F /* SpeakerPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0807094B1E8E52AF2E552CE /* SpeakerPlayer.swift */; };
+		C0303C910A225F821ECAA84A /* AudioSessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FE7AD22484CF2A44B52FF42 /* AudioSessions.swift */; };
 		5A127B48157F899D96247F42 /* TrustedComputers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6355BC9383A59085892CD1 /* TrustedComputers.swift */; };
+		33BE79C4C81BC8B23FF597EC /* Computer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E507FB8ADE54CF5B813F07 /* Computer.swift */; };
 		B5C7D4C0BE508D6131AE3705 /* VideoDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E3F6598B6FD34436AA728C /* VideoDecoder.swift */; };
 		3CE9151A7EFAF78D6B9870F7 /* WifiIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DCF558B335110D139F08577 /* WifiIdentity.swift */; };
+		BE8ADDB4679F963866FC6582 /* SelfSignedCertificate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA4B2B3688F0AC17118DCD1 /* SelfSignedCertificate.swift */; };
 		3F9BDD3AD530566A6F1CE345 /* WifiServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 516CC028C4A3DD4AEE9CDCAB /* WifiServer.swift */; };
+		4D616298D65243F5A35BA616 /* WifiServerListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B68559351EFAE88DE452E04 /* WifiServerListener.swift */; };
 		BD45BC658A0AAC9B17C38542 /* DeviceName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 684A06071994204CB428A5A3 /* DeviceName.swift */; };
 		7C1CC77801CECF82E6CE7666 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 23758EE81BE989386545BF53 /* InfoPlist.strings */; };
 		C11B0A0D1E2F3A4B5C6D7E82 /* ClipboardProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11B0A0D1E2F3A4B5C6D7E81 /* ClipboardProtocol.swift */; };
+		7987990C3F524BD7807C675E /* Clip.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF980F366823050104C5392E /* Clip.swift */; };
+		2C9D50AB429DADA572E907D7 /* ClipItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465FD091E660A0A9689F1E85 /* ClipItem.swift */; };
 		C11B0A0D1E2F3A4B5C6D7E84 /* ClipboardSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = C11B0A0D1E2F3A4B5C6D7E83 /* ClipboardSync.swift */; };
 /* End PBXBuildFile section */
 
@@ -78,6 +87,9 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7797C23A904AA67CA46BDDD9 /* AnnexB.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnexB.swift; sourceTree = "<group>"; };
 		3AF11EA7759DF4278AF2DE97 /* BlockingConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockingConnection.swift; sourceTree = "<group>"; };
+		88F9287DCAB221A5605293DA /* Outcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Outcome.swift; sourceTree = "<group>"; };
+		32DE1DF695C13DF2DBC96A77 /* LinkError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkError.swift; sourceTree = "<group>"; };
+		0689BF6A8118AA80AC7AF716 /* ByteStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ByteStream.swift; sourceTree = "<group>"; };
 		BAA565CC920CFE8D5E1151B4 /* DeviceDescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDescription.swift; sourceTree = "<group>"; };
 		73366AC8706296C2348FCF7D /* HandshakeLimiter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandshakeLimiter.swift; sourceTree = "<group>"; };
 		69805BF5DA95344B3C90B769 /* LinkBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkBridge.swift; sourceTree = "<group>"; };
@@ -85,10 +97,14 @@
 		40DFE4F6E6F2E9C8B9891AF2 /* NibBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NibBridge.swift; sourceTree = "<group>"; };
 		8388BA158AA0C68302966EC6 /* PairingProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingProtocol.swift; sourceTree = "<group>"; };
 		A0807094B1E8E52AF2E552CE /* SpeakerPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakerPlayer.swift; sourceTree = "<group>"; };
+		1FE7AD22484CF2A44B52FF42 /* AudioSessions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioSessions.swift; sourceTree = "<group>"; };
 		9B6355BC9383A59085892CD1 /* TrustedComputers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedComputers.swift; sourceTree = "<group>"; };
+		D3E507FB8ADE54CF5B813F07 /* Computer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Computer.swift; sourceTree = "<group>"; };
 		59E3F6598B6FD34436AA728C /* VideoDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDecoder.swift; sourceTree = "<group>"; };
 		5DCF558B335110D139F08577 /* WifiIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiIdentity.swift; sourceTree = "<group>"; };
+		BFA4B2B3688F0AC17118DCD1 /* SelfSignedCertificate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfSignedCertificate.swift; sourceTree = "<group>"; };
 		516CC028C4A3DD4AEE9CDCAB /* WifiServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiServer.swift; sourceTree = "<group>"; };
+		3B68559351EFAE88DE452E04 /* WifiServerListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WifiServerListener.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B5C /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		684A06071994204CB428A5A3 /* DeviceName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceName.swift; sourceTree = "<group>"; };
 		F5FBB1DBFF675577A3164084 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -104,6 +120,8 @@
 		4863451BDB53EBBC93653EE9 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = zh-Hans; path = zh-Hans.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		0A8967E8E55585EF4F0C73EC /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		C11B0A0D1E2F3A4B5C6D7E81 /* ClipboardProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardProtocol.swift; sourceTree = "<group>"; };
+		EF980F366823050104C5392E /* Clip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clip.swift; sourceTree = "<group>"; };
+		465FD091E660A0A9689F1E85 /* ClipItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipItem.swift; sourceTree = "<group>"; };
 		C11B0A0D1E2F3A4B5C6D7E83 /* ClipboardSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardSync.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -125,19 +143,28 @@
 				7797C23A904AA67CA46BDDD9 /* AnnexB.swift */,
 				684A06071994204CB428A5A3 /* DeviceName.swift */,
 				3AF11EA7759DF4278AF2DE97 /* BlockingConnection.swift */,
+				88F9287DCAB221A5605293DA /* Outcome.swift */,
+				32DE1DF695C13DF2DBC96A77 /* LinkError.swift */,
+				0689BF6A8118AA80AC7AF716 /* ByteStream.swift */,
 				BAA565CC920CFE8D5E1151B4 /* DeviceDescription.swift */,
 				73366AC8706296C2348FCF7D /* HandshakeLimiter.swift */,
 				69805BF5DA95344B3C90B769 /* LinkBridge.swift */,
 				7F911E4CF0F5AEEAB45AA801 /* MicSender.swift */,
 				C11B0A0D1E2F3A4B5C6D7E83 /* ClipboardSync.swift */,
 				C11B0A0D1E2F3A4B5C6D7E81 /* ClipboardProtocol.swift */,
+				EF980F366823050104C5392E /* Clip.swift */,
+				465FD091E660A0A9689F1E85 /* ClipItem.swift */,
 				40DFE4F6E6F2E9C8B9891AF2 /* NibBridge.swift */,
 				8388BA158AA0C68302966EC6 /* PairingProtocol.swift */,
 				A0807094B1E8E52AF2E552CE /* SpeakerPlayer.swift */,
+				1FE7AD22484CF2A44B52FF42 /* AudioSessions.swift */,
 				9B6355BC9383A59085892CD1 /* TrustedComputers.swift */,
+				D3E507FB8ADE54CF5B813F07 /* Computer.swift */,
 				59E3F6598B6FD34436AA728C /* VideoDecoder.swift */,
 				5DCF558B335110D139F08577 /* WifiIdentity.swift */,
+				BFA4B2B3688F0AC17118DCD1 /* SelfSignedCertificate.swift */,
 				516CC028C4A3DD4AEE9CDCAB /* WifiServer.swift */,
+				3B68559351EFAE88DE452E04 /* WifiServerListener.swift */,
 			);
 			path = Nib;
 			sourceTree = "<group>";
@@ -371,19 +398,28 @@
 				5AADA857C4C06FD4B514F0DC /* AnnexB.swift in Sources */,
 				BD45BC658A0AAC9B17C38542 /* DeviceName.swift in Sources */,
 				88D9B7573036D51BAD6DB117 /* BlockingConnection.swift in Sources */,
+				ABD53D96324AE2D798FF4C4E /* Outcome.swift in Sources */,
+				37B3345D461F5AD48C46C6DB /* LinkError.swift in Sources */,
+				AD9A58A60F73A114524282CE /* ByteStream.swift in Sources */,
 				5C62DB9D1A6E42916B6E380A /* DeviceDescription.swift in Sources */,
 				530AF1AB9DB110A80A1B95C4 /* HandshakeLimiter.swift in Sources */,
 				AFF3292A5507D12DC37CE50D /* LinkBridge.swift in Sources */,
 				62539735F8B405ADDBB336C8 /* MicSender.swift in Sources */,
 				C11B0A0D1E2F3A4B5C6D7E84 /* ClipboardSync.swift in Sources */,
 				C11B0A0D1E2F3A4B5C6D7E82 /* ClipboardProtocol.swift in Sources */,
+				7987990C3F524BD7807C675E /* Clip.swift in Sources */,
+				2C9D50AB429DADA572E907D7 /* ClipItem.swift in Sources */,
 				8108FD509BF12522C0FAAAF6 /* NibBridge.swift in Sources */,
 				35B675D32EFABA64E8479F1D /* PairingProtocol.swift in Sources */,
 				0F2F970D4148AE8E7E6E3C4F /* SpeakerPlayer.swift in Sources */,
+				C0303C910A225F821ECAA84A /* AudioSessions.swift in Sources */,
 				5A127B48157F899D96247F42 /* TrustedComputers.swift in Sources */,
+				33BE79C4C81BC8B23FF597EC /* Computer.swift in Sources */,
 				B5C7D4C0BE508D6131AE3705 /* VideoDecoder.swift in Sources */,
 				3CE9151A7EFAF78D6B9870F7 /* WifiIdentity.swift in Sources */,
+				BE8ADDB4679F963866FC6582 /* SelfSignedCertificate.swift in Sources */,
 				3F9BDD3AD530566A6F1CE345 /* WifiServer.swift in Sources */,
+				4D616298D65243F5A35BA616 /* WifiServerListener.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,11 +1,5 @@
 import Foundation
 
-/// A computer this device has been paired with.
-struct Computer: Equatable {
-  let fingerprint: String
-  let name: String?
-}
-
 /// The computers this device has been paired with, by certificate fingerprint. A computer that
 /// isn't in this list can't start a stream; forgetting one takes effect on its next connection.
 ///
