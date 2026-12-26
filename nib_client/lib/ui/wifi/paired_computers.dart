@@ -2,8 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../network/paired_computer.dart';
-import 'computer_label.dart';
 import 'wifi_style.dart';
+
+/// What a computer is called on screen: its name, or the start of its fingerprint if it has none.
+String computerLabel(AppLocalizations l10n, PairedComputer computer) =>
+    computer.name ??
+    l10n.wifiComputerName(computer.fingerprint.substring(0, 8));
 
 /// The computers this device trusts, each with a way to forget it.
 class PairedComputers extends StatelessWidget {
@@ -36,7 +40,7 @@ class PairedComputers extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    ComputerLabel.of(l10n, computer),
+                    computerLabel(l10n, computer),
                     style: WifiStyle.body,
                   ),
                 ),

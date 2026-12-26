@@ -192,7 +192,7 @@ class _DecoderScreenState extends State<DecoderScreen>
     setState(() {});
     if (_wifi.code != null && !_codeDialogOpen) {
       _codeDialogOpen = true;
-      PairingCodeDialog.show(
+      showPairingCode(
         context,
         _wifi,
       ).whenComplete(() => _codeDialogOpen = false);
@@ -415,7 +415,7 @@ class _DecoderScreenState extends State<DecoderScreen>
 
   void _openWifiPanel() {
     _wifiPanelOpen = true;
-    WifiPanel.show(
+    showWifiPanel(
       context,
       _wifi,
       streaming: _streaming,

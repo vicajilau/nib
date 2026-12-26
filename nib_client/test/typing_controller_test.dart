@@ -1,7 +1,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nib_client/input/keysym.dart';
+import 'package:nib_client/input/typed_keys.dart';
 import 'package:nib_client/ui/decoder/lingering.dart';
 import 'package:nib_client/ui/decoder/typing_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,9 +32,9 @@ void main() {
     tearDown(() => typing.dispose());
 
     void type(String added) {
-      // What the keyboard does: it adds to the Keysym.sentinel in the field.
+      // What the keyboard does: it adds to the sentinel in the field.
       typing.field.value = TextEditingValue(
-        text: Keysym.sentinel + added,
+        text: sentinel + added,
         selection: TextSelection.collapsed(offset: 1 + added.length),
       );
     }
@@ -42,36 +42,32 @@ void main() {
     test('what is typed goes to the computer and the field is put back', () {
       type('a');
       expect(sink.sent, ['key ${'a'.codeUnitAt(0)}']);
-      expect(typing.field.text, Keysym.sentinel);
+      expect(typing.field.text, sentinel);
     });
 
     test('a held modifier is let go after the next key', () {
-      typing.toggleModifier(Keysym.control);
-      expect(typing.isHeld(Keysym.control), isTrue);
+      typing.toggleModifier(keysymControl);
+      expect(typing.isHeld(keysymControl), isTrue);
       type('c');
       expect(sink.sent, [
-        'down ${Keysym.control}',
+        'down $keysymControl',
         'key ${'c'.codeUnitAt(0)}',
-        'up ${Keysym.control}',
+        'up $keysymControl',
       ]);
-      expect(typing.isHeld(Keysym.control), isFalse);
+      expect(typing.isHeld(keysymControl), isFalse);
     });
 
     test('a modifier tapped twice is let go', () {
-      typing.toggleModifier(Keysym.control);
-      typing.toggleModifier(Keysym.control);
-      expect(sink.sent, ['down ${Keysym.control}', 'up ${Keysym.control}']);
-      expect(typing.isHeld(Keysym.control), isFalse);
+      typing.toggleModifier(keysymControl);
+      typing.toggleModifier(keysymControl);
+      expect(sink.sent, ['down $keysymControl', 'up $keysymControl']);
+      expect(typing.isHeld(keysymControl), isFalse);
     });
 
     test('a key of the extra keys bar is typed with what is held', () {
-      typing.toggleModifier(Keysym.alt);
-      typing.typeKey(Keysym.tab);
-      expect(sink.sent, [
-        'down ${Keysym.alt}',
-        'key ${Keysym.tab}',
-        'up ${Keysym.alt}',
-      ]);
+      typing.toggleModifier(keysymAlt);
+      typing.typeKey(keysymTab);
+      expect(sink.sent, ['down $keysymAlt', 'key $keysymTab', 'up $keysymAlt']);
     });
 
     test(
@@ -93,7 +89,7 @@ void main() {
     test('it says when anything changes', () {
       var changes = 0;
       typing.addListener(() => changes++);
-      typing.toggleModifier(Keysym.shift);
+      typing.toggleModifier(keysymShift);
       expect(changes, 1);
     });
   });
