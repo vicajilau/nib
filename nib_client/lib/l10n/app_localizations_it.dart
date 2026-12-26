@@ -143,5 +143,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get extraKeysTooltip => 'Tasti extra';
 
   @override
+  String get controlsTooltip => 'Mostra i controlli';
+
+  @override
   String get micActiveLabel => 'Microfono attivo';
 }

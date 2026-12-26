@@ -40,5 +40,6 @@
   "updateAvailable": "يتوفر تحديث: {version}",
   "keyboardTooltip": "لوحة المفاتيح",
   "extraKeysTooltip": "مفاتيح إضافية",
+  "controlsTooltip": "إظهار عناصر التحكم",
   "micActiveLabel": "الميكروفون قيد التشغيل"
 }

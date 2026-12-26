@@ -144,5 +144,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get extraKeysTooltip => 'Teclas extras';
 
   @override
+  String get controlsTooltip => 'Mostrar controles';
+
+  @override
   String get micActiveLabel => 'Microfone ativado';
 }

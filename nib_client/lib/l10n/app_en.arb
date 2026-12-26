@@ -115,6 +115,10 @@
   "@extraKeysTooltip": {
     "description": "Tooltip of the button that shows or hides the row of extra keys (Ctrl, Alt, arrows) above the keyboard"
   },
+  "controlsTooltip": "Show controls",
+  "@controlsTooltip": {
+    "description": "Tooltip and label of the tab on the edge that shows the controls"
+  },
   "micActiveLabel": "Microphone on",
   "@micActiveLabel": {
     "description": "Shown on the device's screen for as long as its microphone is being sent to the computer"

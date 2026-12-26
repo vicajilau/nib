@@ -40,5 +40,6 @@
   "updateAvailable": "Mise à jour disponible : {version}",
   "keyboardTooltip": "Clavier",
   "extraKeysTooltip": "Touches supplémentaires",
+  "controlsTooltip": "Afficher les commandes",
   "micActiveLabel": "Micro activé"
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nib_client/l10n/app_localizations.dart';
 import 'package:nib_client/ui/decoder/controls_handle.dart';
 
 void main() {
@@ -9,6 +10,8 @@ void main() {
       var taps = 0;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Align(
             alignment: Alignment.centerRight,
             child: ControlsHandle(onTap: () => taps++),
@@ -25,4 +28,21 @@ void main() {
       expect(taps, 2);
     },
   );
+
+  testWidgets('a screen reader is told what the tab is for', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Align(
+          alignment: Alignment.centerRight,
+          child: ControlsHandle(onTap: () {}),
+        ),
+      ),
+    );
+
+    expect(find.bySemanticsLabel('Show controls'), findsOneWidget);
+    semantics.dispose();
+  });
 }

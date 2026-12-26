@@ -141,5 +141,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get extraKeysTooltip => '追加キー';
 
   @override
+  String get controlsTooltip => 'コントロールを表示';
+
+  @override
   String get micActiveLabel => 'マイクがオン';
 }

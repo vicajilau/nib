@@ -144,5 +144,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get extraKeysTooltip => 'Touches supplémentaires';
 
   @override
+  String get controlsTooltip => 'Afficher les commandes';
+
+  @override
   String get micActiveLabel => 'Micro activé';
 }
