@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- The picture shown when a link to the website is shared (site/assets/social-card.png, 1200x630).
+     To make it again: google-chrome --headless --window-size=1200,630 --hide-scrollbars
+     --screenshot=site/assets/social-card.png file://$PWD/site-src/social-card.html -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; }
+  body {
+    display: flex; align-items: center; gap: 56px; padding: 0 90px; box-sizing: border-box;
+    background: linear-gradient(135deg, #241f31 0%, #613583 60%, #a51d2d 100%);
+    font-family: "Cantarell", "Noto Sans", "DejaVu Sans", sans-serif; color: #fff;
+  }
+  img { width: 300px; height: 300px; flex: none; filter: drop-shadow(0 12px 28px rgb(0 0 0 / 35%)); }
+  h1 { margin: 0; font-size: 150px; line-height: 1; letter-spacing: -2px; }
+  p { margin: 22px 0 0; font-size: 46px; line-height: 1.25; color: #f6f5f4; }
+  .bar { width: 120px; height: 10px; border-radius: 5px; background: #e66100; margin-top: 34px; }
+</style>
+<img src="../site/assets/logo.svg" alt="">
+<div>
+  <h1>Nib</h1>
+  <p>Your tablet or phone as a second display for GNOME</p>
+  <div class="bar"></div>
+</div>
