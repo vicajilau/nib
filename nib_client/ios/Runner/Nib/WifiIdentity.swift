@@ -23,14 +23,17 @@ enum WifiIdentity {
     try load().der
   }
 
+  /// The SHA-256 of the device's certificate: what computers know it by.
   static func fingerprint() throws -> Data {
     fingerprint(of: try certificate())
   }
 
+  /// The SHA-256 of any certificate in DER.
   static func fingerprint(of certificate: Data) -> Data {
     Data(SHA256.hash(data: certificate))
   }
 
+  /// `bytes` as lowercase hexadecimal, as fingerprints are shown.
   static func hex(_ bytes: Data) -> String {
     bytes.map { String(format: "%02x", $0) }.joined()
   }

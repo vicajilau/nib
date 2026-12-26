@@ -6,7 +6,7 @@ import Security
 /// no extensions. The same shape the Android Keystore makes. Nobody checks names or dates; the
 /// computer pins the SHA-256 of these bytes.
 enum SelfSignedCertificate {
-  /// `publicKey` is the uncompressed point (65 bytes). `sign` returns a DER ECDSA signature.
+  /// The certificate in DER. `publicKey` is the uncompressed point (65 bytes). `sign` returns a DER ECDSA signature.
   static func make(publicKey: Data, sign: (Data) throws -> Data) throws -> Data {
     let algorithm = der(0x30, oid([0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x04, 0x03, 0x02]))
     let commonName = der(0x30, der(0x31, der(0x30, oid([0x55, 0x04, 0x03]) + der(0x0C, Data("Nib".utf8)))))

@@ -5,5 +5,6 @@ import Network
 protocol ByteStream: AnyObject {
   /// Exactly `count` bytes. Throws when the stream ends first.
   func readExactly(_ count: Int) throws -> Data
+  /// All of `data`. Throws when the stream can no longer be written to.
   func write(_ data: Data) throws
 }

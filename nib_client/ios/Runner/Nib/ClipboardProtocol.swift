@@ -6,13 +6,17 @@ import Foundation
 /// before anything is done with it: only the kinds that are shared, each being what it says,
 /// within the limit.
 enum ClipboardProtocol {
+  /// The loopback port the computer's clipboard is reached on.
   static let port: UInt16 = 6004
 
   /// What the computer says when it is sharing its clipboard.
   static let syncing: UInt8 = 1
 
+  /// Plain text, always UTF-8.
   static let text = "text/plain;charset=utf-8"
+  /// Formatted text.
   static let html = "text/html"
+  /// An image.
   static let png = "image/png"
 
   /// The most that is shared in one copy, all its items together.
@@ -21,6 +25,7 @@ enum ClipboardProtocol {
   private static let allowed: Set<String> = [text, html, png]
   private static let pngHeader: [UInt8] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
+  /// Whether `data` is what `mime` says it is, and a kind that is shared at all.
   static func isValid(mime: String, data: Data) -> Bool {
     switch mime {
     case text, html: return String(data: data, encoding: .utf8) != nil
@@ -29,6 +34,7 @@ enum ClipboardProtocol {
     }
   }
 
+  /// The message that carries `clip`. Throws when it holds more than is shared.
   static func encode(_ clip: Clip) throws -> Data {
     guard !clip.items.isEmpty, clip.items.count <= maxItems, clip.size <= maxClip else {
       throw LinkError("a copy that can't be shared")
@@ -48,6 +54,7 @@ enum ClipboardProtocol {
     return message
   }
 
+  /// Reads one message from `stream`, and throws when it is not a clip that can be trusted.
   static func decode(from stream: ByteStream) throws -> Clip {
     let length = Int(try readInt(stream))
     guard length <= maxClip + 1024 else { throw LinkError("a copy that is too large") }
