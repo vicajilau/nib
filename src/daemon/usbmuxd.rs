@@ -59,8 +59,11 @@ fn connect_message(device: u32, port: u16) -> Vec<u8> {
 /// What came in the stream of messages after `Listen`.
 #[derive(Debug, PartialEq, Eq)]
 enum Event {
+    /// The answer to a request: zero means it worked.
     Result(u32),
+    /// A device was plugged in.
     Attached(Device),
+    /// The device with this id was unplugged.
     Detached(u32),
 }
 

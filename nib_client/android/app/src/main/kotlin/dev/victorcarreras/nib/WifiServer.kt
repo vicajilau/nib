@@ -36,10 +36,14 @@ class WifiServer(
     private val describe: () -> String,
     private val listener: Listener,
 ) {
+    /** What the server tells the app: pairing progress, the link, and the paired list. */
     interface Listener {
         /** A computer is pairing: ask the user whether this code matches the one it shows. */
         fun onPairingCode(code: String, decide: (Boolean) -> Unit)
+        /** The pairing attempt finished, whether the computer is now trusted or not. */
         fun onPairingEnded(success: Boolean)
+
+        /** A computer connected to stream, or the connection it had ended. */
         fun onLinkChanged(connected: Boolean)
 
         /** The list of paired computers changed without the user doing it here. */

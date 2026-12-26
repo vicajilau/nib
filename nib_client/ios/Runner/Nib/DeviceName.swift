@@ -6,8 +6,12 @@ import UIKit
 /// iOS only gives apps a generic name ("iPad"), so the app suggests the concrete model and lets
 /// the person choose another. A chosen name is kept and never replaced by the suggestion.
 enum DeviceName {
+  /// Why a name the person typed cannot be kept.
   enum Failure: String, Error {
-    case empty, tooLong
+    /// Nothing is left of it once the spaces around it are taken off.
+    case empty
+    /// It takes more bytes than the computer accepts for a name.
+    case tooLong
   }
 
   private static let key = "device_name"

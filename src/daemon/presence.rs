@@ -13,9 +13,12 @@ use tokio::sync::mpsc::UnboundedReceiver;
 /// another app does not stop and restart it.
 pub const GRACE: Duration = Duration::from_secs(5);
 
+/// What to do with the capture when the device's screen goes in or out of view.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Action {
+    /// The screen has been out of view for longer than the grace period: stop capturing.
     Pause,
+    /// The screen is back in view: capture again.
     Resume,
 }
 

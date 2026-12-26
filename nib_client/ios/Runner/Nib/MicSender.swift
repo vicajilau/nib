@@ -130,7 +130,15 @@ final class MicSender {
     while isRunning, try link.read(maxLength: 64) != nil {}
   }
 
-  private enum Permission { case granted, denied, undetermined }
+  /// Whether the person has let the app use the microphone.
+  private enum Permission {
+    /// They have.
+    case granted
+    /// They have refused: only the Settings app can change that.
+    case denied
+    /// They have not been asked yet.
+    case undetermined
+  }
 
   private static func permission() -> Permission {
     if #available(iOS 17.0, *) {

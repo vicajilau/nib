@@ -35,7 +35,9 @@ fn take_plaintext(conn: &mut ClientConnection, scratch: &mut [u8]) -> io::Result
 /// What the TLS connection runs over: a TCP connection to a device on the network, or the tunnel
 /// `usbmuxd` opens to a port of a device on a cable. Both are plain byte streams.
 pub enum Wire {
+    /// A TCP connection to a device on the network.
     Tcp(TcpStream),
+    /// The tunnel `usbmuxd` opened through a cable.
     Tunnel(UnixStream),
 }
 

@@ -10,7 +10,9 @@ use std::collections::HashMap;
 
 /// What carries the stream to a device that isn't reached through ADB.
 pub(super) enum Link {
+    /// The USB accessory pipe to a device on a cable.
     Usb(UsbBridge),
+    /// The secure connection to a paired device, over Wi-Fi or through its cable.
     Wifi(WifiBridge),
 }
 

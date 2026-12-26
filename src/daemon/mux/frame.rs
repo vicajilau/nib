@@ -10,17 +10,11 @@ pub enum Frame {
     /// Device to host, once: what the host needs to know about the device (`key=value` lines).
     Hello(Vec<u8>),
     /// Device to host: a connection was accepted on one of the app's ports.
-    Open {
-        channel: u32,
-        port: u16,
-    },
-    Data {
-        channel: u32,
-        payload: Vec<u8>,
-    },
-    Close {
-        channel: u32,
-    },
+    Open { channel: u32, port: u16 },
+    /// Bytes for a connection, either way.
+    Data { channel: u32, payload: Vec<u8> },
+    /// A connection ended, either way.
+    Close { channel: u32 },
 }
 
 pub const HEADER: usize = 9;
