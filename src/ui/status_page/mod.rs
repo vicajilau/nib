@@ -26,6 +26,7 @@ static TOKIO_RT: LazyLock<tokio::runtime::Runtime> = LazyLock::new(|| {
 mod guard;
 mod held;
 mod monitor;
+mod reconcile;
 mod rows;
 mod stream;
 
