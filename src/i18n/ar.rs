@@ -80,6 +80,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "استبدال"),
     ("replace_next", "افتح Nib على الجهاز واقرنه من هذه القائمة"),
     ("menu_about", "حول Nib"),
+    ("about_comments", "استخدم جهازك اللوحي أو هاتف Android أو iPhone أو iPad كشاشة ثانية"),
     ("menu_diagnostics", "التشخيص"),
     ("reconnect_title", "إعادة الاتصال تلقائيًا"),
     ("reconnect_subtitle", "إذا انقطع الاتصال بجهاز Wi-Fi، مثلًا لأن تطبيقه انتقل إلى الخلفية، يبدأ البث من جديد عند عودة الجهاز."),
@@ -93,5 +94,4 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "أوقف البث لتغيير هذا"),
     ("first_start_title", "إعداد {}"),
     ("first_start_body", "اختر كيف يعمل هذا الجهاز مع حاسوبك. يمكنك تغييره لاحقًا من زر الخيارات في صفّه."),
-    ("about_comments", "استخدم جهازك اللوحي أو هاتف Android أو iPhone أو iPad كشاشة ثانية"),
 ];

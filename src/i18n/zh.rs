@@ -83,6 +83,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "替换"),
     ("replace_next", "请在设备上打开 Nib，并从此列表中配对"),
     ("menu_about", "关于 Nib"),
+    ("about_comments", "将你的 Android 平板或手机，或 iPhone 或 iPad，用作第二块显示器"),
     ("menu_diagnostics", "诊断信息"),
     ("reconnect_title", "自动重新连接"),
     ("reconnect_subtitle", "如果与 Wi-Fi 设备的连接中断（例如它的应用进入了后台），设备回来后会自动重新开始串流。"),
@@ -96,5 +97,4 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "停止串流后才能更改"),
     ("first_start_title", "设置 {}"),
     ("first_start_body", "选择此设备如何与电脑配合使用。之后可以通过其所在行的选项按钮更改。"),
-    ("about_comments", "将你的 Android 平板或手机，或 iPhone 或 iPad，用作第二块显示器"),
 ];

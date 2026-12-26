@@ -62,6 +62,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "Remplacer"),
     ("replace_next", "Ouvrez Nib sur l'appareil et associez-le depuis cette liste"),
     ("menu_about", "À propos de Nib"),
+    ("about_comments", "Utilisez votre tablette ou téléphone Android, ou votre iPhone ou iPad, comme second écran"),
     ("menu_diagnostics", "Diagnostic"),
     ("reconnect_title", "Se reconnecter seul"),
     ("reconnect_subtitle", "Si la connexion à un appareil Wi-Fi est perdue, par exemple parce que son application est passée en arrière-plan, le flux redémarre quand l'appareil revient."),
@@ -75,5 +76,4 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "Arrêtez le flux pour le modifier"),
     ("first_start_title", "Configurer {}"),
     ("first_start_body", "Choisissez comment cet appareil fonctionne avec votre ordinateur. Vous pourrez le modifier plus tard avec le bouton d'options de sa ligne."),
-    ("about_comments", "Utilisez votre tablette ou téléphone Android, ou votre iPhone ou iPad, comme second écran"),
 ];

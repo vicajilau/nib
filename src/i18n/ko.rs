@@ -86,6 +86,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "교체"),
     ("replace_next", "기기에서 Nib를 열고 이 목록에서 페어링하세요"),
     ("menu_about", "Nib 정보"),
+    ("about_comments", "Android 태블릿이나 휴대폰, iPhone 또는 iPad를 보조 디스플레이로 사용하세요"),
     ("menu_diagnostics", "진단 정보"),
     ("reconnect_title", "자동으로 다시 연결"),
     ("reconnect_subtitle", "Wi-Fi 기기와의 연결이 끊기면(예: 앱이 백그라운드로 이동한 경우) 기기가 돌아왔을 때 스트림을 자동으로 다시 시작합니다."),
@@ -99,5 +100,4 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "변경하려면 스트림을 중지하세요"),
     ("first_start_title", "{} 설정"),
     ("first_start_body", "이 기기를 컴퓨터와 어떻게 사용할지 선택하세요. 나중에 해당 행의 옵션 버튼으로 바꿀 수 있습니다."),
-    ("about_comments", "Android 태블릿이나 휴대폰, iPhone 또는 iPad를 보조 디스플레이로 사용하세요"),
 ];

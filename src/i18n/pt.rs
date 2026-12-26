@@ -62,6 +62,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "Substituir"),
     ("replace_next", "Abra o Nib no dispositivo e pareie-o a partir desta lista"),
     ("menu_about", "Sobre o Nib"),
+    ("about_comments", "Use o seu tablet ou telemóvel Android, ou o seu iPhone ou iPad, como segundo ecrã"),
     ("menu_diagnostics", "Diagnóstico"),
     ("reconnect_title", "Reconectar sozinho"),
     ("reconnect_subtitle", "Se a ligação a um dispositivo Wi-Fi se perder, por exemplo porque a sua app passou para segundo plano, a transmissão recomeça quando o dispositivo voltar."),
@@ -75,5 +76,4 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "Pare a transmissão para alterar isto"),
     ("first_start_title", "Configurar {}"),
     ("first_start_body", "Escolha como este dispositivo funciona com o seu computador. Pode alterá-lo mais tarde com o botão de opções da sua linha."),
-    ("about_comments", "Use o seu tablet ou telemóvel Android, ou o seu iPhone ou iPad, como segundo ecrã"),
 ];

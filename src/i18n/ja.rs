@@ -104,6 +104,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "置き換える"),
     ("replace_next", "デバイスで Nib を開き、このリストからペアリングしてください"),
     ("menu_about", "Nib について"),
+    ("about_comments", "Androidのタブレットやスマートフォン、iPhone、iPadをセカンドディスプレイとして使えます"),
     ("menu_diagnostics", "診断情報"),
     ("reconnect_title", "自動で再接続"),
     ("reconnect_subtitle", "Wi-Fi デバイスとの接続が切れた場合（アプリがバックグラウンドに移ったときなど）、デバイスが戻ると配信を自動的に再開します。"),
@@ -117,5 +118,4 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "変更するにはストリームを停止してください"),
     ("first_start_title", "{} を設定"),
     ("first_start_body", "このデバイスをコンピューターとどのように使うかを選びます。後で、その行のオプションボタンから変更できます。"),
-    ("about_comments", "Androidのタブレットやスマートフォン、iPhone、iPadをセカンドディスプレイとして使えます"),
 ];

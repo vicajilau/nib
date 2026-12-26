@@ -107,6 +107,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("replace_pairing", "Sustituir"),
     ("replace_next", "Abre Nib en el dispositivo y empareja desde esta lista"),
     ("menu_about", "Acerca de Nib"),
+    ("about_comments", "Usa tu tablet o móvil Android, o tu iPhone o iPad, como segunda pantalla"),
     ("menu_diagnostics", "Diagnóstico"),
     ("reconnect_title", "Reconectar solo"),
     ("reconnect_subtitle", "Si se pierde la conexión con un dispositivo Wi-Fi, por ejemplo porque su app pasó a segundo plano, el stream vuelve a empezar cuando el dispositivo regresa."),
@@ -120,5 +121,4 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "Detén el stream para cambiarlo"),
     ("first_start_title", "Configurar {}"),
     ("first_start_body", "Elige cómo funciona este dispositivo con tu ordenador. Puedes cambiarlo después con el botón de opciones de su fila."),
-    ("about_comments", "Usa tu tablet o móvil Android, o tu iPhone o iPad, como segunda pantalla"),
 ];
