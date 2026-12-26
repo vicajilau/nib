@@ -204,10 +204,12 @@ mod tests {
             .react(&desktop, &memory, "tablet", &on_the_right())
             .await;
 
-        let asked = desktop.asked.borrow();
-        assert_eq!(asked.len(), 1);
-        let extra = asked[0].iter().find(|t| t.key == "virtual").unwrap();
-        assert_eq!((extra.rect.x, extra.rect.y), (0, 1080));
+        {
+            let asked = desktop.asked.borrow();
+            assert_eq!(asked.len(), 1);
+            let extra = asked[0].iter().find(|t| t.key == "virtual").unwrap();
+            assert_eq!((extra.rect.x, extra.rect.y), (0, 1080));
+        }
         // What was put back is not mistaken for a change of the user's.
         state.react(&desktop, &memory, "tablet", &below()).await;
         assert_eq!(*memory.saves.borrow(), 0);
