@@ -158,6 +158,15 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.6.2" date="2026-12-26">
+      <description>
+        <p>Copied images now always reach the device, and the on-screen controls no longer get in the way.</p>
+        <ul>
+          <li>Some images copied on the computer, from a browser for instance, never reached the device because Nib read them before the program that owned them had finished writing. Nib now waits for it.</li>
+          <li>The keyboard and help buttons used to appear in the top left corner with any touch, over whatever the computer had there. They now come from a small tab on the right edge of the picture, and a touch anywhere else goes to the computer and shows nothing.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.1" date="2026-12-25">
       <description>
         <p>Nib now puts your screens back the way you arranged them.</p>
