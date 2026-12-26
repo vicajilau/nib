@@ -10,12 +10,12 @@ impl ConnectionStatusPage {
     /// reconnection and the computer isn't locked or asleep, which have their own way.
     pub(super) fn hold_dropped_links(&self) {
         let imp = self.imp();
-        if !imp.reconnect_row.is_active() || crate::daemon::away::is_away() {
+        if crate::daemon::away::is_away() {
             return;
         }
         let mut held = Vec::new();
         for (serial, daemon) in imp.daemons.borrow_mut().iter_mut() {
-            if daemon.can_hold() {
+            if daemon.can_hold() && self.options_for(serial).reconnect {
                 daemon.hold();
                 held.push(serial.clone());
             }

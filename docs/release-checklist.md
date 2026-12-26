@@ -11,6 +11,7 @@ Every item says what to do and what should happen.
 - [ ] **USB.** Plug the device in, start a stream. Video and touch work.
 - [ ] **Wi-Fi.** Start a stream over Wi-Fi from a device that was paired earlier. Video and touch work.
 - [ ] **Extend and mirror.** Both modes start, and the picture matches the device's own screen.
+- [ ] **Options of each device.** The first start of a device asks for its options, and Cancel starts nothing. Afterwards they are in the button on its row: sound and microphone change at once while streaming, the mode is locked, and two devices keep different options.
 - [ ] **Stop and start again** three times in a row. No dialog hangs, and the window does not freeze.
 - [ ] **iPhone or iPad on a cable.** With `usbmuxd` running, pair the device over Wi-Fi, plug it in
       and open Nib on it. Its row offers USB as well, and a stream over it shows video and takes touch.
@@ -54,7 +55,7 @@ Every item says what to do and what should happen.
 
 ## Clipboard
 
-- [ ] **Off by default**, and with the switch off no clipboard dialog appears and nothing is shared.
+- [ ] **Off by default**, and with the option off no clipboard dialog appears and nothing is shared.
 - [ ] **Computer to device**: text, formatted text and an image copied in the browser paste on the device.
 - [ ] **Device to computer**: a text and an image copied on the device, then coming back to Nib, paste on the computer, and a notification names the device.
 - [ ] **Last copy wins**: copy different things on the computer and the device in turn; the latest is what both paste.

@@ -6,7 +6,13 @@ use crate::daemon::virtual_monitor::DisplayMode;
 use gtk4::glib;
 use std::path::{Path, PathBuf};
 
+mod device_options;
+pub use device_options::DeviceOptions;
+
+/// Where the options were kept before each device had its own: only read, to start from.
 const GROUP: &str = "stream";
+/// The start of the group of each device's own options.
+const OPTIONS_GROUP_PREFIX: &str = "device:";
 const MODE_KEY: &str = "display-mode";
 const SPEAKER_KEY: &str = "speaker";
 const MICROPHONE_KEY: &str = "microphone";
@@ -23,95 +29,91 @@ fn path() -> PathBuf {
     glib::user_config_dir().join("nib").join("settings.ini")
 }
 
-/// The display mode chosen last time, or `Extend` on the first run.
-pub fn load_display_mode() -> DisplayMode {
-    load_from(&path())
+/// The options saved for a device, by its group id, or nothing if it was never set up.
+pub fn load_device_options(device: &str) -> Option<DeviceOptions> {
+    load_options_from(&path(), device)
 }
 
-/// Remembers `mode` for the next run. Failing to is only worth a warning.
-pub fn save_display_mode(mode: DisplayMode) {
-    if let Err(e) = save_to(&path(), mode) {
-        tracing::warn!("Couldn't save the display mode: {}", e);
+/// Remembers how a device is to work. Failing to is only worth a warning.
+pub fn save_device_options(device: &str, options: &DeviceOptions) {
+    if let Err(e) = save_options_to(&path(), device, options) {
+        tracing::warn!("Couldn't remember the options of a device: {e}");
     }
 }
 
-fn load_from(path: &Path) -> DisplayMode {
-    let file = glib::KeyFile::new();
-    if file.load_from_file(path, glib::KeyFileFlags::NONE).is_err() {
-        return DisplayMode::Extend;
+/// What a device that was never set up starts from: what the app remembered before each device
+/// had its own, so that nobody is asked to choose again what they had already chosen, and the
+/// usual choices otherwise.
+pub fn starting_options() -> DeviceOptions {
+    starting_options_from(&path())
+}
+
+fn options_group(device: &str) -> String {
+    format!("{OPTIONS_GROUP_PREFIX}{device}")
+}
+
+fn load_options_from(path: &Path, device: &str) -> Option<DeviceOptions> {
+    let file = existing(path);
+    let group = options_group(device);
+    if !file.has_group(&group) {
+        return None;
     }
-    match file.string(GROUP, MODE_KEY).as_deref() {
+    let base = DeviceOptions::default();
+    Some(DeviceOptions {
+        mode: mode_in(&file, &group),
+        speaker: file.boolean(&group, SPEAKER_KEY).unwrap_or(base.speaker),
+        microphone: file
+            .boolean(&group, MICROPHONE_KEY)
+            .unwrap_or(base.microphone),
+        clipboard: file
+            .boolean(&group, CLIPBOARD_KEY)
+            .unwrap_or(base.clipboard),
+        reconnect: file
+            .boolean(&group, RECONNECT_KEY)
+            .unwrap_or(base.reconnect),
+    })
+}
+
+fn save_options_to(
+    path: &Path,
+    device: &str,
+    options: &DeviceOptions,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let file = existing(path);
+    let group = options_group(device);
+    file.set_string(&group, MODE_KEY, mode_name(options.mode));
+    file.set_boolean(&group, SPEAKER_KEY, options.speaker);
+    file.set_boolean(&group, MICROPHONE_KEY, options.microphone);
+    file.set_boolean(&group, CLIPBOARD_KEY, options.clipboard);
+    file.set_boolean(&group, RECONNECT_KEY, options.reconnect);
+    write(path, &file)
+}
+
+fn starting_options_from(path: &Path) -> DeviceOptions {
+    let file = existing(path);
+    let base = DeviceOptions::default();
+    DeviceOptions {
+        mode: mode_in(&file, GROUP),
+        speaker: file.boolean(GROUP, SPEAKER_KEY).unwrap_or(base.speaker),
+        microphone: file
+            .boolean(GROUP, MICROPHONE_KEY)
+            .unwrap_or(base.microphone),
+        clipboard: file.boolean(GROUP, CLIPBOARD_KEY).unwrap_or(base.clipboard),
+        reconnect: file.boolean(GROUP, RECONNECT_KEY).unwrap_or(base.reconnect),
+    }
+}
+
+fn mode_in(file: &glib::KeyFile, group: &str) -> DisplayMode {
+    match file.string(group, MODE_KEY).as_deref() {
         Ok("mirror") => DisplayMode::Mirror,
         _ => DisplayMode::Extend,
     }
 }
 
-/// Whether the device is also a speaker for the computer's sound. On unless turned off: it only
-/// adds an output to the sound settings and changes nothing until it is chosen there.
-pub fn load_speaker() -> bool {
-    let file = existing(&path());
-    file.boolean(GROUP, SPEAKER_KEY).unwrap_or(true)
-}
-
-/// Remembers whether the device is a speaker. Failing to is only worth a warning.
-pub fn save_speaker(on: bool) {
-    let path = path();
-    let file = existing(&path);
-    file.set_boolean(GROUP, SPEAKER_KEY, on);
-    if let Err(e) = write(&path, &file) {
-        tracing::warn!("Couldn't remember the speaker choice: {e}");
-    }
-}
-
-/// Whether the device is also a microphone for the computer. Off unless turned on: it listens to
-/// the room, so it only does so when asked.
-pub fn load_microphone() -> bool {
-    let file = existing(&path());
-    file.boolean(GROUP, MICROPHONE_KEY).unwrap_or(false)
-}
-
-/// Remembers whether the device is a microphone. Failing to is only worth a warning.
-pub fn save_microphone(on: bool) {
-    let path = path();
-    let file = existing(&path);
-    file.set_boolean(GROUP, MICROPHONE_KEY, on);
-    if let Err(e) = write(&path, &file) {
-        tracing::warn!("Couldn't remember the microphone choice: {e}");
-    }
-}
-
-/// Whether the clipboard's text is shared with the device. Off unless turned on: what is copied
-/// is often private.
-pub fn load_clipboard() -> bool {
-    let file = existing(&path());
-    file.boolean(GROUP, CLIPBOARD_KEY).unwrap_or(false)
-}
-
-/// Remembers whether the clipboard is shared. Failing to is only worth a warning.
-pub fn save_clipboard(on: bool) {
-    let path = path();
-    let file = existing(&path);
-    file.set_boolean(GROUP, CLIPBOARD_KEY, on);
-    if let Err(e) = write(&path, &file) {
-        tracing::warn!("Couldn't remember the clipboard choice: {e}");
-    }
-}
-
-/// Whether a Wi-Fi stream is started again by itself when its link drops and the device comes
-/// back. On unless turned off: the app on an iPhone or iPad stops serving whenever it leaves the
-/// screen, and what the user wants then is to find the stream again.
-pub fn load_reconnect() -> bool {
-    let file = existing(&path());
-    file.boolean(GROUP, RECONNECT_KEY).unwrap_or(true)
-}
-
-/// Remembers whether a dropped Wi-Fi link is reconnected. Failing to is only worth a warning.
-pub fn save_reconnect(on: bool) {
-    let path = path();
-    let file = existing(&path);
-    file.set_boolean(GROUP, RECONNECT_KEY, on);
-    if let Err(e) = write(&path, &file) {
-        tracing::warn!("Couldn't remember the reconnect choice: {e}");
+fn mode_name(mode: DisplayMode) -> &'static str {
+    match mode {
+        DisplayMode::Extend => "extend",
+        DisplayMode::Mirror => "mirror",
     }
 }
 
@@ -223,16 +225,6 @@ fn write(path: &Path, file: &glib::KeyFile) -> Result<(), Box<dyn std::error::Er
     Ok(())
 }
 
-fn save_to(path: &Path, mode: DisplayMode) -> Result<(), Box<dyn std::error::Error>> {
-    let file = existing(path);
-    let value = match mode {
-        DisplayMode::Extend => "extend",
-        DisplayMode::Mirror => "mirror",
-    };
-    file.set_string(GROUP, MODE_KEY, value);
-    write(path, &file)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -262,28 +254,73 @@ mod tests {
         assert_eq!(parse_arrangement(["main,a", "1,2,x,b"].into_iter()), None);
     }
 
-    #[test]
-    fn a_saved_mode_is_loaded_back_and_a_missing_file_means_extend() {
-        let dir = std::env::temp_dir().join(format!("nib-settings-{}", std::process::id()));
+    fn temp(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("nib-{name}-{}", std::process::id()));
         let path = dir.join("settings.ini");
-        assert_eq!(load_from(&path), DisplayMode::Extend);
-        save_to(&path, DisplayMode::Mirror).unwrap();
-        assert_eq!(load_from(&path), DisplayMode::Mirror);
-        std::fs::remove_dir_all(dir).unwrap();
+        (dir, path)
+    }
+
+    #[test]
+    fn a_device_never_set_up_has_no_options_of_its_own() {
+        let (dir, path) = temp("options-none");
+        assert_eq!(load_options_from(&path, "abc"), None);
+        save_options_to(&path, "other", &DeviceOptions::default()).unwrap();
+        assert_eq!(load_options_from(&path, "abc"), None);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn each_device_keeps_its_own_options() {
+        let (dir, path) = temp("options-own");
+        let tablet = DeviceOptions {
+            mode: DisplayMode::Mirror,
+            speaker: false,
+            microphone: true,
+            clipboard: true,
+            reconnect: false,
+        };
+        let phone = DeviceOptions::default();
+        save_options_to(&path, "tablet", &tablet).unwrap();
+        save_options_to(&path, "phone", &phone).unwrap();
+        assert_eq!(load_options_from(&path, "tablet"), Some(tablet));
+        assert_eq!(load_options_from(&path, "phone"), Some(phone));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn what_was_remembered_before_is_where_a_new_device_starts() {
+        let (dir, path) = temp("options-start");
+        assert_eq!(starting_options_from(&path), DeviceOptions::default());
+        let file = existing(&path);
+        file.set_string(GROUP, MODE_KEY, "mirror");
+        file.set_boolean(GROUP, SPEAKER_KEY, false);
+        file.set_boolean(GROUP, MICROPHONE_KEY, true);
+        write(&path, &file).unwrap();
+        let start = starting_options_from(&path);
+        assert_eq!(start.mode, DisplayMode::Mirror);
+        assert!(!start.speaker && start.microphone);
+        assert!(
+            !start.clipboard && start.reconnect,
+            "what was never set keeps its usual value"
+        );
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
     fn saving_one_choice_keeps_the_others() {
-        let dir = std::env::temp_dir().join(format!("nib-settings-keep-{}", std::process::id()));
-        let path = dir.join("settings.ini");
+        let (dir, path) = temp("options-keep");
         save_device_id_to(&path, "c10dd0800e5c", "0123456789abcdef").unwrap();
-        save_to(&path, DisplayMode::Mirror).unwrap();
-        assert_eq!(load_from(&path), DisplayMode::Mirror);
+        let options = DeviceOptions {
+            mode: DisplayMode::Mirror,
+            ..DeviceOptions::default()
+        };
+        save_options_to(&path, "tablet", &options).unwrap();
+        assert_eq!(load_options_from(&path, "tablet"), Some(options));
         let file = existing(&path);
         assert_eq!(
             file.string(DEVICES_GROUP, "c10dd0800e5c").unwrap().as_str(),
             "0123456789abcdef"
         );
-        std::fs::remove_dir_all(dir).unwrap();
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

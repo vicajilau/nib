@@ -95,4 +95,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("diagnostics_copy", "복사"),
     ("diagnostics_close", "닫기"),
     ("diagnostics_copied", "진단 정보를 복사했습니다"),
+    ("options_tooltip", "이 기기의 옵션"),
+    ("options_mode_locked", "변경하려면 스트림을 중지하세요"),
+    ("first_start_title", "{} 설정"),
+    ("first_start_body", "이 기기를 컴퓨터와 어떻게 사용할지 선택하세요. 나중에 해당 행의 옵션 버튼으로 바꿀 수 있습니다."),
 ];

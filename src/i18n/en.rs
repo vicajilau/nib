@@ -107,4 +107,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("diagnostics_copy", "Copy"),
     ("diagnostics_close", "Close"),
     ("diagnostics_copied", "Diagnostics copied"),
+    ("options_tooltip", "Options for this device"),
+    ("options_mode_locked", "Stop the stream to change this"),
+    ("first_start_title", "Set up {}"),
+    ("first_start_body", "Choose how this device works with your computer. You can change it later with the options button on its row."),
 ];

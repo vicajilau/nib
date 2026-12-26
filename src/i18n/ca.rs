@@ -119,4 +119,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("diagnostics_copy", "Copia"),
     ("diagnostics_close", "Tanca"),
     ("diagnostics_copied", "Diagnòstic copiat"),
+    ("options_tooltip", "Opcions d'aquest dispositiu"),
+    ("options_mode_locked", "Atura l'stream per canviar-ho"),
+    ("first_start_title", "Configura {}"),
+    ("first_start_body", "Tria com funciona aquest dispositiu amb l'ordinador. Ho pots canviar després amb el botó d'opcions de la seva fila."),
 ];

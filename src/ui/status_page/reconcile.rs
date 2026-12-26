@@ -63,6 +63,24 @@ pub(super) fn views(groups: &[Group], infos: &[DeviceInfo]) -> Vec<GroupView> {
         .collect()
 }
 
+/// The device a serial belongs to: its group's id, which is what its options are kept under, or
+/// nothing if no group lists it.
+pub(super) fn group_of(views: &[GroupView], serial: &str) -> Option<String> {
+    views
+        .iter()
+        .find(|v| v.members.iter().any(|m| m.serial == serial))
+        .map(|v| v.id.clone())
+}
+
+/// Every way of reaching the device of a group.
+pub(super) fn serials_of(views: &[GroupView], group: &str) -> Vec<String> {
+    views
+        .iter()
+        .filter(|v| v.id == group)
+        .flat_map(|v| v.members.iter().map(|m| m.serial.clone()))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,5 +209,40 @@ mod tests {
     #[test]
     fn a_group_with_no_way_known_is_not_shown() {
         assert!(views(&[group("tablet", &["usb:1"])], &[]).is_empty());
+    }
+
+    fn view(id: &str, serials: &[&str]) -> GroupView {
+        GroupView {
+            id: id.into(),
+            members: serials.iter().map(|s| info(s)).collect(),
+        }
+    }
+
+    #[test]
+    fn every_way_of_reaching_a_device_is_the_same_device() {
+        let views = [
+            view("tablet", &["usb:1", "wifi:a"]),
+            view("phone", &["usb:2"]),
+        ];
+        assert_eq!(group_of(&views, "usb:1").as_deref(), Some("tablet"));
+        assert_eq!(group_of(&views, "wifi:a").as_deref(), Some("tablet"));
+        assert_eq!(group_of(&views, "usb:2").as_deref(), Some("phone"));
+    }
+
+    #[test]
+    fn a_serial_no_group_lists_belongs_to_none() {
+        assert_eq!(group_of(&[view("tablet", &["usb:1"])], "usb:9"), None);
+        assert_eq!(group_of(&[], "usb:9"), None);
+    }
+
+    #[test]
+    fn the_ways_of_reaching_a_device_are_those_of_its_group_only() {
+        let views = [
+            view("tablet", &["usb:1", "wifi:a"]),
+            view("phone", &["usb:2"]),
+        ];
+        assert_eq!(serials_of(&views, "tablet"), vec!["usb:1", "wifi:a"]);
+        assert_eq!(serials_of(&views, "phone"), vec!["usb:2"]);
+        assert!(serials_of(&views, "nobody").is_empty());
     }
 }
