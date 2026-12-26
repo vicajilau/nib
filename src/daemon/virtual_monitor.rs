@@ -47,6 +47,51 @@ pub struct Display {
     pub clipboard: bool,
 }
 
+/// What the system remembers is what the user allowed in its dialog, and a session asked for
+/// without the clipboard doesn't carry it: a permission remembered from one is no use to the
+/// other, so each has its own name.
+fn permission_name(mode: DisplayMode, clipboard: bool) -> &'static str {
+    match (mode, clipboard) {
+        (DisplayMode::Mirror, false) => "display-mirror",
+        (DisplayMode::Extend, false) => "display-extend",
+        (DisplayMode::Mirror, true) => "display-mirror-clipboard",
+        (DisplayMode::Extend, true) => "display-extend-clipboard",
+    }
+}
+
+/// Asks for the clipboard to be shared through the session; says whether it was granted.
+async fn share_clipboard(session: &Session<RemoteDesktop>) -> bool {
+    match super::clipboard::request_for(session).await {
+        Ok(()) => true,
+        Err(e) => {
+            tracing::warn!("The portal wouldn't share the clipboard: {e}");
+            false
+        }
+    }
+}
+
+/// Sets `closed` when the session is closed from outside. Without this, nib never learns that
+/// it was (the system's screen-sharing control, say) and keeps showing the stream as active.
+fn watch_for_close(session: Arc<Session<RemoteDesktop>>, closed: Arc<AtomicBool>) {
+    tokio::spawn(async move {
+        match session.receive_closed().await {
+            Ok(mut stream) => {
+                if stream.next().await.is_some() {
+                    tracing::info!(
+                        "Portal session closed externally (e.g. system screen-sharing control)"
+                    );
+                    closed.store(true, Ordering::SeqCst);
+                }
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "Failed to subscribe to portal session Closed signal; external stops won't be detected: {e}"
+                );
+            }
+        }
+    });
+}
+
 impl VirtualMonitorManager {
     /// Opens a portal session capturing a new virtual monitor (`Extend`) or an existing one
     /// (`Mirror`), with touch and pointer injection.
@@ -58,15 +103,7 @@ impl VirtualMonitorManager {
         let remote_desktop = RemoteDesktop::new().await?;
         let session = remote_desktop.create_session(Default::default()).await?;
 
-        // What the system remembers is what the user allowed in its dialog, and a session asked
-        // for without the clipboard doesn't carry it: a permission remembered from one is no use
-        // to the other, so each has its own.
-        let purpose = match (mode, clipboard) {
-            (DisplayMode::Mirror, false) => "display-mirror",
-            (DisplayMode::Extend, false) => "display-extend",
-            (DisplayMode::Mirror, true) => "display-mirror-clipboard",
-            (DisplayMode::Extend, true) => "display-extend-clipboard",
-        };
+        let purpose = permission_name(mode, clipboard);
         let remembered = super::permission::load(purpose);
         tracing::debug!(
             "Remembered permission for {purpose}: {}",
@@ -101,14 +138,7 @@ impl VirtualMonitorManager {
 
         // The clipboard has to be asked for before the session starts, so the dialog the user
         // answers names it. Without it the stream goes on, only without a shared clipboard.
-        let granted_clipboard = clipboard
-            && match super::clipboard::request_for(&session).await {
-                Ok(()) => true,
-                Err(e) => {
-                    tracing::warn!("The portal wouldn't share the clipboard: {e}");
-                    false
-                }
-            };
+        let granted_clipboard = clipboard && share_clipboard(&session).await;
 
         let response = remote_desktop
             .start(&session, None, Default::default())
@@ -158,29 +188,8 @@ impl VirtualMonitorManager {
             granted.mode
         );
 
-        // Without this, nib never learns that the session was closed from outside and keeps
-        // showing the stream as active.
-        let session_watch = session.clone();
-        let flag = self.session_closed.clone();
         self.session_closed.store(false, Ordering::SeqCst);
-        tokio::spawn(async move {
-            match session_watch.receive_closed().await {
-                Ok(mut closed_stream) => {
-                    if closed_stream.next().await.is_some() {
-                        tracing::info!(
-                            "Portal session closed externally (e.g. system screen-sharing control)"
-                        );
-                        flag.store(true, Ordering::SeqCst);
-                    }
-                }
-                Err(e) => {
-                    tracing::warn!(
-                        "Failed to subscribe to portal session Closed signal; external stops won't be detected: {}",
-                        e
-                    );
-                }
-            }
-        });
+        watch_for_close(session.clone(), self.session_closed.clone());
 
         self.session = Some(session);
         Ok(granted)
@@ -204,6 +213,24 @@ impl VirtualMonitorManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_kind_of_session_remembers_its_own_permission() {
+        let names: std::collections::HashSet<_> = [
+            (DisplayMode::Mirror, false),
+            (DisplayMode::Extend, false),
+            (DisplayMode::Mirror, true),
+            (DisplayMode::Extend, true),
+        ]
+        .into_iter()
+        .map(|(mode, clipboard)| permission_name(mode, clipboard))
+        .collect();
+        assert_eq!(names.len(), 4);
+        assert_eq!(
+            permission_name(DisplayMode::Extend, true),
+            "display-extend-clipboard"
+        );
+    }
 
     #[test]
     fn daemon_error_is_cancelled_only_for_a_cancelled_portal_response() {
