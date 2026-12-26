@@ -6,7 +6,7 @@ import Network
 /// The video and input sockets the rest of the app connects to are served here, on loopback
 /// ports (6000 video, 6001 input, 6002 sound, 6003 microphone, 6004 clipboard). Each connection is carried across
 /// the link to the computer, which opens the real connection on its side. The framing matches the
-/// host's `mux.rs`: `[kind u8][channel u32 LE][length u32 LE][payload]`.
+/// host's `mux/frame.rs`: `[kind u8][channel u32 LE][length u32 LE][payload]`.
 ///
 /// Only one link can be up at a time, since they all serve the same ports.
 final class LinkBridge {
