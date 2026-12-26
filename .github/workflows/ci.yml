@@ -11,8 +11,43 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Decides which of the jobs below a change needs; see scripts/ci-changes.py. A tag or a manual
+  # run, and any file the script does not know, run everything.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.which.outputs.rust }}
+      package: ${{ steps.which.outputs.package }}
+      flutter: ${{ steps.which.outputs.flutter }}
+      android: ${{ steps.which.outputs.android }}
+      ios: ${{ steps.which.outputs.ios }}
+      fdroid: ${{ steps.which.outputs.fdroid }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Work out the jobs
+        id: which
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          base=""
+          if [ "$EVENT" = "pull_request" ]; then
+            base="$PR_BASE"
+          elif [ "$EVENT" = "push" ] && [ "$REF_TYPE" = "branch" ]; then
+            base="$PUSH_BEFORE"
+          fi
+          ./scripts/ci-changes.py "$base" HEAD
+
   rust:
     name: Rust host
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -57,6 +92,8 @@ jobs:
 
   flutter:
     name: Flutter client
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -98,6 +135,8 @@ jobs:
   # tests of its own that `flutter test` does not run.
   android:
     name: Android unit tests
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -133,6 +172,8 @@ jobs:
   # tests of its own that `flutter test` does not run.
   ios:
     name: iOS build and tests
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-latest
     defaults:
       run:
@@ -174,10 +215,14 @@ jobs:
           fi
 
       - name: Test the release scripts
-        run: python3 scripts/test_release_scripts.py
+        run: |
+          python3 scripts/test_release_scripts.py
+          python3 scripts/test_ci_changes.py
 
   package:
     name: Debian package
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -220,6 +265,8 @@ jobs:
   # throwaway key, so a change to the script is checked before it reaches the website.
   fdroid:
     name: F-Droid repository
+    needs: changes
+    if: needs.changes.outputs.fdroid == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
