@@ -92,4 +92,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "변경하려면 스트림을 중지하세요"),
     ("first_start_title", "{} 설정"),
     ("first_start_body", "이 기기를 컴퓨터와 어떻게 사용할지 선택하세요. 나중에 해당 행의 옵션 버튼으로 바꿀 수 있습니다."),
+    ("speaker_hint", "소리 출력에 추가합니다"),
+    ("mic_hint", "켜져 있는 동안에만 녹음합니다"),
+    ("clipboard_hint", "텍스트와 이미지, 다음 시작부터 적용"),
+    ("reconnect_hint", "Wi-Fi 연결이 끊기면 다시 시작합니다"),
 ];

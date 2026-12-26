@@ -86,4 +86,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "停止串流后才能更改"),
     ("first_start_title", "设置 {}"),
     ("first_start_body", "选择此设备如何与电脑配合使用。之后可以通过其所在行的选项按钮更改。"),
+    ("speaker_hint", "将其加入你的声音输出"),
+    ("mic_hint", "仅在开启时录音"),
+    ("clipboard_hint", "文本和图片；下次启动时生效"),
+    ("reconnect_hint", "Wi-Fi 连接断开时自动重新开始"),
 ];

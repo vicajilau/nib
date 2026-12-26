@@ -71,4 +71,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "Pare a transmissão para alterar isto"),
     ("first_start_title", "Configurar {}"),
     ("first_start_body", "Escolha como este dispositivo funciona com o seu computador. Pode alterá-lo mais tarde com o botão de opções da sua linha."),
+    ("speaker_hint", "Adiciona-o às suas saídas de som"),
+    ("mic_hint", "Só grava enquanto estiver ativado"),
+    ("clipboard_hint", "Texto e imagens; a partir do próximo arranque"),
+    ("reconnect_hint", "Arranca de novo se a ligação Wi-Fi cair"),
 ];

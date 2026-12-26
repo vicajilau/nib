@@ -116,4 +116,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("options_mode_locked", "Atura l'stream per canviar-ho"),
     ("first_start_title", "Configura {}"),
     ("first_start_body", "Tria com funciona aquest dispositiu amb l'ordinador. Ho pots canviar després amb el botó d'opcions de la seva fila."),
+    ("speaker_hint", "L'afegeix a les teves sortides de so"),
+    ("mic_hint", "Només grava mentre està activat"),
+    ("clipboard_hint", "Text i imatges; des del proper arrencada"),
+    ("reconnect_hint", "Arrenca de nou si cau el seu enllaç Wi-Fi"),
 ];
