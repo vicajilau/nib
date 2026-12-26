@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../input/typed_keys.dart';
+import '../input/keysym.dart';
 
 /// The keys the on-screen keyboard lacks, in a row above it: the modifiers, which stay held
 /// until the key they go with has been typed, and the keys for moving around and getting out.
@@ -26,21 +26,21 @@ class ExtraKeysBar extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           children: [
-            _key('Esc', () => onKey(keysymEscape)),
-            _key('Tab', () => onKey(keysymTab)),
-            _modifier('Ctrl', keysymControl),
-            _modifier('Alt', keysymAlt),
-            _modifier('Shift', keysymShift),
-            _modifier('Super', keysymSuper),
-            _key('\u2190', () => onKey(keysymLeft)),
-            _key('\u2191', () => onKey(keysymUp)),
-            _key('\u2193', () => onKey(keysymDown)),
-            _key('\u2192', () => onKey(keysymRight)),
-            _key('Home', () => onKey(keysymHome)),
-            _key('End', () => onKey(keysymEnd)),
-            _key('PgUp', () => onKey(keysymPageUp)),
-            _key('PgDn', () => onKey(keysymPageDown)),
-            _key('Del', () => onKey(keysymDelete)),
+            _key('Esc', () => onKey(Keysym.escape)),
+            _key('Tab', () => onKey(Keysym.tab)),
+            _modifier('Ctrl', Keysym.control),
+            _modifier('Alt', Keysym.alt),
+            _modifier('Shift', Keysym.shift),
+            _modifier('Super', Keysym.superKey),
+            _key('\u2190', () => onKey(Keysym.left)),
+            _key('\u2191', () => onKey(Keysym.up)),
+            _key('\u2193', () => onKey(Keysym.down)),
+            _key('\u2192', () => onKey(Keysym.right)),
+            _key('Home', () => onKey(Keysym.home)),
+            _key('End', () => onKey(Keysym.end)),
+            _key('PgUp', () => onKey(Keysym.pageUp)),
+            _key('PgDn', () => onKey(Keysym.pageDown)),
+            _key('Del', () => onKey(Keysym.delete)),
           ],
         ),
       ),

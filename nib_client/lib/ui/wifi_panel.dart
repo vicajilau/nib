@@ -7,6 +7,7 @@ import '../network/device_name.dart';
 import '../network/paired_computer.dart';
 import '../network/pairing_result.dart';
 import '../network/wifi_pairing.dart';
+import 'wifi/computer_label.dart';
 import 'wifi/forget_dialog.dart';
 import 'wifi/new_name.dart';
 import 'wifi/pair_control.dart';
@@ -17,15 +18,17 @@ import 'wifi/wifi_style.dart';
 
 /// Dialog to pair a computer over Wi-Fi and to forget the ones already paired. It closes itself
 /// once [streaming] turns true: a stream has started, so there is nothing left to set up.
-Future<void> showWifiPanel(
-  BuildContext context,
-  WifiPairing wifi, {
-  required ValueListenable<bool> streaming,
-}) {
-  return showDialog<void>(
-    context: context,
-    builder: (context) => _WifiPanel(wifi: wifi, streaming: streaming),
-  );
+abstract final class WifiPanel {
+  static Future<void> show(
+    BuildContext context,
+    WifiPairing wifi, {
+    required ValueListenable<bool> streaming,
+  }) {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => _WifiPanel(wifi: wifi, streaming: streaming),
+    );
+  }
 }
 
 class _WifiPanel extends StatefulWidget {
@@ -88,8 +91,8 @@ class _WifiPanelState extends State<_WifiPanel> {
   }
 
   Future<void> _forget(PairedComputer computer) async {
-    final name = computerLabel(AppLocalizations.of(context)!, computer);
-    if (await confirmForget(context, name)) {
+    final name = ComputerLabel.of(AppLocalizations.of(context)!, computer);
+    if (await ForgetDialog.confirm(context, name)) {
       await wifi.forget(computer.fingerprint);
     }
   }

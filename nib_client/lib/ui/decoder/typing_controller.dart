@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../input/typed_keys.dart';
+import '../../input/keysym.dart';
 import '../../input/key_sink.dart';
 import '../../input/modifier_change.dart';
 import '../../input/sticky_modifiers.dart';
@@ -10,7 +10,7 @@ import '../../input/sticky_modifiers.dart';
 /// Typing on the device, for the computer: the hidden field the keyboard types into, the
 /// modifiers tapped on the extra keys bar, and whether that bar shows.
 ///
-/// The field only ever holds [sentinel]: whatever is typed is sent to the computer and the field
+/// The field only ever holds [Keysym.sentinel]: whatever is typed is sent to the computer and the field
 /// put back, so there is nothing to keep in step.
 class TypingController extends ChangeNotifier {
   TypingController(this._sink) {
@@ -21,7 +21,9 @@ class TypingController extends ChangeNotifier {
 
   final KeySink _sink;
 
-  final TextEditingController field = TextEditingController(text: sentinel);
+  final TextEditingController field = TextEditingController(
+    text: Keysym.sentinel,
+  );
   final FocusNode focus = FocusNode();
   bool _resetting = false;
 
@@ -42,15 +44,15 @@ class TypingController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sends what was just typed to the computer and puts the field back to [sentinel].
+  /// Sends what was just typed to the computer and puts the field back to [Keysym.sentinel].
   void _onTyped() {
     if (_resetting) return;
     final text = field.text;
-    if (text == sentinel) return;
-    final keys = keysForField(text);
+    if (text == Keysym.sentinel) return;
+    final keys = Keysym.forField(text);
     _resetting = true;
     field.value = const TextEditingValue(
-      text: sentinel,
+      text: Keysym.sentinel,
       selection: TextSelection.collapsed(offset: 1),
     );
     _resetting = false;

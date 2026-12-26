@@ -37,7 +37,8 @@ void main() {
         locale: const Locale('en'),
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showWifiPanel(context, wifi, streaming: streaming),
+            onPressed: () =>
+                WifiPanel.show(context, wifi, streaming: streaming),
             child: const Text('open'),
           ),
         ),
