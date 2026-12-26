@@ -131,7 +131,7 @@ jobs:
             echo "portals is expected to be low: this shows where logic is left without a test."
             echo
             echo '```'
-            cargo llvm-cov --locked --summary-only
+            cargo llvm-cov --locked --summary-only | tee /dev/stderr
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
