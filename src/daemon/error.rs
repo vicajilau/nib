@@ -6,13 +6,16 @@ use ashpd::desktop::ResponseError;
 /// human-readable message text.
 #[derive(Debug, thiserror::Error)]
 pub enum DaemonError {
+    /// The desktop portal (screen capture, remote desktop) or D-Bus failed.
     #[error(transparent)]
     Portal(#[from] ashpd::Error),
+    /// Reading or writing a socket, a pipe or a file failed.
     #[error(transparent)]
     Io(#[from] std::io::Error),
     /// The device is reachable but no longer recognises this computer: it was forgotten there.
     #[error("The device no longer recognises this computer. Pair them again")]
     Unpaired,
+    /// Anything else, with the message to show.
     #[error("{0}")]
     Other(String),
 }

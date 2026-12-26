@@ -43,6 +43,13 @@ Both must stay true when you change the code they describe. In short:
 - **Panics**: avoid `.unwrap()`/`.expect()`/`panic!()` on anything reachable at runtime (portal
   calls, D-Bus replies, GStreamer state changes, mutex locks). It's fine in `main()`-time setup
   that truly can't recover, and in `#[cfg(test)]` code.
+- **One public type per file**: each public class, struct, interface, protocol or enum lives in
+  its own file named after it (`ClipItem.kt`, `pair_control.dart`, `Computer.swift`). The
+  exceptions are a widget with its `State` class, and private helper types, which stay next to
+  the code that uses them. Split a file that grows a second public type.
+- **Interfaces and enums**: document the type, and every method of an interface and every
+  variant of an enum, saying what it means and when it happens. They are the contract between
+  parts of the code, so the reader should not have to read the implementations to learn it.
 - **Docs**: every `pub` item should have a `///` doc comment explaining *why*, not just *what* —
   run `RUSTFLAGS="-W missing_docs" cargo check` to catch gaps. Comments on tricky bits (portal
   quirks, GStreamer caps negotiation) should explain the constraint that

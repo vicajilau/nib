@@ -39,6 +39,7 @@ pub struct Situation {
     pub auto_reconnect: bool,
 }
 
+/// What to do about a stream whose Wi-Fi link dropped.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Verdict {
     /// Look again at the next poll.
@@ -78,6 +79,7 @@ pub const HOLD: Duration = Duration::from_secs(60);
 /// What to do with a stream that is waiting for its link.
 #[derive(Debug, PartialEq, Eq)]
 pub enum HoldVerdict {
+    /// Look again at the next poll.
     Wait,
     /// Open a new link and put it in place of the old one.
     Attach,

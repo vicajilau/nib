@@ -83,7 +83,9 @@ fn new_candidates<'a>(seen: &'a [Found], trusted_hex: &[String]) -> Vec<&'a Foun
 /// this computer. One is made per announcement, and dropped when the announcement ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Probe {
+    /// The device is being asked.
     Pending,
+    /// The device answered that it still trusts this computer.
     Trusted,
     /// It couldn't be asked (the device went away, say); try again later.
     Failed(Instant),

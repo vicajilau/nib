@@ -36,12 +36,16 @@ const MAX_NAME: usize = 64;
 
 const NONCE_LEN: usize = 16;
 
+/// Why the pairing exchange with a device stopped.
 #[derive(Debug, thiserror::Error)]
 pub enum PairError {
+    /// The connection failed while pairing.
     #[error("pairing I/O failed: {0}")]
     Io(#[from] io::Error),
+    /// The device sent something the protocol does not allow.
     #[error("the device broke the pairing protocol")]
     Protocol,
+    /// What the device revealed does not match what it committed to earlier.
     #[error("the device changed its commitment, so pairing was stopped")]
     BadReveal,
 }
