@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../update/update_checker.dart';
+import '../../update/available_update.dart';
 
 /// Tells people a newer app exists, while the device waits for the computer.
 class UpdateBanner extends StatelessWidget {

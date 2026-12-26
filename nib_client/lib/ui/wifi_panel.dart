@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../network/wifi_pairing.dart';
+import '../network/device_name.dart';
+import '../network/pairing_result.dart';
 
 const Color _panelColor = Color(0xFF2D2D2D);
 const Color _accent = Color(0xFF3584E4);

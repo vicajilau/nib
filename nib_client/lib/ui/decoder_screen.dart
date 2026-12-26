@@ -18,6 +18,8 @@ import 'decoder/update_banner.dart';
 import 'decoder/waiting_view.dart';
 import 'extra_keys_bar.dart';
 import 'wifi_panel.dart';
+import '../network/pairing_result.dart';
+import '../update/available_update.dart';
 
 /// Full-screen video decoder view rendering the host's streamed desktop and forwarding
 /// touch and stylus input back to it.

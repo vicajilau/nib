@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nib_client/input/typed_keys.dart';
 import 'package:nib_client/network/input_socket_client.dart';
+import 'package:nib_client/input/modifier_change.dart';
+import 'package:nib_client/input/sticky_modifiers.dart';
 
 void main() {
   group('keysymForCodePoint', () {

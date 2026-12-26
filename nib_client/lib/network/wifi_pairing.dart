@@ -1,43 +1,10 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-
-/// A computer that is trusted for streaming.
-class PairedComputer {
-  const PairedComputer(this.fingerprint, this.name);
-
-  /// SHA-256 of its certificate, in hex.
-  final String fingerprint;
-
-  /// The name it gave when pairing; computers paired by older versions have none.
-  final String? name;
-
-  @override
-  bool operator ==(Object other) =>
-      other is PairedComputer &&
-      other.fingerprint == fingerprint &&
-      other.name == name;
-
-  @override
-  int get hashCode => Object.hash(fingerprint, name);
-}
-
-/// The name this device is listed under on the computer.
-class DeviceName {
-  const DeviceName({required this.name, required this.suggested});
-
-  /// The name in use: the one the person chose, or the suggestion.
-  final String name;
-
-  /// The name the app suggests, e.g. the model of the device.
-  final String suggested;
-}
-
-/// How a request to rename the device ended.
-enum RenameResult { saved, empty, tooLong, failed }
-
-/// How the last pairing attempt ended.
-enum PairingResult { paired, failed }
+import 'device_name.dart';
+import 'paired_computer.dart';
+import 'pairing_result.dart';
+import 'rename_result.dart';
 
 /// Drives pairing a computer over Wi-Fi through the native side.
 ///

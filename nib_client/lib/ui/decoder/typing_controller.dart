@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../input/typed_keys.dart';
+import '../../input/key_sink.dart';
+import '../../input/modifier_change.dart';
+import '../../input/sticky_modifiers.dart';
 
 /// Typing on the device, for the computer: the hidden field the keyboard types into, the
 /// modifiers tapped on the extra keys bar, and whether that bar shows.
