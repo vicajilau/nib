@@ -107,7 +107,7 @@ does, in order:
    ([`keyboard.rs`](../src/daemon/keyboard.rs)); the input server reads the device's packets
    ([`input_injector.rs`](../src/daemon/input_injector.rs)).
 4. **`start_video`**: a GStreamer pipeline from the monitor's PipeWire node to the video port
-   ([`screencast.rs`](../src/daemon/screencast.rs)).
+   ([`screencast/`](../src/daemon/screencast/mod.rs)).
 5. The channels ([`channels.rs`](../src/daemon/channels.rs)): sound and microphone are PipeWire
    nodes made by helper programs, the clipboard goes through the portal
    ([`clipboard/`](../src/daemon/clipboard)).
