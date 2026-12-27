@@ -13,6 +13,66 @@ document.querySelectorAll('.code button').forEach((button) => {
   });
 });
 
+// The commands to install Nib depend on the distribution. The page shows one tab for each, and
+// starts on the one the browser says it is on (only some browsers put the distribution in
+// their user agent) or on the one picked last time. Without this script every distribution is
+// listed one after the other.
+(() => {
+  const group = document.querySelector('.distros');
+  if (!group) return;
+  const panels = [...group.querySelectorAll('.distro')];
+  if (panels.length < 2) return;
+  const names = panels.map((panel) => panel.dataset.distro);
+  let chosen = null;
+  try {
+    chosen = localStorage.getItem('nib-distro');
+  } catch {
+    // Storage can be unavailable; the browser's own hint is used then.
+  }
+  if (!names.includes(chosen)) {
+    const agent = navigator.userAgent;
+    chosen = /Fedora|Red Hat|CentOS/i.test(agent) && names.includes('fedora') ? 'fedora' : 'deb';
+  }
+  const list = document.createElement('div');
+  list.className = 'tablist';
+  list.setAttribute('role', 'tablist');
+  list.setAttribute('aria-label', group.dataset.label || '');
+  const tabs = panels.map((panel) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.setAttribute('role', 'tab');
+    tab.textContent = panel.querySelector('h4').textContent;
+    tab.addEventListener('click', () => select(panel.dataset.distro, true));
+    list.appendChild(tab);
+    return tab;
+  });
+  function select(name, remember) {
+    panels.forEach((panel, i) => {
+      const on = panel.dataset.distro === name;
+      panel.classList.toggle('on', on);
+      tabs[i].setAttribute('aria-selected', String(on));
+      tabs[i].tabIndex = on ? 0 : -1;
+    });
+    if (!remember) return;
+    try {
+      localStorage.setItem('nib-distro', name);
+    } catch {
+      // The choice is just not remembered.
+    }
+  }
+  list.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const next = (tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length;
+    tabs[next].focus();
+    select(names[next], true);
+    event.preventDefault();
+  });
+  group.insertBefore(list, group.firstChild);
+  group.classList.add('tabs-on');
+  select(chosen, false);
+})();
+
 // A language picked by hand is remembered, so the root page stops choosing one from the
 // browser's languages (see the script in the head of the English page).
 document.querySelectorAll('.langs a').forEach((link) => {

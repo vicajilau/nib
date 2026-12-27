@@ -128,10 +128,30 @@
             <div>
               <h3>{{install_nib_on_your}}</h3>
               <p>{{add_the_repository_once}}</p>
-              <div class="code">
-                <pre><code>sudo curl -fsSL https://vicajilau.github.io/nib/apt/nib.sources -o /etc/apt/sources.list.d/nib.sources
+              <div class="distros" data-label="{{distro_label}}">
+                <div class="distro" data-distro="deb">
+                  <h4>Debian / Ubuntu</h4>
+                  <div class="code">
+                    <pre><code>sudo curl -fsSL https://vicajilau.github.io/nib/apt/nib.sources -o /etc/apt/sources.list.d/nib.sources
 sudo apt update &amp;&amp; sudo apt install nib</code></pre>
-                <button type="button" data-done="{{copied}}">{{copy_button}}</button>
+                    <button type="button" data-done="{{copied}}">{{copy_button}}</button>
+                  </div>
+                </div>
+                <!--rpm-->
+                <div class="distro" data-distro="fedora">
+                  <h4>Fedora</h4>
+                  <div class="code">
+                    <pre><code>sudo curl -fsSL https://vicajilau.github.io/nib/rpm/nib.repo -o /etc/yum.repos.d/nib.repo
+sudo dnf install nib</code></pre>
+                    <button type="button" data-done="{{copied}}">{{copy_button}}</button>
+                  </div>
+                  <p class="note">{{dnf_key_note}}</p>
+                </div>
+                <!--/rpm-->
+                <div class="distro" data-distro="other">
+                  <h4>{{distro_other}}</h4>
+                  <p>{{distro_other_text}}</p>
+                </div>
               </div>
               <p class="note">{{prefer_a_file_download}}</p>
             </div>

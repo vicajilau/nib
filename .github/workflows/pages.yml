@@ -55,6 +55,9 @@ jobs:
               export NIB_APK_URL="$url" NIB_APK_VERSION="$tag"
             fi
           fi
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[].assets[].name] | any(endswith(".rpm"))' | grep -qx true; then
+            export NIB_RPM=1
+          fi
           python3 scripts/build-site.py public
 
       # The repository is rebuilt from scratch every time, so it needs every version's package.
