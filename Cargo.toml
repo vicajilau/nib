@@ -102,9 +102,12 @@ pipewire-utils = "*"
 "libgobject-2.0.so.0()(64bit)" = "*"
 "libglib-2.0.so.0()(64bit)" = "*"
 
-# x264enc is the software encoder, used when there is no hardware one. The portal backend is
-# what shows the screen-sharing prompt.
+# Fedora's Mesa and GStreamer leave out the H.264 encoders that patents cover: x264enc is in
+# RPM Fusion and a hardware encoder needs its drivers, so OpenH264, which Fedora does ship, is
+# what lets a stream start on a plain Fedora. The portal backend is what shows the
+# screen-sharing prompt.
 [package.metadata.generate-rpm.recommends]
+gstreamer1-plugin-openh264 = "*"
 gstreamer1-plugins-ugly = "*"
 xdg-desktop-portal-gnome = "*"
 usbmuxd = "*"
