@@ -265,7 +265,7 @@ jobs:
           python3 scripts/test_ci_changes.py
 
   package:
-    name: Debian package
+    name: Debian and RPM packages
     needs: changes
     if: needs.changes.outputs.package == 'true'
     runs-on: ubuntu-latest
@@ -304,6 +304,29 @@ jobs:
         with:
           name: nib-deb
           path: target/debian/*.deb
+          if-no-files-found: error
+
+      - name: Install cargo-generate-rpm and rpm
+        run: |
+          cargo install cargo-generate-rpm --locked
+          sudo apt-get install -y rpm
+
+      # The binary was built for the .deb just above; the .rpm holds the same files.
+      - name: Build the RPM package
+        run: cargo generate-rpm
+
+      - name: Show what the RPM package contains
+        run: |
+          rpm -qp --info target/generate-rpm/*.rpm
+          rpm -qp --requires target/generate-rpm/*.rpm
+          rpm -qp --recommends target/generate-rpm/*.rpm
+          rpm -qp --list target/generate-rpm/*.rpm
+          rpm -qp --scripts target/generate-rpm/*.rpm
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nib-rpm
+          path: target/generate-rpm/*.rpm
           if-no-files-found: error
 
   # Builds the F-Droid repository from the app of the newest release that has one, with a

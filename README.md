@@ -103,6 +103,8 @@ The first command only tells apt where the repository is and which key signs it;
 
 Unplug and replug the device after installing, so the udev rule applies to it.
 
+On Fedora, download the `.rpm` from the [latest release](https://github.com/vicajilau/nib/releases/latest) and install it with `sudo dnf install ./nib-*.rpm`. It holds the same files as the `.deb`, including the udev rule, and it is not updated by dnf: install the next one the same way. It is a newer format for Nib and has had less testing than the `.deb`, so please open an issue if it fails on your release. The software H.264 encoder (`gstreamer1-plugins-ugly`) is in RPM Fusion; without it Nib uses the computer's hardware encoder, if it has one.
+
 To build the package yourself instead:
 
 ```bash

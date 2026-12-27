@@ -1,7 +1,7 @@
 name: Release
 
-# Runs when a version tag is pushed: builds the .deb and the signed Android app, attaches them
-# to a GitHub release and publishes the .deb, with every earlier version, in a signed apt
+# Runs when a version tag is pushed: builds the .deb, the .rpm and the signed Android app, attaches
+# them to a GitHub release and publishes the .deb, with every earlier version, in a signed apt
 # repository on GitHub Pages.
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   deb:
-    name: Debian package
+    name: Debian and RPM packages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -47,6 +47,19 @@ jobs:
         with:
           name: nib-deb
           path: target/debian/*.deb
+          if-no-files-found: error
+
+      - name: Install cargo-generate-rpm
+        run: cargo install cargo-generate-rpm --locked
+
+      # `cargo deb` has just built the release binary; the .rpm holds the same files.
+      - name: Build the RPM package
+        run: cargo generate-rpm
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nib-rpm
+          path: target/generate-rpm/*.rpm
           if-no-files-found: error
 
   apk:
@@ -122,6 +135,11 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
+          name: nib-rpm
+          path: rpms
+
+      - uses: actions/download-artifact@v8
+        with:
           name: nib-apk
           path: apks
 
@@ -132,9 +150,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" debs/*.deb apks/*.apk --clobber
+            gh release upload "$GITHUB_REF_NAME" debs/*.deb rpms/*.rpm apks/*.apk --clobber
           else
-            gh release create "$GITHUB_REF_NAME" debs/*.deb apks/*.apk --title "$GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" debs/*.deb rpms/*.rpm apks/*.apk --title "$GITHUB_REF_NAME" --generate-notes
           fi
 
   website:

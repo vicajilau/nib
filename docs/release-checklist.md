@@ -77,6 +77,8 @@ whichever of these you have, and note which were tried:
 
 - [ ] **Fresh install** of the `.deb` on a clean machine from the apt repository. Unplug and plug
       the device once: it is recognised.
+- [ ] **The `.rpm`** from the release page installs on a clean Fedora with `sudo dnf install ./nib-*.rpm`
+      and pulls its dependencies in. Nib starts, and a device plugged in afterwards is recognised.
 - [ ] **Upgrade** from the previous version keeps the paired devices and the permission the
       portal remembered.
 - [ ] **The Android app** installs over the previous version without losing its pairings.

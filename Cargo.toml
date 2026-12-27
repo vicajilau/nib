@@ -70,3 +70,41 @@ assets = [
     ["data/udev/70-nib-usb.rules", "usr/lib/udev/rules.d/", "644"],
     ["README.md", "usr/share/doc/nib/README.md", "644"],
 ]
+
+# The .rpm package, built with `cargo generate-rpm` after `cargo build --release` (see
+# .github/workflows/release.yml). It holds the same files as the .deb.
+[package.metadata.generate-rpm]
+summary = "Use an Android tablet or phone as a second display for GNOME"
+# It is built on a Debian-based runner, where there is no rpmbuild to find what the binary
+# links against, so the libraries are named here, by soname as rpmbuild would, and the
+# GStreamer plugins it uses by name, which no link-time dependency would pull in.
+auto-req = "no"
+post_install_script = "data/rpm/post"
+assets = [
+    { source = "target/release/nib", dest = "/usr/bin/nib", mode = "755" },
+    { source = "data/dev.victorcarreras.Nib.desktop", dest = "/usr/share/applications/dev.victorcarreras.Nib.desktop", mode = "644" },
+    { source = "data/dev.victorcarreras.Nib.metainfo.xml", dest = "/usr/share/metainfo/dev.victorcarreras.Nib.metainfo.xml", mode = "644" },
+    { source = "data/icons/hicolor/scalable/apps/dev.victorcarreras.Nib.svg", dest = "/usr/share/icons/hicolor/scalable/apps/dev.victorcarreras.Nib.svg", mode = "644" },
+    { source = "data/udev/70-nib-usb.rules", dest = "/usr/lib/udev/rules.d/70-nib-usb.rules", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/nib/README.md", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+gstreamer1-plugins-base = "*"
+gstreamer1-plugins-bad-free = "*"
+pipewire-gstreamer = "*"
+pipewire-utils = "*"
+"libgtk-4.so.1()(64bit)" = "*"
+"libadwaita-1.so.0()(64bit)" = "*"
+"libgstreamer-1.0.so.0()(64bit)" = "*"
+"libgstapp-1.0.so.0()(64bit)" = "*"
+"libgio-2.0.so.0()(64bit)" = "*"
+"libgobject-2.0.so.0()(64bit)" = "*"
+"libglib-2.0.so.0()(64bit)" = "*"
+
+# x264enc is the software encoder, used when there is no hardware one. The portal backend is
+# what shows the screen-sharing prompt.
+[package.metadata.generate-rpm.recommends]
+gstreamer1-plugins-ugly = "*"
+xdg-desktop-portal-gnome = "*"
+usbmuxd = "*"
