@@ -184,6 +184,7 @@ def timeline(strings):
 
 
 ATTRIBUTES = (
+    "distro_label",
     "title", "description", "og_description", "hero_alt", "window_alt", "copied", "nav_label",
     "changelog_title", "changelog_description",
 )
@@ -209,6 +210,12 @@ def render(template, code, tag, direction, strings, page=""):
     for key in ATTRIBUTES:
         values[key] = html.escape(values[key], quote=True)
     out = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], template)
+    # The Fedora instructions point at the dnf repository, which only exists once a release
+    # carries an .rpm, so until then they are left out (the Pages workflow says when).
+    if os.environ.get("NIB_RPM"):
+        out = out.replace("<!--rpm-->", "").replace("<!--/rpm-->", "")
+    else:
+        out = re.sub(r"[ \t]*<!--rpm-->.*?<!--/rpm-->\n?", "", out, flags=re.S)
     return out
 
 
