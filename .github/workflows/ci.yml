@@ -323,6 +323,23 @@ jobs:
           rpm -qp --list target/generate-rpm/*.rpm
           rpm -qp --scripts target/generate-rpm/*.rpm
 
+      # The dnf repository is built here with a throwaway key, so a change to the script is
+      # checked, with the same tools the website's workflow uses, before it reaches the website.
+      - name: Build the dnf repository with a throwaway key
+        run: |
+          sudo apt-get install -y createrepo-c
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --pinentry-mode loopback --passphrase '' \
+              --quick-generate-key "Throwaway <throwaway@example.invalid>" rsa3072 sign never
+          export GPG_KEY_ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/{print $10; exit}')
+          ./scripts/build-rpm-repo.sh target/generate-rpm "$RUNNER_TEMP/rpm-repo"
+          ls -R "$RUNNER_TEMP/rpm-repo"
+          cat "$RUNNER_TEMP/rpm-repo/nib.repo"
+          rpm --dbpath "$RUNNER_TEMP/rpmdb" --import "$RUNNER_TEMP/rpm-repo/nib-archive-keyring.asc"
+          rpm --dbpath "$RUNNER_TEMP/rpmdb" -Kv "$RUNNER_TEMP"/rpm-repo/Packages/*.rpm
+          gpg --verify "$RUNNER_TEMP/rpm-repo/repodata/repomd.xml.asc" "$RUNNER_TEMP/rpm-repo/repodata/repomd.xml"
+
       - uses: actions/upload-artifact@v7
         with:
           name: nib-rpm

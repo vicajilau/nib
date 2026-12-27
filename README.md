@@ -103,7 +103,14 @@ The first command only tells apt where the repository is and which key signs it;
 
 Unplug and replug the device after installing, so the udev rule applies to it.
 
-On Fedora, download the `.rpm` from the [latest release](https://github.com/vicajilau/nib/releases/latest) and install it with `sudo dnf install ./nib-*.rpm`. It holds the same files as the `.deb`, including the udev rule, and it is not updated by dnf: install the next one the same way. It is a newer format for Nib and has had less testing than the `.deb`, so please open an issue if it fails on your release. Fedora does not ship the usual H.264 encoders, so dnf also installs OpenH264 (`gstreamer1-plugin-openh264`), which Nib uses as a software encoder. For a faster one, x264 (`gstreamer1-plugins-ugly`) is in RPM Fusion.
+On Fedora, install it from the signed dnf repository, which also takes care of the updates:
+
+```bash
+sudo curl -fsSL https://vicajilau.github.io/nib/rpm/nib.repo -o /etc/yum.repos.d/nib.repo
+sudo dnf install nib
+```
+
+dnf asks to confirm the repository's key the first time. The `.rpm` of each release is on its [release page](https://github.com/vicajilau/nib/releases/latest) too, to install with `sudo dnf install ./nib-*.rpm`. It holds the same files as the `.deb`, including the udev rule. It is a newer format for Nib and has had less testing than the `.deb`, so please open an issue if it fails on your release. Fedora does not ship the usual H.264 encoders, so dnf also installs OpenH264 (`gstreamer1-plugin-openh264`), which Nib uses as a software encoder. For a faster one, x264 (`gstreamer1-plugins-ugly`) is in RPM Fusion.
 
 To build the package yourself instead:
 
