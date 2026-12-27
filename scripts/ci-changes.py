@@ -43,6 +43,7 @@ RULES = [
     ("Cargo.lock", {"rust", "package"}),
     ("build.rs", {"rust", "package"}),
     ("scripts/build-apt-repo.sh", {"package"}),
+    ("scripts/build-rpm-repo.sh", {"package"}),
     ("data/icons/*", {"rust", "package", "fdroid"}),
     ("data/fdroid-icon.png", {"fdroid"}),
     ("data/*", {"rust", "package"}),

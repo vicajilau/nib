@@ -1,6 +1,6 @@
 name: Website
 
-# Publishes the website and the apt repository together. A Pages deployment replaces the whole
+# Publishes the website, the apt repository and the dnf repository together. A Pages deployment replaces the whole
 # site, so they cannot be deployed separately without one erasing the other. This runs when the
 # site changes on main, when a release is made (called from release.yml) and on demand.
 on:
@@ -12,6 +12,8 @@ on:
       - 'scripts/build-site.py'
       - 'data/dev.victorcarreras.Nib.metainfo.xml'
       - 'scripts/build-apt-repo.sh'
+      - 'scripts/build-rpm-repo.sh'
+      - 'scripts/rpm-index.html'
       - 'scripts/build-fdroid-repo.sh'
       - 'scripts/apt-index.html'
       - '.github/workflows/pages.yml'
@@ -63,11 +65,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p debs
+          mkdir -p debs rpms
           for tag in $(gh release list --json tagName --jq '.[].tagName'); do
             gh release download "$tag" --pattern '*.deb' --dir debs --skip-existing || true
+            gh release download "$tag" --pattern '*.rpm' --dir rpms --skip-existing || true
           done
-          ls -l debs
+          ls -l debs rpms
 
       - name: Import the signing key
         id: key
@@ -86,6 +89,19 @@ jobs:
         run: |
           ./scripts/build-apt-repo.sh debs public/apt
           cp scripts/apt-index.html public/apt/index.html
+
+      # The same key signs the dnf repository: its packages and its index. It only exists once a
+      # release carries an .rpm.
+      - name: Build the dnf repository
+        if: hashFiles('rpms/*.rpm') != ''
+        env:
+          GPG_KEY_ID: ${{ steps.key.outputs.id }}
+          GPG_PASSPHRASE: ${{ secrets.APT_SIGNING_PASSPHRASE }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm createrepo-c
+          ./scripts/build-rpm-repo.sh rpms public/rpm
+          cp scripts/rpm-index.html public/rpm/index.html
 
       # The Android apps get their own repository for F-Droid and its clients. Its index is signed
       # with the same key as the apps, kept in the repository secrets.
