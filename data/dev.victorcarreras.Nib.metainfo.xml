@@ -158,6 +158,17 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.7.1" date="2026-12-27">
+      <description>
+        <p>Nib now comes as an .rpm for Fedora, with its own repository.</p>
+        <ul>
+          <li>An .rpm package is attached to every release, and a signed dnf repository is published next to the apt one, so Fedora updates Nib like any other package.</li>
+          <li>The website shows the install steps for Debian and Ubuntu, Fedora or other systems in one tab each, and picks the one that fits your system.</li>
+          <li>The install command now scrolls inside its box instead of widening the page on a phone.</li>
+          <li>A security policy says how to report a vulnerability privately.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-26">
       <description>
         <p>Each device now keeps its own options, and the main window is simpler.</p>
