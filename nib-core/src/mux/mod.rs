@@ -5,12 +5,16 @@
 //! input servers therefore work the same whatever carries the bytes.
 //! Both the USB accessory pipe and the Wi-Fi TLS stream feed a [`Mux`].
 //!
+//! [`Mux`] is the computer's end. [`DeviceMux`] is the device's, for a program that is the display.
+//!
 //! [`frame`] is what goes over the link and [`congestion`] is how far behind it is.
 
 mod congestion;
+mod device;
 mod frame;
 
 pub use congestion::{Congestion, SharedCongestion};
+pub use device::{Channel, DeviceMux, Greeting};
 pub use frame::{Decoder, DeviceHello, Frame, HEADER};
 
 use crate::auth::Token;

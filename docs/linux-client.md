@@ -97,7 +97,7 @@ Each is a pull request that leaves the program working.
    crate of their own, with no GTK, GNOME or PipeWire in it, and the host depends on it.
    Behaviour does not change. This is worth doing even if nothing else follows: the protocol
    would be tested without the desktop.
-2. **The device side of the multiplexer, in that crate**, tested against the existing computer
+2. **The device side of the multiplexer, in that crate** (done), tested against the existing computer
    side in the same process.
 3. **A TLS server and pairing as the device**, tested against the computer side the same way.
 4. **A viewer with video only**: a window, decoding and the receiving switch, pairing included.
