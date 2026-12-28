@@ -12,6 +12,12 @@ impl NibDaemon {
         matches!(&self.link, Some(Link::Wifi(bridge)) if !bridge.is_alive())
     }
 
+    /// Whether the stream's link, of any kind, is down: a Wi-Fi link that dropped or a cable that
+    /// was pulled out. The portal session being closed from outside is not this.
+    pub fn lost_link(&self) -> bool {
+        self.link.as_ref().is_some_and(|link| !link.is_alive())
+    }
+
     fn portal_alive(&self) -> bool {
         self.vm_manager
             .as_ref()

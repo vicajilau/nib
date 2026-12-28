@@ -126,5 +126,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_back", "Posterior"),
     ("camera_failed", "No s'ha pogut configurar la tauleta com a càmera."),
     ("clipboard_hint", "Text i imatges; des del proper arrencada"),
-    ("reconnect_hint", "Arrenca de nou si cau el seu enllaç Wi-Fi"),
+    ("reconnect_hint", "Arrenca de nou si cau el seu enllaç Wi-Fi o per cable"),
 ];

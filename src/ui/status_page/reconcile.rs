@@ -14,8 +14,9 @@ pub(super) struct StreamFacts {
     pub held: bool,
     /// Whether the portal session the stream runs on is still open.
     pub session_alive: bool,
-    /// Whether the end of the session is the Wi-Fi link dropping, not the user or the system.
-    pub lost_wifi_link: bool,
+    /// Whether the end of the session is the link dropping (Wi-Fi, or a cable pulled out), not the
+    /// user or the system.
+    pub lost_link: bool,
 }
 
 /// The streams that ended without the user stopping them, with what ended each: the portal
@@ -26,7 +27,7 @@ pub(super) fn ended(streams: &[StreamFacts]) -> Vec<(String, Cause)> {
         .iter()
         .filter(|s| s.is_streaming && !s.held && !s.session_alive)
         .map(|s| {
-            let cause = if s.lost_wifi_link {
+            let cause = if s.lost_link {
                 Cause::Link
             } else {
                 Cause::Portal
@@ -91,7 +92,7 @@ mod tests {
             is_streaming: true,
             held: false,
             session_alive: true,
-            lost_wifi_link: false,
+            lost_link: false,
         }
     }
 
@@ -128,13 +129,24 @@ mod tests {
     }
 
     #[test]
-    fn a_session_lost_with_the_wifi_link_is_the_links() {
+    fn a_session_lost_with_the_link_is_the_links() {
         let lost = StreamFacts {
             session_alive: false,
-            lost_wifi_link: true,
+            lost_link: true,
             ..stream("a")
         };
         assert_eq!(ended(&[lost]), vec![("a".to_string(), Cause::Link)]);
+    }
+
+    #[test]
+    fn a_pulled_cable_and_a_dropped_wifi_link_are_both_the_links() {
+        // What tells them apart, a cable or the air, is not asked: both are `lost_link`.
+        let cable = StreamFacts {
+            session_alive: false,
+            lost_link: true,
+            ..stream("usb")
+        };
+        assert_eq!(ended(&[cable]), vec![("usb".to_string(), Cause::Link)]);
     }
 
     #[test]
