@@ -41,5 +41,6 @@
   "keyboardTooltip": "لوحة المفاتيح",
   "extraKeysTooltip": "مفاتيح إضافية",
   "controlsTooltip": "إظهار عناصر التحكم",
-  "micActiveLabel": "الميكروفون قيد التشغيل"
+  "micActiveLabel": "الميكروفون قيد التشغيل",
+  "cameraActiveLabel": "الكاميرا قيد التشغيل"
 }

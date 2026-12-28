@@ -1,19 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n/app_localizations.dart';
+/// Shown for as long as something of the device is being sent to the computer, the microphone or
+/// the camera: a red pill that folds into the bare icon once [open] goes false.
+class ActiveBadge extends StatelessWidget {
+  const ActiveBadge({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.open,
+  });
 
-/// Shown for as long as the microphone is being sent to the computer: a red pill that folds
-/// into the bare icon once [open] goes false.
-class MicBadge extends StatelessWidget {
-  const MicBadge({super.key, required this.open});
-
+  final IconData icon;
+  final String label;
   final bool open;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     return Semantics(
-      label: l10n.micActiveLabel,
+      label: label,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: open ? 12 : 8, vertical: 8),
         decoration: BoxDecoration(
@@ -27,11 +31,11 @@ class MicBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.mic, color: Colors.white, size: 18),
+              Icon(icon, color: Colors.white, size: 18),
               if (open) ...[
                 const SizedBox(width: 6),
                 Text(
-                  l10n.micActiveLabel,
+                  label,
                   softWrap: false,
                   style: const TextStyle(color: Colors.white, fontSize: 13),
                 ),

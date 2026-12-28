@@ -41,5 +41,6 @@
   "keyboardTooltip": "Tastiera",
   "extraKeysTooltip": "Tasti extra",
   "controlsTooltip": "Mostra i controlli",
-  "micActiveLabel": "Microfono attivo"
+  "micActiveLabel": "Microfono attivo",
+  "cameraActiveLabel": "Fotocamera attiva"
 }

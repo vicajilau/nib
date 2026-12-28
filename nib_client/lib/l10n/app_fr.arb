@@ -41,5 +41,6 @@
   "keyboardTooltip": "Clavier",
   "extraKeysTooltip": "Touches supplémentaires",
   "controlsTooltip": "Afficher les commandes",
-  "micActiveLabel": "Micro activé"
+  "micActiveLabel": "Micro activé",
+  "cameraActiveLabel": "Caméra activée"
 }

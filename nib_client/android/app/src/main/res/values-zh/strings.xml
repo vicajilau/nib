@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_channel_name">摄像头</string>
+    <string name="camera_notification_title">Nib 正在使用摄像头</string>
+    <string name="camera_notification_text">此设备正在用作电脑的网络摄像头</string>
+</resources>

@@ -8,11 +8,11 @@ import '../network/input_socket_client.dart';
 import '../network/media_decoder_engine.dart';
 import '../network/wifi_pairing.dart';
 import '../update/update_checker.dart';
+import 'decoder/active_badge.dart';
 import 'decoder/control_button.dart';
 import 'decoder/controls_handle.dart';
 import 'decoder/hardware_keys.dart';
 import 'decoder/lingering.dart';
-import 'decoder/mic_badge.dart';
 import 'decoder/touch_guide.dart';
 import 'decoder/typing_controller.dart';
 import 'decoder/update_banner.dart';
@@ -75,6 +75,8 @@ class _DecoderScreenState extends State<DecoderScreen>
   /// into the bare icon.
   final Lingering _micLabel = Lingering();
   bool _micWasActive = false;
+  final Lingering _cameraLabel = Lingering();
+  bool _cameraWasActive = false;
 
   @override
   void initState() {
@@ -92,6 +94,7 @@ class _DecoderScreenState extends State<DecoderScreen>
     _typing.focus.addListener(_showControls);
     _controls.addListener(_redraw);
     _micLabel.addListener(_redraw);
+    _cameraLabel.addListener(_redraw);
 
     HardwareKeyboard.instance.addHandler(_hardwareKeys.onKey);
     _typing.loadExtraKeysShown();
@@ -164,6 +167,18 @@ class _DecoderScreenState extends State<DecoderScreen>
     }
   }
 
+  /// Opens the camera label when the camera turns on, and folds it after a moment.
+  void _updateCameraLabel() {
+    final active = _decoderEngine.isCameraActive;
+    if (active == _cameraWasActive) return;
+    _cameraWasActive = active;
+    if (active) {
+      _cameraLabel.raise(const Duration(seconds: 4));
+    } else {
+      _cameraLabel.clear();
+    }
+  }
+
   /// Tells the computer when the screen goes out of view (the screen is turned off, or another
   /// app comes in front) and when it is back, so the computer does not encode video for nobody.
   @override
@@ -177,6 +192,7 @@ class _DecoderScreenState extends State<DecoderScreen>
   void _onDecoderStateChanged() {
     _streaming.value = _decoderEngine.isConnected;
     _updateMicLabel();
+    _updateCameraLabel();
     if (mounted) {
       setState(() {});
     }
@@ -230,6 +246,7 @@ class _DecoderScreenState extends State<DecoderScreen>
     WidgetsBinding.instance.removeObserver(this);
     _controls.dispose();
     _micLabel.dispose();
+    _cameraLabel.dispose();
     HardwareKeyboard.instance.removeHandler(_hardwareKeys.onKey);
     _hardwareKeys.releaseAll();
     _typing.dispose();
@@ -374,8 +391,29 @@ class _DecoderScreenState extends State<DecoderScreen>
               ),
             ),
 
-          if (_decoderEngine.isMicActive)
-            Positioned(top: 24, right: 24, child: MicBadge(open: _micLabel.on)),
+          if (_decoderEngine.isMicActive || _decoderEngine.isCameraActive)
+            Positioned(
+              top: 24,
+              right: 24,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                spacing: 8,
+                children: [
+                  if (_decoderEngine.isMicActive)
+                    ActiveBadge(
+                      icon: Icons.mic,
+                      label: AppLocalizations.of(context)!.micActiveLabel,
+                      open: _micLabel.on,
+                    ),
+                  if (_decoderEngine.isCameraActive)
+                    ActiveBadge(
+                      icon: Icons.videocam,
+                      label: AppLocalizations.of(context)!.cameraActiveLabel,
+                      open: _cameraLabel.on,
+                    ),
+                ],
+              ),
+            ),
 
           if (_showTouchGuide)
             Center(

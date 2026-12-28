@@ -41,5 +41,6 @@
   "keyboardTooltip": "Tastatur",
   "extraKeysTooltip": "Zusatztasten",
   "controlsTooltip": "Steuerelemente anzeigen",
-  "micActiveLabel": "Mikrofon an"
+  "micActiveLabel": "Mikrofon an",
+  "cameraActiveLabel": "Kamera an"
 }

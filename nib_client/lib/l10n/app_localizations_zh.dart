@@ -144,4 +144,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get micActiveLabel => '麦克风已开启';
+
+  @override
+  String get cameraActiveLabel => '摄像头已开启';
 }

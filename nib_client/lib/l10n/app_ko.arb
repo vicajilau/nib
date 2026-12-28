@@ -41,5 +41,6 @@
   "keyboardTooltip": "키보드",
   "extraKeysTooltip": "추가 키",
   "controlsTooltip": "컨트롤 표시",
-  "micActiveLabel": "마이크 켜짐"
+  "micActiveLabel": "마이크 켜짐",
+  "cameraActiveLabel": "카메라 켜짐"
 }

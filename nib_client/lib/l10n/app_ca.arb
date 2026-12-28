@@ -41,5 +41,6 @@
   "keyboardTooltip": "Teclat",
   "extraKeysTooltip": "Tecles extra",
   "controlsTooltip": "Mostra els controls",
-  "micActiveLabel": "Micròfon activat"
+  "micActiveLabel": "Micròfon activat",
+  "cameraActiveLabel": "Càmera activada"
 }
