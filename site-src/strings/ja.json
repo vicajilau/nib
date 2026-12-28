@@ -32,7 +32,7 @@
  "get_started_in_three": "3 ステップで始める",
  "you_need_a_pc": "Linux で GNOME が動く PC と、Android のタブレットまたはスマートフォンが必要です。 iPhone や iPad も使えます（下の質問を参照）。",
  "install_nib_on_your": "PC に Nib をインストール",
- "add_the_repository_once": "リポジトリを一度追加するだけです。以降は、Nib もシステムの他の部分と一緒に更新されます。",
+ "add_the_repository_once": "リポジトリを一度追加するだけです。以降は、Nib もシステムの他の部分と一緒に更新されます。x86-64 と ARM64 のパソコンで使えます。",
  "copy_button": "コピー",
  "prefer_a_file_download": "ファイルがよければ、<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新リリース</a>からお使いのディストリビューション用のパッケージをダウンロードしてください。",
  "distro_label": "ディストリビューション",

@@ -32,7 +32,7 @@
  "get_started_in_three": "세 단계로 시작하기",
  "you_need_a_pc": "Linux에서 GNOME을 실행하는 PC와 Android 태블릿 또는 휴대폰이 필요합니다. iPhone이나 iPad도 사용할 수 있습니다(아래 질문 참고).",
  "install_nib_on_your": "PC에 Nib 설치",
- "add_the_repository_once": "저장소를 한 번만 추가하세요. 그 뒤로는 Nib가 시스템의 나머지와 함께 업데이트됩니다.",
+ "add_the_repository_once": "저장소를 한 번만 추가하세요. 그 뒤로는 Nib가 시스템의 나머지와 함께 업데이트됩니다. x86-64와 ARM64 컴퓨터에서 사용할 수 있습니다.",
  "copy_button": "복사",
  "prefer_a_file_download": "파일이 좋다면 <a href=\"https://github.com/vicajilau/nib/releases/latest\">최신 릴리스</a>에서 사용 중인 배포판용 패키지를 내려받으세요.",
  "distro_label": "배포판",

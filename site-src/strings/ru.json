@@ -32,7 +32,7 @@
  "get_started_in_three": "Начало работы за три шага",
  "you_need_a_pc": "Вам нужен ПК с GNOME в Linux и планшет или телефон Android. Подойдёт и iPhone или iPad (см. вопросы ниже).",
  "install_nib_on_your": "Установите Nib на ПК",
- "add_the_repository_once": "Добавьте репозиторий один раз. После этого Nib обновляется вместе с остальной системой.",
+ "add_the_repository_once": "Добавьте репозиторий один раз. После этого Nib обновляется вместе с остальной системой. Работает на компьютерах x86-64 и ARM64.",
  "copy_button": "Копировать",
  "prefer_a_file_download": "Предпочитаете файл? Скачайте пакет для своего дистрибутива из <a href=\"https://github.com/vicajilau/nib/releases/latest\">последнего релиза</a>.",
  "distro_label": "Ваш дистрибутив",
