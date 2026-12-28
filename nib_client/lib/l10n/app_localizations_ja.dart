@@ -145,4 +145,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get micActiveLabel => 'マイクがオン';
+
+  @override
+  String get cameraActiveLabel => 'カメラがオン';
 }

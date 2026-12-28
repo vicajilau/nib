@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_channel_name">カメラ</string>
+    <string name="camera_notification_title">Nibがカメラを使用中</string>
+    <string name="camera_notification_text">このデバイスはコンピューターのウェブカメラになっています</string>
+</resources>

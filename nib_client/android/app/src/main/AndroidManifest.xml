@@ -7,6 +7,13 @@
     <!-- Using the device as a microphone for the computer, only when the person turns that on there. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <!-- Using the device as a webcam for the computer, only when the person turns that on there.
+         The service keeps the camera while the app is put away and shows that it is in use. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.usb.accessory" android:required="false"/>
     <application
         android:label="Nib"
@@ -41,6 +48,10 @@
                 android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
                 android:resource="@xml/accessory_filter"/>
         </activity>
+        <service
+            android:name=".CameraService"
+            android:exported="false"
+            android:foregroundServiceType="camera"/>
         <!-- Hands out the images copied on the computer to the app that pastes them. -->
         <provider
             android:name="androidx.core.content.FileProvider"

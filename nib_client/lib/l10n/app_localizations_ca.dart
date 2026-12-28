@@ -147,4 +147,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get micActiveLabel => 'Micròfon activat';
+
+  @override
+  String get cameraActiveLabel => 'Càmera activada';
 }

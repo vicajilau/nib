@@ -366,6 +366,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Microphone on'**
   String get micActiveLabel;
+
+  /// Shown on the device's screen for as long as its camera is being sent to the computer
+  ///
+  /// In en, this message translates to:
+  /// **'Camera on'**
+  String get cameraActiveLabel;
 }
 
 class _AppLocalizationsDelegate

@@ -147,4 +147,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get micActiveLabel => 'Microphone on';
+
+  @override
+  String get cameraActiveLabel => 'Camera on';
 }

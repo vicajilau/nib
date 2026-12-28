@@ -41,5 +41,6 @@
   "keyboardTooltip": "键盘",
   "extraKeysTooltip": "扩展按键",
   "controlsTooltip": "显示控件",
-  "micActiveLabel": "麦克风已开启"
+  "micActiveLabel": "麦克风已开启",
+  "cameraActiveLabel": "摄像头已开启"
 }

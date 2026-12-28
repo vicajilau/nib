@@ -41,6 +41,7 @@ class MainActivity : FlutterActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         MicAccess.context = applicationContext
         ClipboardAccess.context = applicationContext
+        CameraAccess.context = applicationContext
         MicAccess.requestPermission = {
             if (Build.VERSION.SDK_INT >= 23) {
                 runOnUiThread { requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_RECORD_AUDIO) }
@@ -48,6 +49,21 @@ class MainActivity : FlutterActivity() {
         }
         MicAccess.onActive = { active ->
             mainHandler.post { channel?.invokeMethod("onMicChanged", mapOf("active" to active)) }
+        }
+        CameraAccess.requestPermission = {
+            if (Build.VERSION.SDK_INT >= 23) {
+                // The notification that says the camera is in use needs its own permission from
+                // Android 13. Filming does not depend on it, so it is asked for alongside.
+                val wanted = if (Build.VERSION.SDK_INT >= 33) {
+                    arrayOf(Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    arrayOf(Manifest.permission.CAMERA)
+                }
+                runOnUiThread { requestPermissions(wanted, REQUEST_CAMERA) }
+            }
+        }
+        CameraAccess.onActive = { active ->
+            mainHandler.post { channel?.invokeMethod("onCameraChanged", mapOf("active" to active)) }
         }
         openAccessory(intent)
     }
@@ -86,6 +102,9 @@ class MainActivity : FlutterActivity() {
         ClipboardAccess.context = null
         MicAccess.requestPermission = null
         MicAccess.onActive = null
+        CameraAccess.context = null
+        CameraAccess.requestPermission = null
+        CameraAccess.onActive = null
         wifi?.stop()
         usbBridge?.close()
         super.onDestroy()
@@ -177,5 +196,6 @@ class MainActivity : FlutterActivity() {
         private const val CHANNEL = "dev.victorcarreras.nib/decoder"
         private const val TAG = "FlutterNibDecoder"
         private const val REQUEST_RECORD_AUDIO = 7
+        private const val REQUEST_CAMERA = 8
     }
 }

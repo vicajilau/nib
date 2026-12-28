@@ -147,4 +147,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get micActiveLabel => 'الميكروفون قيد التشغيل';
+
+  @override
+  String get cameraActiveLabel => 'الكاميرا قيد التشغيل';
 }

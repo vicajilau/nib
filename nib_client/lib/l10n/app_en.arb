@@ -122,5 +122,9 @@
   "micActiveLabel": "Microphone on",
   "@micActiveLabel": {
     "description": "Shown on the device's screen for as long as its microphone is being sent to the computer"
+  },
+  "cameraActiveLabel": "Camera on",
+  "@cameraActiveLabel": {
+    "description": "Shown on the device's screen for as long as its camera is being sent to the computer"
   }
 }

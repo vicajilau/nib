@@ -27,6 +27,7 @@ object DeviceDescription {
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION") activity.windowManager.defaultDisplay.getRealMetrics(metrics)
         val tablet = activity.resources.configuration.smallestScreenWidthDp >= 600
-        return "name=${name()}\ntablet=${if (tablet) 1 else 0}\nwidth=${metrics.widthPixels}\nheight=${metrics.heightPixels}\nid=${id()}\n"
+        return "name=${name()}\ntablet=${if (tablet) 1 else 0}\nwidth=${metrics.widthPixels}\nheight=${metrics.heightPixels}\nid=${id()}\n" +
+            CameraCapabilities.hello(activity)
     }
 }

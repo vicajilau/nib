@@ -148,4 +148,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get micActiveLabel => 'Микрофон включён';
+
+  @override
+  String get cameraActiveLabel => 'Камера включена';
 }

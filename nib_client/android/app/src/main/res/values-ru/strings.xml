@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="camera_channel_name">Камера</string>
+    <string name="camera_notification_title">Nib использует камеру</string>
+    <string name="camera_notification_text">Это устройство работает как веб-камера для компьютера</string>
+</resources>

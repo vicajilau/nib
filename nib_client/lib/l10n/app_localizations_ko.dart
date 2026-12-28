@@ -145,4 +145,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get micActiveLabel => '마이크 켜짐';
+
+  @override
+  String get cameraActiveLabel => '카메라 켜짐';
 }
