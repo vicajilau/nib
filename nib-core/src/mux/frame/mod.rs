@@ -24,7 +24,7 @@ pub enum Frame {
 pub const HEADER: usize = 9;
 
 /// The kind byte of a data frame on the wire.
-pub(super) const KIND_DATA: u8 = 3;
+pub const KIND_DATA: u8 = 3;
 
 impl Frame {
     /// The bytes that carry this frame on the wire.
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn hello_carries_the_cameras_that_read_and_none_for_an_app_that_says_nothing() {
-        use crate::daemon::camera::Facing;
+        use crate::camera_protocol::Facing;
         let hello = DeviceHello::parse(
             b"width=1\nheight=2\ncamera.front=1920x1080@30,1280x720@30\ncamera.back=junk\n",
         )

@@ -1078,17 +1078,29 @@ dependencies = [
  "ksni",
  "libadwaita",
  "libc",
+ "nib-core",
+ "proptest",
+ "reis",
+ "rustls",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "nib-core"
+version = "0.0.0"
+dependencies = [
  "mdns-sd",
  "proptest",
  "rcgen",
- "reis",
  "rustls",
  "sha2",
  "socket2",
  "thiserror",
  "tokio",
  "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]

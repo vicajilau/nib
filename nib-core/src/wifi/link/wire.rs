@@ -38,28 +38,28 @@ impl Wire {
         Ok(Wire::Tcp(tcp))
     }
 
-    pub(crate) fn try_clone(&self) -> io::Result<Self> {
+    pub fn try_clone(&self) -> io::Result<Self> {
         Ok(match self {
             Wire::Tcp(s) => Wire::Tcp(s.try_clone()?),
             Wire::Tunnel(s) => Wire::Tunnel(s.try_clone()?),
         })
     }
 
-    pub(crate) fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+    pub fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
         match self {
             Wire::Tcp(s) => s.set_read_timeout(timeout),
             Wire::Tunnel(s) => s.set_read_timeout(timeout),
         }
     }
 
-    pub(crate) fn set_write_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+    pub fn set_write_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
         match self {
             Wire::Tcp(s) => s.set_write_timeout(timeout),
             Wire::Tunnel(s) => s.set_write_timeout(timeout),
         }
     }
 
-    pub(crate) fn shutdown(&self) -> io::Result<()> {
+    pub fn shutdown(&self) -> io::Result<()> {
         match self {
             Wire::Tcp(s) => s.shutdown(Shutdown::Both),
             Wire::Tunnel(s) => s.shutdown(Shutdown::Both),

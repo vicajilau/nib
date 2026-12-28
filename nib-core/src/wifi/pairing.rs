@@ -172,8 +172,8 @@ pub fn receive_name<R: Read>(stream: &mut R) -> Result<String, PairError> {
     })
 }
 
-#[cfg(test)]
-pub(super) mod tablet {
+#[cfg(any(test, feature = "test-support"))]
+pub mod tablet {
     //! The tablet's half, as the Android app implements it. Kept as a reference for the tests.
     use super::*;
 
@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn the_shared_vectors_give_the_same_commitments_and_codes() {
-        use crate::daemon::test_vectors::{of, unhex};
+        use crate::test_vectors::{of, unhex};
         for v in of("commitment") {
             let nonce: [u8; NONCE_LEN] = unhex(v[0]).try_into().unwrap();
             assert_eq!(commitment(&nonce).to_vec(), unhex(v[1]), "{}", v[0]);

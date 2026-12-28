@@ -13,8 +13,8 @@ mod frame;
 pub use congestion::{Congestion, SharedCongestion};
 pub use frame::{Decoder, DeviceHello, Frame, HEADER};
 
-use crate::daemon::auth::Token;
-use crate::daemon::sync::lock;
+use crate::auth::Token;
+use crate::sync::lock;
 use congestion::Backlog;
 use frame::KIND_DATA;
 use std::collections::HashMap;
@@ -305,14 +305,14 @@ mod tests {
     use super::*;
 
     fn test_token() -> Token {
-        Token::from_bytes([9; crate::daemon::auth::TOKEN_LEN])
+        Token::from_bytes([9; crate::auth::TOKEN_LEN])
     }
 
     /// Takes the connection the multiplexer dialled, checking it starts with the token.
     fn accept_peer(listener: &TcpListener) -> TcpStream {
         let (mut peer, _) = listener.accept().unwrap();
         peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-        let mut token = [0u8; crate::daemon::auth::TOKEN_LEN];
+        let mut token = [0u8; crate::auth::TOKEN_LEN];
         peer.read_exact(&mut token).unwrap();
         assert_eq!(&token, test_token().as_bytes());
         peer

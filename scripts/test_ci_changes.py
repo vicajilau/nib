@@ -22,6 +22,7 @@ class NeededTest(unittest.TestCase):
 
     def test_a_rust_file_needs_the_host_and_its_package(self):
         self.assertEqual(ci.needed(["src/daemon/mod.rs"]), {"rust", "package"})
+        self.assertEqual(ci.needed(["nib-core/src/mux/mod.rs"]), {"rust", "package"})
 
     def test_dart_needs_its_own_tests_and_the_ios_build(self):
         self.assertEqual(ci.needed(["nib_client/lib/ui/decoder/waiting_view.dart"]), {"flutter", "ios"})

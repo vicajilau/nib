@@ -71,7 +71,9 @@ The device's app listens on **loopback ports of its own** (6000 video, 6001 inpu
 6003 microphone, 6004 clipboard, 6005 camera). Every connection it accepts becomes a *channel* on the link,
 and the computer dials the matching local port for each. So the video and input servers on the
 computer are ordinary TCP servers, whatever carries the bytes. That is what
-[`daemon/mux/`](../src/daemon/mux/mod.rs) does, and it is the same on both ends.
+[`nib-core/src/mux/`](../nib-core/src/mux/mod.rs) does, and it is the same on both ends.
+
+The protocol and the secure link live in their own crate, [`nib-core/`](../nib-core): the multiplexer, TLS and pairing, finding peers, and the messages of the channels. Nothing in it depends on the desktop, so what a computer does *with* a link (the virtual monitor, the capture, the portals) stays in `src/`. See [one app that is both ends](linux-client.md) for why.
 
 Three things can carry the link, all feeding the same multiplexer:
 
@@ -88,11 +90,11 @@ from a `LinkTarget`, which is what makes reconnecting possible.
 computer opens no port. Trust is the certificate fingerprint checked in the TLS handshake;
 what a device advertises over mDNS is only used to learn where to connect. Pairing is a
 commit-and-reveal exchange that ends in six digits the user compares on both screens
-([`wifi/pairing.rs`](../src/daemon/wifi/pairing.rs)).
+([`wifi/pairing.rs`](../nib-core/src/wifi/pairing.rs)).
 
 **Why a token.** The servers listen on loopback, which every program on the computer can
 reach. Each stream has a random 16-byte token that only the multiplexer knows, sent first on
-every connection it makes; a server drops any connection that doesn't ([`auth.rs`](../src/daemon/auth.rs)).
+every connection it makes; a server drops any connection that doesn't ([`auth.rs`](../nib-core/src/auth.rs)).
 
 ## One stream, start to finish
 
@@ -124,7 +126,7 @@ does, in order:
 A live screen is worth nothing late, so a link that can't keep up is handled by dropping, not
 by queueing:
 
-- [`mux/congestion/`](../src/daemon/mux/congestion) limits how much waits for the link and reports congestion.
+- [`mux/congestion/`](../nib-core/src/mux/congestion) limits how much waits for the link and reports congestion.
 - [`frame_gate/`](../src/daemon/frame_gate) drops whole frames while the link is behind and
   waits for a key frame before sending again.
 - [`bitrate.rs`](../src/daemon/bitrate.rs) cuts the encoder's bitrate at once when the link falls
@@ -183,8 +185,8 @@ stream and starts it again when the app is back.
 | You want to change | Start in |
 | --- | --- |
 | How a stream starts or stops | `daemon/mod.rs` |
-| What goes over the link | `daemon/mux/`, [`docs/protocol.md`](protocol.md) |
-| Pairing or trust | `daemon/wifi/pairing.rs`, `trust.rs`, `tls.rs` |
+| What goes over the link | `nib-core/src/mux/`, [`docs/protocol.md`](protocol.md) |
+| Pairing or trust | `nib-core/src/wifi/pairing.rs`, `trust/`, `tls.rs` |
 | Video quality on a bad link | `frame_gate/`, `bitrate.rs` |
 | The device list | `ui/status_page/` |
 | A channel (sound, microphone, clipboard) | `daemon/channels/`, then the channel's own file, and its Kotlin and Swift twins |

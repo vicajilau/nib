@@ -1,5 +1,5 @@
 use super::MAX_QUEUED;
-use crate::daemon::sync::lock;
+use crate::sync::lock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Condvar, Mutex};
 
@@ -9,24 +9,24 @@ use std::sync::{Condvar, Mutex};
 /// link sends them, and if it waited on a full queue while the device waited on us, neither
 /// would ever move again.
 #[derive(Default)]
-pub(crate) struct Backlog {
-    pub(crate) queued: Mutex<usize>,
-    pub(crate) drained: Condvar,
+pub struct Backlog {
+    pub queued: Mutex<usize>,
+    pub drained: Condvar,
 }
 
 impl Backlog {
-    pub(crate) fn add(&self, bytes: usize) {
+    pub fn add(&self, bytes: usize) {
         *lock(&self.queued) += bytes;
     }
 
-    pub(crate) fn remove(&self, bytes: usize) {
+    pub fn remove(&self, bytes: usize) {
         let mut queued = lock(&self.queued);
         *queued = queued.saturating_sub(bytes);
         self.drained.notify_all();
     }
 
     /// Waits until less than [`MAX_QUEUED`] is waiting, or `stop` is set.
-    pub(crate) fn wait_for_room(&self, stop: &AtomicBool) {
+    pub fn wait_for_room(&self, stop: &AtomicBool) {
         let mut queued = lock(&self.queued);
         while *queued >= MAX_QUEUED && !stop.load(Ordering::Relaxed) {
             queued = self

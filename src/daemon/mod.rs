@@ -1,5 +1,4 @@
 pub mod audio;
-pub mod auth;
 pub mod away;
 pub mod bitrate;
 pub mod camera;
@@ -16,19 +15,19 @@ pub mod keyboard;
 pub mod link;
 pub mod mic;
 pub mod monitor_layout;
-pub mod mux;
 pub mod permission;
 pub mod presence;
 pub mod reconnect;
 pub mod screencast;
 pub mod slots;
-pub mod sync;
-#[cfg(test)]
-mod test_vectors;
 pub mod usb_transport;
 pub mod usbmuxd;
 pub mod virtual_monitor;
 pub mod wifi;
+
+#[cfg(test)]
+use nib_core::test_vectors;
+pub use nib_core::{auth, mux, sync};
 
 use channels::Channels;
 pub use devices::{

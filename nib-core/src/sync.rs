@@ -7,7 +7,7 @@ use std::sync::{Mutex, MutexGuard};
 /// Everything this crate keeps behind a mutex (open channels, the current client, the trust
 /// table) stays valid between statements, so one failed thread must not take every other
 /// device's stream down with it, which a plain `.lock().unwrap()` would.
-pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
