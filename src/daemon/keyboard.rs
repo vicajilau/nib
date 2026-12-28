@@ -13,12 +13,21 @@ use ashpd::desktop::remote_desktop::{
     DeviceType, KeyState, NotifyKeyboardKeysymOptions, RemoteDesktop, SelectDevicesOptions,
 };
 use ashpd::desktop::{PersistMode, Session};
-use std::collections::HashSet;
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
+
+/// How long a key can be held before it is let go of by this side. A key that stays down for
+/// longer than this was not let go of by whoever pressed it: the link dropped, or it was told the
+/// wrong key. Left down, it makes everything typed on the computer afterwards come out with it.
+pub const MAX_HELD: Duration = Duration::from_secs(15);
+
+/// The keys held, and since when.
+pub type Held = HashMap<u32, Instant>;
 
 /// What to do on the computer for a [`KeyEvent`], given the keys it is holding: the presses and
 /// releases in order, and the keys held afterwards.
-pub fn plan(held: &mut HashSet<u32>, event: KeyEvent) -> Vec<(u32, KeyState)> {
+pub fn plan(held: &mut Held, event: KeyEvent, now: Instant) -> Vec<(u32, KeyState)> {
     match event {
         KeyEvent::Key {
             keysym,
@@ -29,9 +38,10 @@ pub fn plan(held: &mut HashSet<u32>, event: KeyEvent) -> Vec<(u32, KeyState)> {
             action: KeyAction::Down,
         } => {
             // A key that is already down is not pressed again.
-            if held.insert(keysym) {
+            if held.insert(keysym, now).is_none() {
                 vec![(keysym, KeyState::Pressed)]
             } else {
+                // Pressed again, so it has not been forgotten.
                 Vec::new()
             }
         }
@@ -39,20 +49,36 @@ pub fn plan(held: &mut HashSet<u32>, event: KeyEvent) -> Vec<(u32, KeyState)> {
             keysym,
             action: KeyAction::Up,
         } => {
-            if held.remove(&keysym) {
+            if held.remove(&keysym).is_some() {
                 vec![(keysym, KeyState::Released)]
             } else {
                 Vec::new()
             }
         }
         KeyEvent::ReleaseAll => {
-            let mut keys: Vec<u32> = held.drain().collect();
+            let mut keys: Vec<u32> = held.drain().map(|(keysym, _)| keysym).collect();
             keys.sort_unstable();
             keys.into_iter()
                 .map(|keysym| (keysym, KeyState::Released))
                 .collect()
         }
     }
+}
+
+/// The keys that have been held for too long, to be let go of. They are taken out of `held`.
+pub fn expired(held: &mut Held, now: Instant) -> Vec<(u32, KeyState)> {
+    let mut keys: Vec<u32> = held
+        .iter()
+        .filter(|(_, since)| now.duration_since(**since) >= MAX_HELD)
+        .map(|(keysym, _)| *keysym)
+        .collect();
+    keys.sort_unstable();
+    for keysym in &keys {
+        held.remove(keysym);
+    }
+    keys.into_iter()
+        .map(|keysym| (keysym, KeyState::Released))
+        .collect()
 }
 
 /// Opens a portal session for the keyboard alone.
@@ -96,7 +122,8 @@ pub async fn start() -> mpsc::UnboundedSender<KeyEvent> {
         }
     };
     tokio::spawn(async move {
-        let mut held = HashSet::new();
+        let mut held = Held::new();
+        let mut check = tokio::time::interval(Duration::from_secs(1));
         let send = |keysym: u32, state: KeyState| {
             let (remote_desktop, session) = (&remote_desktop, &session);
             async move {
@@ -111,15 +138,22 @@ pub async fn start() -> mpsc::UnboundedSender<KeyEvent> {
                     .map_err(|e| tracing::warn!("Couldn't type keysym {keysym:#x}: {e}"))
             }
         };
-        while let Some(event) = rx.recv().await {
-            for (keysym, state) in plan(&mut held, event) {
+        loop {
+            let due = tokio::select! {
+                event = rx.recv() => match event {
+                    Some(event) => plan(&mut held, event, Instant::now()),
+                    None => break,
+                },
+                _ = check.tick() => expired(&mut held, Instant::now()),
+            };
+            for (keysym, state) in due {
                 if send(keysym, state).await.is_err() {
                     break;
                 }
             }
         }
         // Nothing is left pressed when the stream ends.
-        for (keysym, state) in plan(&mut held, KeyEvent::ReleaseAll) {
+        for (keysym, state) in plan(&mut held, KeyEvent::ReleaseAll, Instant::now()) {
             let _ = send(keysym, state).await;
         }
         let _ = session.close().await;
@@ -146,26 +180,26 @@ mod tests {
 
     #[test]
     fn a_typed_key_is_pressed_and_released() {
-        let mut held = HashSet::new();
-        let plan = plan(&mut held, key(C, KeyAction::Typed));
+        let mut held = Held::new();
+        let plan = plan(&mut held, key(C, KeyAction::Typed), Instant::now());
         assert_eq!(presses(&plan), vec![(C, true), (C, false)]);
         assert!(held.is_empty());
     }
 
     #[test]
     fn a_modifier_is_held_until_it_is_let_go() {
-        let mut held = HashSet::new();
+        let mut held = Held::new();
         assert_eq!(
-            presses(&plan(&mut held, key(CTRL, KeyAction::Down))),
+            presses(&plan(&mut held, key(CTRL, KeyAction::Down), Instant::now())),
             vec![(CTRL, true)]
         );
         assert_eq!(
-            presses(&plan(&mut held, key(C, KeyAction::Typed))),
+            presses(&plan(&mut held, key(C, KeyAction::Typed), Instant::now())),
             vec![(C, true), (C, false)]
         );
-        assert!(held.contains(&CTRL));
+        assert!(held.contains_key(&CTRL));
         assert_eq!(
-            presses(&plan(&mut held, key(CTRL, KeyAction::Up))),
+            presses(&plan(&mut held, key(CTRL, KeyAction::Up), Instant::now())),
             vec![(CTRL, false)]
         );
         assert!(held.is_empty());
@@ -173,22 +207,43 @@ mod tests {
 
     #[test]
     fn pressing_a_held_key_again_or_letting_go_of_one_not_held_does_nothing() {
-        let mut held = HashSet::new();
-        plan(&mut held, key(CTRL, KeyAction::Down));
-        assert!(plan(&mut held, key(CTRL, KeyAction::Down)).is_empty());
-        assert!(plan(&mut held, key(0xffe9, KeyAction::Up)).is_empty());
+        let mut held = Held::new();
+        plan(&mut held, key(CTRL, KeyAction::Down), Instant::now());
+        assert!(plan(&mut held, key(CTRL, KeyAction::Down), Instant::now()).is_empty());
+        assert!(plan(&mut held, key(0xffe9, KeyAction::Up), Instant::now()).is_empty());
         assert_eq!(held.len(), 1);
     }
 
     #[test]
     fn releasing_all_lets_go_of_everything_held_and_only_that() {
-        let mut held = HashSet::new();
-        plan(&mut held, key(CTRL, KeyAction::Down));
-        plan(&mut held, key(0xffe9, KeyAction::Down));
-        plan(&mut held, key(C, KeyAction::Typed));
-        let plan = plan(&mut held, KeyEvent::ReleaseAll);
+        let mut held = Held::new();
+        plan(&mut held, key(CTRL, KeyAction::Down), Instant::now());
+        plan(&mut held, key(0xffe9, KeyAction::Down), Instant::now());
+        plan(&mut held, key(C, KeyAction::Typed), Instant::now());
+        let plan = plan(&mut held, KeyEvent::ReleaseAll, Instant::now());
         assert_eq!(presses(&plan), vec![(0xffe3, false), (0xffe9, false)]);
         assert!(held.is_empty());
-        assert!(super::plan(&mut held, KeyEvent::ReleaseAll).is_empty());
+        assert!(super::plan(&mut held, KeyEvent::ReleaseAll, Instant::now()).is_empty());
+    }
+
+    #[test]
+    fn a_key_held_for_too_long_is_let_go_of_and_one_held_for_less_is_not() {
+        let start = Instant::now();
+        let mut held = Held::new();
+        plan(&mut held, key(0xffe1, KeyAction::Down), start);
+        plan(&mut held, key(CTRL, KeyAction::Down), start + MAX_HELD / 2);
+        // Just before the time is up nothing is let go of.
+        assert!(expired(&mut held, start + MAX_HELD - Duration::from_millis(1)).is_empty());
+        // Shift is, and Ctrl, pressed later, stays until its own time.
+        assert_eq!(
+            presses(&expired(&mut held, start + MAX_HELD)),
+            vec![(0xffe1, false)]
+        );
+        assert!(held.contains_key(&CTRL) && held.len() == 1);
+        assert_eq!(
+            presses(&expired(&mut held, start + MAX_HELD * 2)),
+            vec![(CTRL, false)]
+        );
+        assert!(held.is_empty());
     }
 }
