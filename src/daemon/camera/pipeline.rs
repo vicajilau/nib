@@ -127,6 +127,12 @@ impl Publisher {
         appsrc.set_format(gstreamer::Format::Time);
         appsrc.set_is_live(true);
         appsrc.set_do_timestamp(true);
+        // A picture is pushed 30 times a second whether anything takes it or not, and an app
+        // source holds without limit what is not taken unless it is told otherwise. With nobody
+        // using the camera, the pictures piled up at about 40 MB a second until the computer
+        // had no memory left. A camera that is not being read drops what it cannot hand on.
+        appsrc.set_property_from_str("leaky-type", "downstream");
+        appsrc.set_property_from_str("max-buffers", "3");
 
         match &output {
             Output::PipeWire {
@@ -456,6 +462,43 @@ mod tests {
         assert!(
             saw(16, Duration::from_secs(3)),
             "black comes back when nothing new arrives"
+        );
+    }
+
+    #[test]
+    fn a_camera_that_nobody_uses_does_not_keep_the_pictures_it_makes() {
+        let running = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(|dir| std::path::Path::new(&dir).join("pipewire-0").exists())
+            .unwrap_or(false);
+        if gstreamer::init().is_err()
+            || !running
+            || gstreamer::ElementFactory::find("pipewiresink").is_none()
+        {
+            eprintln!("skipped: there is no PipeWire to publish a camera in");
+            return;
+        }
+        let publisher = Publisher::start(Output::PipeWire {
+            node_name: "nib-unused-test".into(),
+            description: format!("Nib unused camera {}", std::process::id()),
+        })
+        .expect("the camera");
+        // A new picture every 33 ms, as a device that films sends them: 1.4 MB each, so the
+        // 150 of five seconds are 200 MB if they are all kept.
+        for n in 0..150u32 {
+            publisher.show(vec![(n % 200) as u8; Picture::SIZE]);
+            thread::sleep(Duration::from_millis(33));
+        }
+        // What the camera still holds, waiting for something to take it.
+        let held = publisher
+            .pipeline
+            .by_name("out")
+            .and_then(|e| e.downcast::<AppSrc>().ok())
+            .expect("the source")
+            .current_level_bytes();
+        assert!(
+            held < 10 * Picture::SIZE as u64,
+            "the camera holds {} MB that nobody takes",
+            held / (1024 * 1024)
         );
     }
 }
