@@ -100,7 +100,9 @@ impl ConnectionStatusPage {
         stale: bool,
     ) -> adw::ActionRow {
         let row = adw::ActionRow::new();
-        let icon_name = if info.is_tablet {
+        let icon_name = if info.is_computer {
+            "computer-symbolic"
+        } else if info.is_tablet {
             "tablet-symbolic"
         } else {
             "phone-symbolic"
