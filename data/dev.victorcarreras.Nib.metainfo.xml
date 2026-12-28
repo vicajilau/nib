@@ -169,6 +169,9 @@
           <li>Fixed the computer's memory growing by about 40 MB a second while the device was a camera that no program was using, until the computer ran out of it. It affected 0.8.0 and 0.8.1.</li>
           <li>Typing from a device or from another computer now types accented letters whose key the computer's layouts do not have, such as an acute o on a Spanish keyboard, by typing the accent and then the letter.</li>
           <li>A key that a device pressed and never let go of no longer stays down on the computer: it is let go of after fifteen seconds.</li>
+          <li>On the computer that shows the picture, the trackpad and the mouse now move the other computer's pointer as a mouse does, across all its screens, with the three buttons and scrolling. F8 switches to pointing at a place on the picture, which a finger on a touch screen always does. It needs Wayland; elsewhere the pointer points at a place.</li>
+          <li>The computer that shows the picture no longer blanks, locks or suspends for being idle while the window is open, and shows only one pointer.</li>
+          <li>The list of devices has a button to look for them again, and does it by itself every twenty seconds: a computer whose announcement was lost on a busy Wi-Fi no longer stays shown as not on the network.</li>
         </ul>
       </description>
     </release>
