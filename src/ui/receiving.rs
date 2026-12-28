@@ -4,7 +4,7 @@
 //! What listens, pairs and decodes is in `crate::receiver`; this only shows it and asks the user.
 
 use crate::i18n;
-use crate::receiver::input::Input;
+use crate::receiver::input::{keysym_of, Held, Input};
 use crate::receiver::video::{decoder_name, Picture};
 use crate::receiver::{Event, Receiver, Screen};
 use crate::settings;
@@ -79,32 +79,44 @@ impl Viewer {
                 gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
             );
         }
-        // Escape and F11 leave and enter full screen; closing the window ends the stream. The
-        // rest of the keys are typed on the other computer.
+        // Escape and F11 leave and enter full screen; closing the window ends the stream. What is
+        // typed goes to the other computer as the characters it makes, so that accents, compose
+        // sequences and symbols come out whatever its layout is, and the keys that make no text
+        // (arrows, Enter, shortcuts) go as keys.
         let keys = gtk4::EventControllerKey::new();
-        let target = window.downgrade();
+        let compose = gtk4::IMContextSimple::new();
         let typed = send.clone();
-        keys.connect_key_pressed(move |_, key, _, _| {
+        compose.connect_commit(move |_, text| {
+            for character in text.chars() {
+                typed(Input::Typed {
+                    keysym: keysym_of(character),
+                });
+            }
+        });
+        keys.set_im_context(Some(&compose));
+        let held = Rc::new(RefCell::new(Held::default()));
+        let target = window.downgrade();
+        let pressed = send.clone();
+        let pressed_held = held.clone();
+        keys.connect_key_pressed(move |_, key, keycode, _| {
             let Some(window) = target.upgrade() else {
                 return glib::Propagation::Proceed;
             };
             match key {
                 gdk::Key::Escape => window.unfullscreen(),
                 gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
-                _ => typed(Input::Key {
-                    keysym: glib::translate::IntoGlib::into_glib(key),
-                    down: true,
-                }),
+                _ => pressed(
+                    pressed_held
+                        .borrow_mut()
+                        .press(keycode, glib::translate::IntoGlib::into_glib(key)),
+                ),
             }
             glib::Propagation::Stop
         });
         let released = send.clone();
-        keys.connect_key_released(move |_, key, _, _| {
-            if !matches!(key, gdk::Key::Escape | gdk::Key::F11) {
-                released(Input::Key {
-                    keysym: glib::translate::IntoGlib::into_glib(key),
-                    down: false,
-                });
+        keys.connect_key_released(move |_, _, keycode, _| {
+            if let Some(input) = held.borrow_mut().release(keycode) {
+                released(input);
             }
         });
         window.add_controller(keys);
