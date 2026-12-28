@@ -32,7 +32,7 @@
  "get_started_in_three": "ابدأ في ثلاث خطوات",
  "you_need_a_pc": "تحتاج إلى حاسوب يعمل عليه GNOME على Linux، وجهاز لوحي أو هاتف Android. يعمل iPhone أو iPad أيضًا (انظر الأسئلة أدناه).",
  "install_nib_on_your": "ثبّت Nib على حاسوبك",
- "add_the_repository_once": "أضف المستودع مرة واحدة. بعد ذلك يتحدّث Nib مع بقية النظام.",
+ "add_the_repository_once": "أضف المستودع مرة واحدة. بعد ذلك يتحدّث Nib مع بقية النظام. يعمل على أجهزة x86-64 وARM64.",
  "copy_button": "نسخ",
  "prefer_a_file_download": "تفضّل ملفًا؟ نزّل الحزمة الخاصة بتوزيعتك من <a href=\"https://github.com/vicajilau/nib/releases/latest\">أحدث إصدار</a>.",
  "distro_label": "توزيعتك",

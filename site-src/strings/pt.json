@@ -32,7 +32,7 @@
  "get_started_in_three": "Comece em três passos",
  "you_need_a_pc": "Você precisa de um PC com GNOME no Linux e de um tablet ou celular Android. Um iPhone ou iPad também serve (veja as perguntas mais abaixo).",
  "install_nib_on_your": "Instale o Nib no PC",
- "add_the_repository_once": "Adicione o repositório uma vez. Depois disso, o Nib é atualizado junto com o resto do sistema.",
+ "add_the_repository_once": "Adicione o repositório uma vez. Depois disso, o Nib é atualizado junto com o resto do sistema. Funciona em computadores x86-64 e ARM64.",
  "copy_button": "Copiar",
  "prefer_a_file_download": "Prefere um arquivo? Baixe o pacote da sua distribuição na <a href=\"https://github.com/vicajilau/nib/releases/latest\">versão mais recente</a>.",
  "distro_label": "Sua distribuição",

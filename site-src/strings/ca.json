@@ -32,7 +32,7 @@
  "get_started_in_three": "Comenceu en tres passos",
  "you_need_a_pc": "Necessiteu un PC amb GNOME a Linux, i una tauleta o un mòbil Android. Un iPhone o un iPad també serveix (mira les preguntes més avall).",
  "install_nib_on_your": "Instal·leu Nib al PC",
- "add_the_repository_once": "Afegiu el repositori una sola vegada. Després, Nib s'actualitza amb la resta del sistema.",
+ "add_the_repository_once": "Afegiu el repositori una sola vegada. Després, Nib s'actualitza amb la resta del sistema. Funciona en ordinadors x86-64 i ARM64.",
  "copy_button": "Copia",
  "prefer_a_file_download": "Preferiu un fitxer? Baixeu el paquet de la vostra distribució de l'<a href=\"https://github.com/vicajilau/nib/releases/latest\">última versió</a>.",
  "distro_label": "La vostra distribució",

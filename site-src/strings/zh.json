@@ -32,7 +32,7 @@
  "get_started_in_three": "三步上手",
  "you_need_a_pc": "你需要一台在 Linux 上运行 GNOME 的电脑，以及一台 Android 平板或手机。 iPhone 或 iPad 也可以（见下方的常见问题）。",
  "install_nib_on_your": "在电脑上安装 Nib",
- "add_the_repository_once": "只需添加一次软件源。之后 Nib 会随系统的其余部分一起更新。",
+ "add_the_repository_once": "只需添加一次软件源。之后 Nib 会随系统的其余部分一起更新。支持 x86-64 和 ARM64 电脑。",
  "copy_button": "复制",
  "prefer_a_file_download": "更想要文件？请从<a href=\"https://github.com/vicajilau/nib/releases/latest\">最新版本</a>下载适合你的发行版的软件包。",
  "distro_label": "你的发行版",
