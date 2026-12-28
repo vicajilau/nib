@@ -5,10 +5,12 @@
 //! the certificate fingerprint checked in the TLS handshake.
 
 use crate::sync::lock;
+use mdns_sd::RecvTimeoutError;
 use mdns_sd::{ServiceDaemon, ServiceEvent};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::Duration;
 
 mod advertiser;
 mod found;
@@ -16,6 +18,10 @@ pub use advertiser::{id_of, properties, Advertiser};
 pub use found::Found;
 
 const SERVICE: &str = "_nib._tcp.local.";
+
+/// How often the network is asked again. Multicast over Wi-Fi is lossy: an announcement that is
+/// missed is not repeated for a long time, so a device that is there could stay unseen.
+const ASK_AGAIN: Duration = Duration::from_secs(20);
 
 /// Keeps a list of the Nib apps on the network up to date in the background.
 pub struct Discovery {
@@ -26,13 +32,27 @@ pub struct Discovery {
 impl Discovery {
     pub fn start() -> Result<Self, mdns_sd::Error> {
         let daemon = ServiceDaemon::new()?;
-        let events = daemon.browse(SERVICE)?;
+        let mut events = daemon.browse(SERVICE)?;
+        let asker = daemon.clone();
         let found: Arc<Mutex<HashMap<String, Found>>> = Arc::default();
         let table = found.clone();
         thread::Builder::new()
             .name("nib-mdns".into())
             .spawn(move || {
-                while let Ok(event) = events.recv() {
+                loop {
+                    let event = match events.recv_timeout(ASK_AGAIN) {
+                        Ok(event) => event,
+                        Err(RecvTimeoutError::Timeout) => {
+                            // Browse again: the query makes everyone on the network answer.
+                            let _ = asker.stop_browse(SERVICE);
+                            match asker.browse(SERVICE) {
+                                Ok(again) => events = again,
+                                Err(_) => break,
+                            }
+                            continue;
+                        }
+                        Err(RecvTimeoutError::Disconnected) => break,
+                    };
                     match event {
                         ServiceEvent::ServiceResolved(service) => {
                             let addresses =
