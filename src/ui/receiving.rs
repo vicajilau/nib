@@ -65,6 +65,13 @@ fn blank_cursor() -> Option<gdk::Cursor> {
     Some(gdk::Cursor::from_texture(&texture, 0, 0, None))
 }
 
+/// Whether a gesture is a finger on a touch screen.
+fn touched(gesture: &gtk4::GestureClick) -> bool {
+    gesture
+        .current_event_device()
+        .is_some_and(|device| device.source() == gdk::InputSource::Touchscreen)
+}
+
 impl Viewer {
     fn new(on_close: impl Fn() + 'static, send: Rc<dyn Fn(Input)>) -> Self {
         let picture = gtk4::Picture::new();
@@ -178,7 +185,7 @@ impl Viewer {
         let (pressed, place_pressed, mouse) = (send.clone(), at.clone(), relative.clone());
         click.connect_pressed(move |gesture, _, x, y| {
             let button = gesture.current_button();
-            if mouse.get() {
+            if mouse.get() && !touched(gesture) {
                 if (1..=3).contains(&button) {
                     pressed(Input::Button {
                         button: button as u8,
@@ -191,10 +198,10 @@ impl Viewer {
                 }
             }
         });
-        let (lifted, place_lifted, mouse) = (send.clone(), at, relative.clone());
+        let (lifted, place_lifted, mouse) = (send.clone(), at.clone(), relative.clone());
         click.connect_released(move |gesture, _, x, y| {
             let button = gesture.current_button();
-            if mouse.get() {
+            if mouse.get() && !touched(gesture) {
                 if (1..=3).contains(&button) {
                     lifted(Input::Button {
                         button: button as u8,
@@ -208,6 +215,19 @@ impl Viewer {
             }
         });
         picture.add_controller(click);
+        // A finger on the screen points at the place it touches, whatever the pointer does for the
+        // trackpad: the motion controller does not hear fingers, so a finger that drags is followed
+        // here.
+        let drag = gtk4::GestureDrag::builder().touch_only(true).build();
+        let (dragged, place_dragged) = (send.clone(), at);
+        drag.connect_drag_update(move |gesture, dx, dy| {
+            if let Some((x, y)) = gesture.start_point() {
+                if let Some((x, y)) = place_dragged(x + dx, y + dy) {
+                    dragged(Input::Move { x, y });
+                }
+            }
+        });
+        picture.add_controller(drag);
         // The wheel and two fingers on the trackpad scroll over there when the pointer is a mouse.
         let scroll = gtk4::EventControllerScroll::new(gtk4::EventControllerScrollFlags::BOTH_AXES);
         let (scrolled, mouse) = (send.clone(), relative.clone());
