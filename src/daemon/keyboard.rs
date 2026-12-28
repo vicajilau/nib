@@ -65,6 +65,144 @@ pub fn plan(held: &mut Held, event: KeyEvent, now: Instant) -> Vec<(u32, KeyStat
     }
 }
 
+/// The accented letters, with the dead key that makes the accent and the letter it goes on.
+/// Typing one of them is typing the dead key and then the letter, as on a keyboard that has no key
+/// for it.
+const ACCENTED: &[(char, u32, char)] = &[
+    ('á', DEAD_ACUTE, 'a'),
+    ('é', DEAD_ACUTE, 'e'),
+    ('í', DEAD_ACUTE, 'i'),
+    ('ó', DEAD_ACUTE, 'o'),
+    ('ú', DEAD_ACUTE, 'u'),
+    ('ý', DEAD_ACUTE, 'y'),
+    ('Á', DEAD_ACUTE, 'A'),
+    ('É', DEAD_ACUTE, 'E'),
+    ('Í', DEAD_ACUTE, 'I'),
+    ('Ó', DEAD_ACUTE, 'O'),
+    ('Ú', DEAD_ACUTE, 'U'),
+    ('Ý', DEAD_ACUTE, 'Y'),
+    ('à', DEAD_GRAVE, 'a'),
+    ('è', DEAD_GRAVE, 'e'),
+    ('ì', DEAD_GRAVE, 'i'),
+    ('ò', DEAD_GRAVE, 'o'),
+    ('ù', DEAD_GRAVE, 'u'),
+    ('À', DEAD_GRAVE, 'A'),
+    ('È', DEAD_GRAVE, 'E'),
+    ('Ì', DEAD_GRAVE, 'I'),
+    ('Ò', DEAD_GRAVE, 'O'),
+    ('Ù', DEAD_GRAVE, 'U'),
+    ('â', DEAD_CIRCUMFLEX, 'a'),
+    ('ê', DEAD_CIRCUMFLEX, 'e'),
+    ('î', DEAD_CIRCUMFLEX, 'i'),
+    ('ô', DEAD_CIRCUMFLEX, 'o'),
+    ('û', DEAD_CIRCUMFLEX, 'u'),
+    ('Â', DEAD_CIRCUMFLEX, 'A'),
+    ('Ê', DEAD_CIRCUMFLEX, 'E'),
+    ('Î', DEAD_CIRCUMFLEX, 'I'),
+    ('Ô', DEAD_CIRCUMFLEX, 'O'),
+    ('Û', DEAD_CIRCUMFLEX, 'U'),
+    ('ä', DEAD_DIAERESIS, 'a'),
+    ('ë', DEAD_DIAERESIS, 'e'),
+    ('ï', DEAD_DIAERESIS, 'i'),
+    ('ö', DEAD_DIAERESIS, 'o'),
+    ('ü', DEAD_DIAERESIS, 'u'),
+    ('ÿ', DEAD_DIAERESIS, 'y'),
+    ('Ä', DEAD_DIAERESIS, 'A'),
+    ('Ë', DEAD_DIAERESIS, 'E'),
+    ('Ï', DEAD_DIAERESIS, 'I'),
+    ('Ö', DEAD_DIAERESIS, 'O'),
+    ('Ü', DEAD_DIAERESIS, 'U'),
+    ('ã', DEAD_TILDE, 'a'),
+    ('õ', DEAD_TILDE, 'o'),
+    ('ñ', DEAD_TILDE, 'n'),
+    ('Ã', DEAD_TILDE, 'A'),
+    ('Õ', DEAD_TILDE, 'O'),
+    ('Ñ', DEAD_TILDE, 'N'),
+];
+const DEAD_GRAVE: u32 = 0xfe50;
+const DEAD_ACUTE: u32 = 0xfe51;
+const DEAD_CIRCUMFLEX: u32 = 0xfe52;
+const DEAD_TILDE: u32 = 0xfe53;
+const DEAD_DIAERESIS: u32 = 0xfe57;
+
+/// The dead key and the letter that type an accented letter, if it is one.
+pub fn decompose(keysym: u32) -> Option<(u32, u32)> {
+    // The Latin-1 keysyms are the characters themselves.
+    let letter = char::from_u32(keysym).filter(|_| (0xa0..=0xff).contains(&keysym))?;
+    ACCENTED
+        .iter()
+        .find(|(accented, _, _)| *accented == letter)
+        .map(|(_, dead, base)| (*dead, u32::from(*base)))
+}
+
+/// What to press to type `keysym` on a computer whose layouts can type the keysyms that
+/// `available` says. A letter with no key of its own is typed with its accent and then the
+/// letter, if the layouts have that accent; whatever cannot be typed either way is tried as it is.
+pub fn sequence(keysym: u32, available: impl Fn(u32) -> bool) -> Vec<u32> {
+    if keysym < 0xa0 || available(keysym) {
+        return vec![keysym];
+    }
+    match decompose(keysym) {
+        Some((dead, base)) if available(dead) && available(base) => vec![dead, base],
+        _ => vec![keysym],
+    }
+}
+
+/// Whether the keyboard layouts of this computer have a key that types `keysym`. It asks the
+/// window system, which knows the layouts, from the thread that owns it; when it cannot be
+/// found out, it is taken as typeable.
+async fn in_the_layouts(keysym: u32) -> bool {
+    let (tell, answer) = tokio::sync::oneshot::channel();
+    glib::MainContext::default().invoke(move || {
+        use gtk4::prelude::DisplayExtManual;
+        let found = gtk4::gdk::Display::default().map(|display| {
+            display
+                .map_keyval(
+                    // SAFETY: a key is any number the window system names, which this is.
+                    unsafe { glib::translate::FromGlib::from_glib(keysym) },
+                )
+                .is_some_and(|keys| !keys.is_empty())
+        });
+        let _ = tell.send(found);
+    });
+    matches!(
+        tokio::time::timeout(Duration::from_millis(500), answer).await,
+        Ok(Ok(Some(true) | None)) | Err(_) | Ok(Err(_))
+    )
+}
+
+/// What a device sent, changed to what this computer's layouts can type: a typed accented letter
+/// that has no key here is typed as its accent and its letter.
+async fn adapt(event: KeyEvent) -> Vec<KeyEvent> {
+    let KeyEvent::Key {
+        keysym,
+        action: KeyAction::Typed,
+    } = event
+    else {
+        return vec![event];
+    };
+    if keysym < 0xa0 {
+        return vec![event];
+    }
+    let mut known = HashMap::new();
+    for candidate in [Some(keysym), decompose(keysym).map(|(dead, _)| dead)]
+        .into_iter()
+        .flatten()
+    {
+        known.insert(candidate, in_the_layouts(candidate).await);
+    }
+    if let Some((_, base)) = decompose(keysym) {
+        known.insert(base, true);
+    }
+    sequence(keysym, |k| known.get(&k).copied().unwrap_or(true))
+        .into_iter()
+        .map(|keysym| KeyEvent::Key {
+            keysym,
+            action: KeyAction::Typed,
+        })
+        .collect()
+}
+
 /// The keys that have been held for too long, to be let go of. They are taken out of `held`.
 pub fn expired(held: &mut Held, now: Instant) -> Vec<(u32, KeyState)> {
     let mut keys: Vec<u32> = held
@@ -141,7 +279,13 @@ pub async fn start() -> mpsc::UnboundedSender<KeyEvent> {
         loop {
             let due = tokio::select! {
                 event = rx.recv() => match event {
-                    Some(event) => plan(&mut held, event, Instant::now()),
+                    Some(event) => {
+                        let mut due = Vec::new();
+                        for event in adapt(event).await {
+                            due.extend(plan(&mut held, event, Instant::now()));
+                        }
+                        due
+                    }
                     None => break,
                 },
                 _ = check.tick() => expired(&mut held, Instant::now()),
@@ -245,5 +389,29 @@ mod tests {
             vec![(CTRL, false)]
         );
         assert!(held.is_empty());
+    }
+
+    #[test]
+    fn an_accented_letter_with_no_key_is_typed_as_its_accent_and_its_letter() {
+        // A layout with the acute accent and the plain letters, but no ó of its own.
+        let layout = |k: u32| k != 0xf3;
+        assert_eq!(sequence(0xf3, layout), vec![DEAD_ACUTE, 0x6f]);
+        assert_eq!(sequence(0xd1, layout), vec![0xd1]);
+        // One that has the letter on a key types it as it is.
+        assert_eq!(sequence(0xf3, |_| true), vec![0xf3]);
+        // Without the accent either, it is tried as it is.
+        assert_eq!(sequence(0xf3, |k| k != 0xf3 && k != DEAD_ACUTE), vec![0xf3]);
+        // Plain characters are never changed.
+        assert_eq!(sequence(0x61, |_| false), vec![0x61]);
+        // Nor is what is not an accented letter.
+        assert_eq!(sequence(0x0100_20ac, |_| false), vec![0x0100_20ac]);
+    }
+
+    #[test]
+    fn the_accented_letters_of_the_table_decompose_to_their_dead_key() {
+        assert_eq!(decompose(0xe1), Some((DEAD_ACUTE, 0x61)));
+        assert_eq!(decompose(0xdc), Some((DEAD_DIAERESIS, 0x55)));
+        assert_eq!(decompose(0xf1), Some((DEAD_TILDE, 0x6e)));
+        assert_eq!(decompose(0x61), None);
     }
 }

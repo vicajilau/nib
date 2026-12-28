@@ -66,7 +66,13 @@ fn drain_packets(buffer: &mut Vec<u8>) -> Vec<InputEvent> {
 
         match InputEvent::parse(&pkt_bytes) {
             Some(event) => batch.push(event),
-            None => tracing::warn!("Invalid binary packet received"),
+            // Only what could not be read is named, so that a key the computer cannot type can be
+            // told apart from a packet that is not one.
+            None => tracing::warn!(
+                "Invalid binary packet received (type {:#04x}, value {:#x})",
+                pkt_bytes[1],
+                u32::from_le_bytes([pkt_bytes[4], pkt_bytes[5], pkt_bytes[6], pkt_bytes[7]])
+            ),
         }
     }
 
