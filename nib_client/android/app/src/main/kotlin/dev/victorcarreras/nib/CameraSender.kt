@@ -56,6 +56,9 @@ class CameraSender(private val port: Int = CameraProtocol.PORT) {
         session?.stop()
         runCatching { socket?.close() }
         worker?.interrupt()
+        // This sender goes with its link, and a new link makes another. The service, if there is
+        // one, stays a while for it.
+        CameraAccess.context?.let { CameraService.waiting(it) }
     }
 
     private fun loop() {
@@ -366,7 +369,9 @@ private class CameraSession(
         runCatching { codec?.release() }
         runCatching { inputSurface?.release() }
         cameraThread.quitSafely()
-        CameraService.stop(context)
+        // A session that filmed is probably over because the link dropped: the service waits for a
+        // new one, which Android would not let it start if the app were not on the screen.
+        if (active) CameraService.waiting(context) else CameraService.stop(context)
         if (active) CameraAccess.onActive?.invoke(false)
     }
 
