@@ -22,6 +22,9 @@ pub enum Input {
     Release { x: f32, y: f32 },
     /// A key went down or up, as the keysym of what it types.
     Key { keysym: u32, down: bool },
+    /// A character that was typed, whatever keys it took: an accent, a compose sequence, a
+    /// symbol that needs AltGr. It is pressed and released over there in one go.
+    Typed { keysym: u32 },
 }
 
 impl Input {
@@ -31,6 +34,14 @@ impl Input {
             Input::Move { x, y } => Some(pointer(0x05, x, y)),
             Input::Press { x, y } => Some(pointer(0x04, x, y)),
             Input::Release { x, y } => Some(pointer(0x06, x, y)),
+            Input::Typed { keysym } => {
+                let keysym = carried(keysym)?;
+                let mut bytes = [0u8; PACKET_LEN];
+                bytes[0] = MAGIC;
+                bytes[1] = 0x10;
+                bytes[4..8].copy_from_slice(&keysym.to_le_bytes());
+                Some(bytes)
+            }
             Input::Key { keysym, down } => {
                 let keysym = carried(keysym)?;
                 let mut bytes = [0u8; PACKET_LEN];
@@ -40,6 +51,38 @@ impl Input {
                 Some(bytes)
             }
         }
+    }
+}
+
+/// The keysym of a character: the character itself for Latin-1, which the legacy keysyms number as
+/// the characters are, and the Unicode range for the rest.
+pub fn keysym_of(c: char) -> u32 {
+    match u32::from(c) {
+        cp @ (0x20..=0x7e | 0xa0..=0xff) => cp,
+        cp => 0x0100_0000 | cp,
+    }
+}
+
+/// The keys that are down, by the key of the keyboard and not by what it types now. A key can be
+/// let go of with a different character from the one it was pressed with: Shift lifted before the
+/// letter, say, and the letter then goes up as a lower case one. Letting go of what was pressed
+/// is what keeps nothing held over there.
+#[derive(Debug, Default)]
+pub struct Held(std::collections::HashMap<u32, u32>);
+
+impl Held {
+    /// A key went down. A key repeating is pressed again.
+    pub fn press(&mut self, keycode: u32, keysym: u32) -> Input {
+        self.0.insert(keycode, keysym);
+        Input::Key { keysym, down: true }
+    }
+
+    /// A key went up: what to send, if it was pressed here.
+    pub fn release(&mut self, keycode: u32) -> Option<Input> {
+        self.0.remove(&keycode).map(|keysym| Input::Key {
+            keysym,
+            down: false,
+        })
     }
 }
 
@@ -94,6 +137,84 @@ mod tests {
             parse(Input::Release { x: 0.1, y: 0.2 }),
             Some(InputEvent::StylusUp { x: 0.1, y: 0.2 })
         );
+    }
+
+    #[test]
+    fn a_character_typed_is_a_typed_key_and_not_a_pressed_one() {
+        let packet = Input::Typed {
+            keysym: keysym_of('á'),
+        }
+        .packet()
+        .unwrap();
+        assert_eq!(
+            InputEvent::parse(&packet),
+            Some(InputEvent::Key {
+                keysym: 0xe1,
+                action: KeyAction::Typed
+            })
+        );
+        // Beyond Latin-1 it is a Unicode keysym, and the euro sign is one.
+        assert_eq!(keysym_of('€'), 0x0100_20ac);
+        let euro = Input::Typed {
+            keysym: keysym_of('€'),
+        }
+        .packet()
+        .unwrap();
+        assert!(matches!(
+            InputEvent::parse(&euro),
+            Some(InputEvent::Key {
+                keysym: 0x0100_20ac,
+                action: KeyAction::Typed
+            })
+        ));
+        // A control character is not something that is typed.
+        assert_eq!(
+            InputEvent::parse(
+                &Input::Typed {
+                    keysym: keysym_of('\n')
+                }
+                .packet()
+                .unwrap()
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn a_key_is_let_go_of_as_what_was_pressed() {
+        let mut held = Held::default();
+        // Shift down, then A (the key 38 types an upper case A), then Shift up before the letter.
+        assert_eq!(
+            held.press(50, 0xffe1),
+            Input::Key {
+                keysym: 0xffe1,
+                down: true
+            }
+        );
+        assert_eq!(
+            held.press(38, 0x41),
+            Input::Key {
+                keysym: 0x41,
+                down: true
+            }
+        );
+        assert_eq!(
+            held.release(50),
+            Some(Input::Key {
+                keysym: 0xffe1,
+                down: false
+            })
+        );
+        // The letter comes up as a lower case a, but it is the A that goes.
+        assert_eq!(
+            held.release(38),
+            Some(Input::Key {
+                keysym: 0x41,
+                down: false
+            })
+        );
+        // A key that was never pressed here has nothing to let go of.
+        assert_eq!(held.release(38), None);
     }
 
     #[test]
