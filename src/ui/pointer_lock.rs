@@ -25,6 +25,7 @@ struct State {
     /// How far the pointer has moved since it was last asked.
     moved: (f64, f64),
     locked: bool,
+    reported: bool,
 }
 
 impl Dispatch<ZwpRelativePointerV1, ()> for State {
@@ -37,6 +38,10 @@ impl Dispatch<ZwpRelativePointerV1, ()> for State {
         _: &QueueHandle<Self>,
     ) {
         if let zwp_relative_pointer_v1::Event::RelativeMotion { dx, dy, .. } = event {
+            if state.moved == (0.0, 0.0) && !state.reported {
+                tracing::info!("The first movement of the held pointer arrived");
+                state.reported = true;
+            }
             state.moved.0 += dx;
             state.moved.1 += dy;
         }
@@ -53,8 +58,14 @@ impl Dispatch<ZwpLockedPointerV1, ()> for State {
         _: &QueueHandle<Self>,
     ) {
         match event {
-            zwp_locked_pointer_v1::Event::Locked => state.locked = true,
-            zwp_locked_pointer_v1::Event::Unlocked => state.locked = false,
+            zwp_locked_pointer_v1::Event::Locked => {
+                tracing::info!("The pointer is held over the viewer");
+                state.locked = true;
+            }
+            zwp_locked_pointer_v1::Event::Unlocked => {
+                tracing::info!("The pointer is no longer held over the viewer");
+                state.locked = false;
+            }
             _ => {}
         }
     }
