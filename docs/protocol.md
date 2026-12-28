@@ -71,13 +71,16 @@ A single stream of frames carries every channel. Header: 9 bytes.
 | 4 | Close | both ways | the channel | none |
 
 - A payload is at most 1 MiB. A frame that breaks that, or a kind not listed, ends the link.
-- At most 8 channels are open at once; the computer answers an Open past that with a Close.
+- At most 12 channels are open at once; the computer answers an Open past that with a Close.
 - A channel's port must be one the computer serves, or the Open is answered with a Close.
 - Data goes in pieces of at most 16 KiB (header included), so that one channel can't hold up the others.
 
 **Hello** lines: `width` and `height` (the device's screen in pixels, required), `name`,
-`tablet` (`1` for a tablet) and `id` (16 hex digits, the same as the one announced on the
-network, used only to see that a cable entry and a Wi-Fi entry are one device).
+`tablet` (`1` for a tablet), `id` (16 hex digits, the same as the one announced on the
+network, used only to see that a cable entry and a Wi-Fi entry are one device) and, for a device
+that can be a camera, `camera.front` and `camera.back`: what each of its cameras can film, as
+modes `WIDTHxHEIGHT@FPS` separated by commas, the biggest first (at most 32 are read). A device
+that says neither cannot be a camera. Lines it does not know are ignored by both sides.
 
 ## Channels
 
@@ -93,6 +96,7 @@ seconds.
 | 6002 | sound | computer to device | raw audio |
 | 6003 | microphone | device to computer | raw audio |
 | 6004 | clipboard | both ways | messages |
+| 6005 | camera | both ways | messages |
 
 A computer or device that doesn't know a channel refuses it, so versions with and without a
 channel still work together.
@@ -130,6 +134,26 @@ the device to the computer (microphone).
 For the microphone the computer first sends one byte, `1`, when it is listening. The device
 only records after seeing it, and a connection made while the microphone is off is closed at
 once.
+
+### Camera (6005)
+
+The device polls this port like the microphone's: the computer accepts only while the camera is
+on and closes the connection at once otherwise, and the device films only while the connection
+stays open. Both sides write messages of one shape, a kind byte, the length of the payload
+(`u32`, little-endian) and the payload; what a kind means depends on the direction, and a kind
+that a side does not know is skipped. A payload over 1 MiB, or one that is wrong for its kind,
+ends the connection.
+
+| Kind | Computer to device | Device to computer |
+| --- | --- | --- |
+| 1 | Config, once, first: `key=value` lines `facing` (`front` or `back`), `width`, `height`, `fps`, `kbps` | Started, once, first: the mode the camera really delivers, as `WIDTHxHEIGHT@FPS` |
+| 2 | Bitrate: the most to code at from now on, `u32` kbit/s | Frame: `micros` (`u64`, when it was taken, on the device's clock), key flag (`u8`), then one H.264 access unit in Annex B form, with its parameter sets when it is a key frame |
+| 3 | Key frame: the next frame must be one | Rotation: `u16`, degrees clockwise (0, 90, 180 or 270) the picture needs to be upright; sent at the start and whenever the device is turned |
+
+The computer decides the camera, the mode and the bitrate; the device obeys and says what it got.
+The computer lowers the bitrate when frames arrive later and later compared with when they were
+taken, and raises it again once they keep up. It publishes the picture at a fixed 1280×720 and
+30 fps, with black bars where the picture does not fill it.
 
 ### Clipboard (6004)
 

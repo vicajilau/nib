@@ -9,7 +9,7 @@ This says where things live and why they are shaped the way they are.
 Nib turns a tablet or phone into a second display. The computer (a Rust/GTK4 app on GNOME)
 captures a virtual monitor and sends it to the device as H.264; the device (a Flutter app with
 a native Kotlin or Swift half) decodes and shows it, and sends back touch, stylus and keys.
-Sound, the microphone and the clipboard ride along.
+Sound, the microphone, the camera and the clipboard ride along.
 
 Everything between the two goes over **one link**, so the rest of the program doesn't care
 whether that link is a USB cable or Wi-Fi.
@@ -33,7 +33,7 @@ graph TD
         C --> D[GStreamer H.264 encoder]
         C --> T[libei: touch & stylus injection]
         A --> K[Portal session: RemoteDesktop keyboard]
-        A --> W[PipeWire: virtual output & input]
+        A --> W[PipeWire: virtual output, input & camera]
         A --> CP[Portal clipboard]
     end
 
@@ -42,6 +42,7 @@ graph TD
         I[Input: device to host]
         SO[Sound: host to device]
         MI[Microphone: device to host]
+        CM[Camera: device to host]
         CB[Clipboard: both ways]
     end
 
@@ -50,6 +51,7 @@ graph TD
         H[InputSocketClient - touch, stylus & keys]
         P["SpeakerPlayer - AudioTrack / AVAudioEngine"]
         R["MicSender - AudioRecord / AVAudioEngine"]
+        CA["CameraSender - Camera2 + MediaCodec"]
         CS["ClipboardSync - ClipboardManager / UIPasteboard"]
     end
 
@@ -59,13 +61,14 @@ graph TD
     I --> K
     W --> SO --> P
     R --> MI --> W
+    CA --> CM --> W
     CP <--> CB <--> CS
 ```
 
 ## The link and the multiplexer
 
 The device's app listens on **loopback ports of its own** (6000 video, 6001 input, 6002 sound,
-6003 microphone, 6004 clipboard). Every connection it accepts becomes a *channel* on the link,
+6003 microphone, 6004 clipboard, 6005 camera). Every connection it accepts becomes a *channel* on the link,
 and the computer dials the matching local port for each. So the video and input servers on the
 computer are ordinary TCP servers, whatever carries the bytes. That is what
 [`daemon/mux/`](../src/daemon/mux/mod.rs) does, and it is the same on both ends.
@@ -96,7 +99,7 @@ every connection it makes; a server drops any connection that doesn't ([`auth.rs
 `NibDaemon` ([`daemon/mod.rs`](../src/daemon/mod.rs)) owns one device's stream. `start_stream`
 does, in order:
 
-1. **`connect`**: bind the channel servers (sound, microphone, clipboard) and open the link.
+1. **`connect`**: bind the channel servers (sound, microphone, camera, clipboard) and open the link.
    The device says its screen size in its hello; the stream is always that size.
 2. **`open_display`**: a portal session (`RemoteDesktop` + `ScreenCast`, plus the clipboard if
    asked) that makes a virtual monitor (Extend) or mirrors one (Mirror)
@@ -109,7 +112,9 @@ does, in order:
 4. **`start_video`**: a GStreamer pipeline from the monitor's PipeWire node to the video port
    ([`screencast/`](../src/daemon/screencast/mod.rs)).
 5. The channels ([`channels/`](../src/daemon/channels)): sound and microphone are PipeWire
-   nodes made by helper programs, the clipboard goes through the portal
+   nodes made by helper programs, the camera is a PipeWire node the program publishes itself
+   with GStreamer ([`camera/`](../src/daemon/camera): it decodes what the device films and
+   stays in place for a minute after the stream ends, so a call keeps it), the clipboard goes through the portal
    ([`clipboard/`](../src/daemon/clipboard)).
 
 `stop_stream` undoes this in reverse, and does its blocking work off the GTK thread.
@@ -166,7 +171,7 @@ program) must not run on the GTK thread.
 - **Native**: Android in `android/.../nib/`, iOS in `ios/Runner/Nib/`. They mirror each other
   file for file: `LinkBridge` serves the loopback ports and carries them over the link,
   `WifiServer` is the TLS server and pairing, `VideoDecoder` feeds `MediaCodec` or
-  `VideoToolbox`, and `SpeakerPlayer`, `MicSender` and `ClipboardSync` are the other channels.
+  `VideoToolbox`, and `SpeakerPlayer`, `MicSender`, `CameraSender` and `ClipboardSync` are the other channels.
   The protocol files (`PairingProtocol`, `ClipboardProtocol`) are the parts with unit tests.
 
 iOS stops the app's server when it goes to the background; the computer notices, holds the
