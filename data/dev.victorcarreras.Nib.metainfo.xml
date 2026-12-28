@@ -158,6 +158,20 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.8.0" date="2026-12-28">
+      <description>
+        <p>The Android tablet or phone can now be a webcam for the computer, and a stream starts again by itself when its USB cable is put back.</p>
+        <ul>
+          <li>Tablet as a webcam: switch it on in the device's options, choose the front or the back camera, and the device shows up as a camera in the programs that list PipeWire cameras. It needs no driver, is off by default, and the device only films while it is on. It keeps filming with Nib minimized or the screen locked, and shows a notification while it does.</li>
+          <li>The picture is 1280x720 at 30 fps and the computer asks the device for less video when the link cannot carry it. Rotating the device keeps the picture upright.</li>
+          <li>Chrome and Chromium list the camera once you turn on chrome://flags/#enable-webrtc-pipewire-camera and restart them. Programs that only read /dev/video* do not see it. It has been tried with Chrome and Google Meet.</li>
+          <li>It needs an H.264 decoder: the .deb recommends gstreamer1.0-libav, and on Fedora install the OpenH264 one.</li>
+          <li>If the stream ends by itself, as when the cable is pulled out, the camera stays for a minute showing black and the call picks the picture up again when the device is back. A stream you stop yourself takes the camera with it.</li>
+          <li>A stream whose USB cable was pulled out now starts again by itself when the cable is put back, with Reconnect by itself on, which is the default. It is made again from scratch, so the windows on the device's screen move to the main one.</li>
+          <li>The iPhone and the iPad cannot be a camera yet.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.1" date="2026-12-27">
       <description>
         <p>Nib now comes as an .rpm for Fedora, with its own repository.</p>
