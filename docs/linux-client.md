@@ -1,8 +1,12 @@
 # One app that is both ends
 
-A plan for letting a computer running Nib be the *display* as well as the source of one, so that
-a GNOME PC can show another computer's extra screen, in the same app that shares its own. It is
-a plan, and what it describes is built step by step; step 1 is done, and the shared modules below already live in [`nib-core/`](../nib-core).
+How a computer running Nib is the *display* as well as the source of one, so that a GNOME PC can
+show another computer's extra screen, in the same app that shares its own. It was written as a
+plan and built step by step; all seven steps are done, and the shared modules below live in
+[`nib-core/`](../nib-core). The receiving side is in [`src/receiver/`](../src/receiver) (listening,
+pairing, decoding, input, sound, clipboard) and [`src/ui/receiving.rs`](../src/ui/receiving.rs)
+(the switch, the pairing and the window). The parts below describe the reasoning, and some of
+them are written in the future tense of the plan.
 
 ## Why one app
 
@@ -105,7 +109,7 @@ Each is a pull request that leaves the program working.
 4. **A viewer with video only** (done: the receiver in `src/receiver/` listens, pairs, announces itself and decodes the video, and the main window has the switch, the pairing and the list of computers; the picture is shown in a full-screen window, in software)
 5. **Pointer and keys** (done: the mouse in the viewer is a stylus that hovers and touches, and the keys go as keysyms, over the input channel; no scrolling or right button, which the protocol has no packet for)
 6. **Sound and clipboard.** Sound is done (the raw samples the computer serves on the sound port are played with GStreamer's default output); the clipboard is done too (its protocol moved into `nib-core`; plain text goes both ways while streaming, the other formats stay for later).
-7. **Discovery and the list** (done, except the website, which waits for a release that has the viewer: the announcement says it is a computer, the sender's list shows the computer icon and leaves out the camera and microphone): advertising, and the receiving computer showing up as a device
+7. **Discovery and the list** (done, with the website and the README: the announcement says it is a computer, the sender's list shows the computer icon and leaves out the camera and microphone): advertising, and the receiving computer showing up as a device
    in another's list, with the website and README saying so.
 
 Steps 1 to 3 need no new hardware and can be tested on one machine. Steps 4 and on need two
