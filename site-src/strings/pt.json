@@ -91,6 +91,8 @@
  "app_updates": "Quer atualizações sem fazer nada? No F-Droid (ou Droid-ify), adicione este repositório: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. Ou acompanhe as versões com o <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>.",
  "sound_both_ways": "Som nos dois sentidos",
  "sound_both_ways_text": "Toque o som do seu PC no tablet, ou use o tablet como microfone. Os dois aparecem em Configurações → Som, e o microfone fica desligado até você ativá-lo.",
+ "camera_webcam": "O tablet como webcam",
+ "camera_webcam_text": "Use a câmara do tablet, frontal ou traseira, como webcam no PC. Aparece entre as câmaras dos programas que usam o PipeWire, não precisa de controlador e fica desligada até a ativar.",
  "type_from_the_tablet": "Digite pelo tablet",
  "type_from_the_tablet_text": "O teclado do tablet, ou um conectado a ele, digita no seu PC, com acentos e atalhos como Ctrl+C e Alt+Tab.",
  "one_clipboard": "Uma área de transferência para todos",

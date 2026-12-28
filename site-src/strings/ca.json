@@ -91,6 +91,8 @@
  "app_updates": "Voleu actualitzacions sense fer res? A F-Droid (o Droid-ify), afegiu aquest repositori: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. O seguiu les versions amb <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>.",
  "sound_both_ways": "So en els dos sentits",
  "sound_both_ways_text": "Reprodueix el so del PC a la tauleta, o fes servir la tauleta com a micròfon. Tots dos apareixen a Configuració → So, i el micròfon està apagat fins que l'actives.",
+ "camera_webcam": "La tauleta com a càmera web",
+ "camera_webcam_text": "Fes servir la càmera de la tauleta, davantera o posterior, com a càmera web al PC. Apareix entre les càmeres dels programes que fan servir PipeWire, no necessita controlador i està apagada fins que l'activis.",
  "type_from_the_tablet": "Escriu des de la tauleta",
  "type_from_the_tablet_text": "El teclat de la tauleta, o un de connectat a ella, escriu al PC, amb accents inclosos i dreceres com Ctrl+C i Alt+Tab.",
  "one_clipboard": "Un porta-retalls per a tots",

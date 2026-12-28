@@ -91,6 +91,8 @@
  "app_updates": "想自动获得更新？在 F-Droid（或 Droid-ify）中添加此软件源：<code>https://vicajilau.github.io/nib/fdroid/repo</code>。或用 <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a> 跟踪发行版。",
  "sound_both_ways": "双向声音",
  "sound_both_ways_text": "在平板电脑上播放电脑的声音，或把平板电脑用作麦克风。两者都出现在“设置 → 声音”中，麦克风在你开启之前保持关闭。",
+ "camera_webcam": "把平板当网络摄像头",
+ "camera_webcam_text": "把平板的摄像头（前置或后置）用作电脑的网络摄像头。它会出现在使用 PipeWire 的程序的摄像头列表中，无需驱动，在你打开之前保持关闭。",
  "type_from_the_tablet": "在平板电脑上打字",
  "type_from_the_tablet_text": "平板电脑的键盘，或连接到它的键盘，可以在电脑上打字，支持带重音的字符，以及 Ctrl+C、Alt+Tab 等快捷键。",
  "one_clipboard": "所有设备共用一个剪贴板",

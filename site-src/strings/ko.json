@@ -91,6 +91,8 @@
  "app_updates": "업데이트를 자동으로 받고 싶나요? F-Droid(또는 Droid-ify)에서 이 저장소를 추가하세요: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. 또는 <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>로 릴리스를 추적할 수 있습니다.",
  "sound_both_ways": "양방향 소리",
  "sound_both_ways_text": "PC의 소리를 태블릿에서 재생하거나 태블릿을 마이크로 사용할 수 있습니다. 둘 다 설정 → 소리에 나타나며, 마이크는 켜기 전까지 꺼져 있습니다.",
+ "camera_webcam": "태블릿을 웹캠으로",
+ "camera_webcam_text": "태블릿의 카메라(전면 또는 후면)를 PC의 웹캠으로 쓸 수 있습니다. PipeWire를 쓰는 프로그램의 카메라 목록에 나타나고, 드라이버가 필요 없으며, 켜기 전에는 꺼져 있습니다.",
  "type_from_the_tablet": "태블릿에서 입력",
  "type_from_the_tablet_text": "태블릿의 키보드나 연결된 키보드로 PC에 입력합니다. 악센트 문자와 Ctrl+C, Alt+Tab 같은 단축키도 지원합니다.",
  "one_clipboard": "모든 기기가 함께 쓰는 클립보드",
