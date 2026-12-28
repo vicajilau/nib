@@ -109,5 +109,9 @@
  "device_not_found": "My device doesn't show up over the cable",
  "device_not_found_answer": "Unplug it and plug it in again after installing Nib, so the udev rule applies to it, and open the Nib app on the device. No USB debugging is needed. If it still doesn't show up, try another cable (some only charge), or use Wi-Fi.",
  "no_wifi_device": "My device doesn't show up over Wi-Fi",
- "no_wifi_device_answer": "Both devices must be on the same network, and the network must let them see each other: many guest networks and public hotspots don't. The device is only visible while Nib is open on its screen. Pair it once, confirming the same code on both screens; if the network still gets in the way, use the cable."
+ "no_wifi_device_answer": "Both devices must be on the same network, and the network must let them see each other: many guest networks and public hotspots don't. The device is only visible while Nib is open on its screen. Pair it once, confirming the same code on both screens; if the network still gets in the way, use the cable.",
+ "computer_display": "Another computer as the display",
+ "computer_display_text": "Use a second GNOME computer as the screen: turn on “This computer as a display” in Nib there, pair it like a phone, and its mouse, keyboard, sound and clipboard work on the first one. Off by default, Wi-Fi only.",
+ "computer_display_faq": "Can another computer be the display?",
+ "computer_display_answer": "Yes, between two GNOME computers running Nib, over Wi-Fi. On the one that will show the picture, turn on “This computer as a display” in the main window and press Pair there. Then pair it from the other computer's list, confirming the same six digits on both, and start the stream. The picture opens in a full-screen window (Esc or F11 to leave it), and its mouse, keyboard, sound and plain-text clipboard go back to the computer that is sharing. It decodes the video in software, so it needs an H.264 decoder (gstreamer1.0-libav on Ubuntu and Debian). It is off by default."
 }

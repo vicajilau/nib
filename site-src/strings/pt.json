@@ -109,5 +109,9 @@
  "device_not_found": "O meu dispositivo não aparece por cabo",
  "device_not_found_answer": "Desligue-o e volte a ligá-lo depois de instalar o Nib, para que a regra udev lhe seja aplicada, e abra a app Nib no dispositivo. A depuração USB não é necessária. Se continuar sem aparecer, experimente outro cabo (alguns só carregam) ou use Wi-Fi.",
  "no_wifi_device": "O meu dispositivo não aparece por Wi-Fi",
- "no_wifi_device_answer": "Os dois dispositivos têm de estar na mesma rede, e a rede tem de deixar que se vejam: muitas redes de convidados e pontos de acesso públicos não deixam. O dispositivo só é visível enquanto o Nib está aberto no seu ecrã. Emparelhe-o uma vez, confirmando o mesmo código nos dois ecrãs; se a rede continuar a atrapalhar, use o cabo."
+ "no_wifi_device_answer": "Os dois dispositivos têm de estar na mesma rede, e a rede tem de deixar que se vejam: muitas redes de convidados e pontos de acesso públicos não deixam. O dispositivo só é visível enquanto o Nib está aberto no seu ecrã. Emparelhe-o uma vez, confirmando o mesmo código nos dois ecrãs; se a rede continuar a atrapalhar, use o cabo.",
+ "computer_display": "Outro computador como tela",
+ "computer_display_text": "Use um segundo computador com GNOME como tela: ative “Este computador como ecrã” no Nib dele, faça o pareamento como com um celular, e o mouse, o teclado, o som e a área de transferência dele funcionam no primeiro. Desativado por padrão, somente por Wi-Fi.",
+ "computer_display_faq": "Outro computador pode ser a tela?",
+ "computer_display_answer": "Sim, entre dois computadores com GNOME que tenham o Nib, por Wi-Fi. No que vai mostrar a imagem, ative “Este computador como ecrã” na janela principal e toque em Parear. Depois pareie pela lista do outro computador, confirmando os mesmos seis dígitos nos dois, e inicie a transmissão. A imagem abre em uma janela em tela cheia (Esc ou F11 para sair), e o mouse, o teclado, o som e a área de transferência de texto simples dele voltam para o computador que compartilha. O vídeo é decodificado por software, então é preciso um decodificador H.264 (gstreamer1.0-libav no Ubuntu e no Debian). Vem desativado por padrão."
 }

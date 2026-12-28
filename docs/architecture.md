@@ -186,6 +186,7 @@ stream and starts it again when the app is back.
 | --- | --- |
 | How a stream starts or stops | `daemon/mod.rs` |
 | What goes over the link | `nib-core/src/mux/`, [`docs/protocol.md`](protocol.md) |
+| This computer as a display (listening, decoding, the viewer) | `src/receiver/`, `src/ui/receiving.rs`, [`docs/linux-client.md`](linux-client.md) |
 | Pairing or trust | `nib-core/src/wifi/pairing.rs`, `trust/`, `tls.rs` |
 | Video quality on a bad link | `frame_gate/`, `bitrate.rs` |
 | The device list | `ui/status_page/` |
