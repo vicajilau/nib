@@ -5,6 +5,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("offline_group_title", "페어링됨, 네트워크에 없음"),
     ("devices_group_title", "연결된 기기"),
     ("searching_devices", "기기를 찾는 중…"),
+    ("search_again", "다시 찾기"),
     ("no_devices_title", "연결된 Android/iOS 기기가 없습니다"),
     (
         "no_devices_subtitle",

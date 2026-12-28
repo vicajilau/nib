@@ -66,6 +66,13 @@ fn discovery() -> Option<&'static Discovery> {
         .as_ref()
 }
 
+/// Asks the network which Nib apps are there, without waiting for the next time it is asked.
+pub fn look_again() {
+    if let Some(discovery) = discovery() {
+        discovery.ask_again();
+    }
+}
+
 fn seen() -> Vec<Found> {
     // This computer announces itself too when it is a display, and is not a device to stream to.
     let own = identity()

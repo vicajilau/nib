@@ -57,9 +57,8 @@ impl Advertiser {
 
     /// Announces the device again: with its name while it is pairing (`Some`), without otherwise.
     pub fn announce(&mut self, pairing_as: Option<&str>) -> Result<(), mdns_sd::Error> {
-        if let Some(old) = self.registered.take() {
-            let _ = self.daemon.unregister(&old);
-        }
+        // The same name is registered again over the old one: unregistering first would tell
+        // everyone the device is gone, and a missed announcement afterwards leaves it unseen.
         let info = ServiceInfo::new(
             SERVICE,
             &self.instance,
@@ -147,5 +146,7 @@ mod tests {
         advertiser.announce(Some("My PC")).unwrap();
         let found = wait(&|f| f.claims(&fingerprint.to_hex()) && f.pairing).expect("pairing seen");
         assert_eq!(found.name.as_deref(), Some("My PC"));
+        advertiser.announce(None).unwrap();
+        wait(&|f| f.claims(&fingerprint.to_hex()) && !f.pairing).expect("quiet again");
     }
 }
