@@ -5,6 +5,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("offline_group_title", "Emparellats, sense connexió"),
     ("devices_group_title", "Dispositius connectats"),
     ("searching_devices", "S'estan cercant dispositius…"),
+    ("search_again", "Torna a cercar"),
     (
         "no_devices_title",
         "No hi ha cap dispositiu Android/iOS connectat",

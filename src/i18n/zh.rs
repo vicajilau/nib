@@ -5,6 +5,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("offline_group_title", "已配对，不在网络中"),
     ("devices_group_title", "已连接的设备"),
     ("searching_devices", "正在查找设备…"),
+    ("search_again", "重新查找"),
     ("no_devices_title", "未连接 Android/iOS 设备"),
     (
         "no_devices_subtitle",

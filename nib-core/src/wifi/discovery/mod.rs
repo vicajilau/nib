@@ -8,9 +8,10 @@ use crate::sync::lock;
 use mdns_sd::RecvTimeoutError;
 use mdns_sd::{ServiceDaemon, ServiceEvent};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 mod advertiser;
 mod found;
@@ -27,6 +28,7 @@ const ASK_AGAIN: Duration = Duration::from_secs(20);
 pub struct Discovery {
     found: Arc<Mutex<HashMap<String, Found>>>,
     daemon: ServiceDaemon,
+    again: Arc<AtomicBool>,
 }
 
 impl Discovery {
@@ -36,13 +38,21 @@ impl Discovery {
         let asker = daemon.clone();
         let found: Arc<Mutex<HashMap<String, Found>>> = Arc::default();
         let table = found.clone();
+        let again: Arc<AtomicBool> = Arc::default();
+        let wanted = again.clone();
         thread::Builder::new()
             .name("nib-mdns".into())
             .spawn(move || {
+                let mut asked = Instant::now();
                 loop {
-                    let event = match events.recv_timeout(ASK_AGAIN) {
+                    let event = match events.recv_timeout(Duration::from_secs(1)) {
                         Ok(event) => event,
                         Err(RecvTimeoutError::Timeout) => {
+                            if !wanted.swap(false, Ordering::Relaxed) && asked.elapsed() < ASK_AGAIN
+                            {
+                                continue;
+                            }
+                            asked = Instant::now();
                             // Browse again: the query makes everyone on the network answer.
                             let _ = asker.stop_browse(SERVICE);
                             match asker.browse(SERVICE) {
@@ -88,7 +98,16 @@ impl Discovery {
                 }
             })
             .map_err(|e| mdns_sd::Error::Msg(e.to_string()))?;
-        Ok(Self { found, daemon })
+        Ok(Self {
+            found,
+            daemon,
+            again,
+        })
+    }
+
+    /// Asks the network now instead of waiting for the next time, within a second.
+    pub fn ask_again(&self) {
+        self.again.store(true, Ordering::Relaxed);
     }
 
     /// The apps on the network right now.

@@ -5,6 +5,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("offline_group_title", "مقترنة، غير متصلة بالشبكة"),
     ("devices_group_title", "الأجهزة المتصلة"),
     ("searching_devices", "جارٍ البحث عن الأجهزة…"),
+    ("search_again", "البحث مرة أخرى"),
     ("no_devices_title", "لا توجد أجهزة Android/iOS متصلة"),
     ("no_devices_subtitle", "صِل الجهاز بكابل USB وافتح تطبيق Nib"),
     ("conn_usb", "USB"),

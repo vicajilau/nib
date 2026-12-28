@@ -145,6 +145,12 @@ impl ConnectionStatusPage {
         searching.set_title(i18n::tr("searching_devices"));
         searching.add_prefix(&gtk4::Spinner::builder().spinning(true).build());
         imp.devices_group.add(&searching);
+        let look_again = gtk4::Button::from_icon_name("view-refresh-symbolic");
+        look_again.add_css_class("flat");
+        look_again.set_valign(gtk4::Align::Center);
+        look_again.set_tooltip_text(Some(i18n::tr("search_again")));
+        look_again.connect_clicked(|_| crate::daemon::wifi::service::look_again());
+        imp.devices_group.set_header_suffix(Some(&look_again));
         imp.device_rows.borrow_mut().push(searching);
 
         let gestures_group = adw::PreferencesGroup::new();
