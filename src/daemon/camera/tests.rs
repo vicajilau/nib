@@ -425,6 +425,9 @@ fn the_camera_is_listed_as_a_camera_and_gives_pictures_to_whoever_uses_it() {
 
 #[test]
 fn a_camera_whose_stream_ended_stays_for_its_device_and_goes_when_asked_to() {
+    if !can_film() {
+        return;
+    }
     let key = "nib-test-device-that-comes-back-camera";
     let (tx, rx) = mpsc::channel();
     let mut server = CameraServer::bind(token()).expect("a port");
