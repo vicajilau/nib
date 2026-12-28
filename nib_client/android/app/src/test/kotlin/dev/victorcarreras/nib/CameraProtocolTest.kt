@@ -125,6 +125,19 @@ class CameraProtocolTest {
     }
 
     @Test
+    fun `a 16 by 9 mode is offered even when bigger 4 by 3 ones would fill the list`() {
+        val offered = CameraProtocol.offer(
+            listOf(
+                Mode(1920, 1080, 30), Mode(1920, 1012, 30), Mode(1728, 1080, 30), Mode(1440, 1080, 30),
+                Mode(1280, 960, 30), Mode(1080, 1080, 30), Mode(1280, 768, 30), Mode(1280, 720, 30),
+                Mode(1024, 768, 30), Mode(640, 480, 30),
+            ),
+        )
+        assertEquals(Mode(1920, 1080, 30), offered.first())
+        assert(Mode(1280, 720, 30) in offered)
+    }
+
+    @Test
     fun `a camera is a line of the hello only if it has something to offer`() {
         assertEquals(
             "camera.front=1280x720@30,640x480@30\n",

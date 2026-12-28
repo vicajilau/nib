@@ -139,15 +139,24 @@ object CameraProtocol {
     private const val MAX_OFFERED = 6
 
     /**
-     * The modes to tell the computer about, from what a camera can do: the biggest first, none
-     * above 1080p or 30 fps, and no more than a handful.
+     * The modes to tell the computer about, from what a camera can do: the 16:9 ones first (the
+     * others are shown with bars), the biggest first, none above 1080p or 30 fps, and no more
+     * than a handful.
      */
     fun offer(modes: List<Mode>): List<Mode> =
         modes.filter { it.width <= MAX_WIDTH && it.height <= MAX_HEIGHT && it.fps >= 1 }
             .map { it.copy(fps = minOf(it.fps, MAX_FPS)) }
             .distinct()
-            .sortedWith(compareByDescending<Mode> { it.width * it.height }.thenByDescending { it.fps })
+            .sortedWith(
+                compareBy<Mode> { !it.isWidescreen() }
+                    .thenByDescending { it.width * it.height }
+                    .thenByDescending { it.fps },
+            )
             .take(MAX_OFFERED)
+
+    /** Whether a picture is 16:9, give or take a couple of percent (1920x1088 counts). */
+    private fun Mode.isWidescreen(): Boolean =
+        Math.abs(width.toLong() * 9 - height.toLong() * 16) * 50 <= height.toLong() * 16
 
     /** The hello line for one camera, or nothing if it has no mode to offer. */
     fun helloLine(facing: String, modes: List<Mode>): String =
