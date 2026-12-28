@@ -63,6 +63,13 @@ pub struct Mode {
 }
 
 impl Mode {
+    /// Whether the picture is 16:9, as the one the computer publishes: anything else is shown
+    /// with bars. A little slack covers sizes like 1920x1080 cut to 1920x1088 or 1280x720 to 768.
+    fn is_widescreen(&self) -> bool {
+        let (w, h) = (u64::from(self.width), u64::from(self.height));
+        (w * 9).abs_diff(h * 16) * 50 <= h * 16
+    }
+
     /// Reads `1280x720@30`, or nothing if it is not that or its numbers make no sense.
     fn parse(text: &str) -> Option<Self> {
         let (size, fps) = text.trim().split_once('@')?;
@@ -153,7 +160,7 @@ impl Cameras {
     }
 
     /// The mode a camera is asked to deliver: the one closest to 720p at 30 fps, preferring
-    /// those that are smooth. `None` if the camera offers none.
+    /// those that are 16:9 (the others would show bars) and those that are smooth. `None` if the camera offers none.
     pub fn choose(&self, facing: Facing) -> Option<Mode> {
         let modes = self.modes(facing);
         let smooth = modes.iter().any(|m| m.fps >= SMOOTH_FPS);
@@ -162,6 +169,7 @@ impl Cameras {
             .filter(|m| !smooth || m.fps >= SMOOTH_FPS)
             .min_by_key(|m| {
                 (
+                    !m.is_widescreen(),
                     m.height.abs_diff(TARGET.height),
                     m.width.abs_diff(TARGET.width),
                     m.fps.abs_diff(TARGET.fps),
@@ -382,8 +390,20 @@ mod tests {
         let cameras = hello("3840x2160@30,1920x1080@30,1280x720@30,640x480@30", "");
         assert_eq!(cameras.choose(Facing::Front), Some(mode(1280, 720, 30)));
         // No 720p: the nearest in height, not the biggest.
-        let cameras = hello("3840x2160@30,1920x1080@30,640x480@30", "");
-        assert_eq!(cameras.choose(Facing::Front), Some(mode(640, 480, 30)));
+        let cameras = hello("3840x2160@30,1920x1080@30,1600x900@30", "");
+        assert_eq!(cameras.choose(Facing::Front), Some(mode(1600, 900, 30)));
+        let cameras = hello("1920x1440@30,1280x960@30,640x480@30", "");
+        assert_eq!(cameras.choose(Facing::Front), Some(mode(1280, 960, 30)));
+    }
+
+    #[test]
+    fn a_16_by_9_mode_wins_over_a_4_by_3_one_that_is_closer_in_height() {
+        // The 4:3 one would be shown with bars at the sides.
+        let cameras = hello("1920x1080@30,1280x960@30,1440x1080@30", "");
+        assert_eq!(cameras.choose(Facing::Front), Some(mode(1920, 1080, 30)));
+        // A cut 1080p, as some encoders ask for, still counts as 16:9.
+        let cameras = hello("1920x1088@30,1280x960@30", "");
+        assert_eq!(cameras.choose(Facing::Front), Some(mode(1920, 1088, 30)));
     }
 
     #[test]
