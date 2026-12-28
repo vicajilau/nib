@@ -32,7 +32,7 @@ fn tapped(cameras: &Cameras, facing: Facing) -> (CameraServer, Receiver<Vec<u8>>
     let mut server = CameraServer::bind(token()).expect("a port");
     let (tx, rx) = mpsc::channel();
     server
-        .enable_to(|| Output::Tap(tx), facing, cameras)
+        .enable_to(None, || Output::Tap(tx), facing, cameras)
         .expect("the camera");
     (server, rx)
 }
@@ -197,7 +197,7 @@ fn a_device_with_one_camera_gets_that_one_whichever_was_asked_for() {
 fn a_device_that_says_it_has_no_camera_cannot_be_one() {
     let mut server = CameraServer::bind(token()).expect("a port");
     let (tx, _rx) = mpsc::channel();
-    let result = server.enable_to(|| Output::Tap(tx), Facing::Front, &Cameras::default());
+    let result = server.enable_to(None, || Output::Tap(tx), Facing::Front, &Cameras::default());
     assert!(result.is_err());
 }
 
@@ -282,7 +282,7 @@ fn asking_for_the_other_camera_closes_the_connection_so_the_app_comes_back_for_i
     read_message(&mut tablet).expect("what to film");
     let (tx, _unused) = mpsc::channel();
     server
-        .enable_to(|| Output::Tap(tx), Facing::Back, &both())
+        .enable_to(None, || Output::Tap(tx), Facing::Back, &both())
         .unwrap();
     assert!(
         read_message(&mut tablet).is_none(),
@@ -421,4 +421,34 @@ fn the_camera_is_listed_as_a_camera_and_gives_pictures_to_whoever_uses_it() {
     assert!(pictures >= 20, "{pictures} pictures came out");
     assert_eq!(size, Some((WIDTH as i32, HEIGHT as i32)));
     server.shutdown();
+}
+
+#[test]
+fn a_camera_whose_stream_ended_stays_for_its_device_and_goes_when_asked_to() {
+    let key = "nib-test-device-that-comes-back-camera";
+    let (tx, rx) = mpsc::channel();
+    let mut server = CameraServer::bind(token()).expect("a port");
+    server
+        .enable_to(Some(key), || Output::Tap(tx), Facing::Front, &both())
+        .expect("the camera");
+    // The stream ends, as when the cable is pulled out: the picture goes on, black.
+    server.shutdown();
+    drop(server);
+    assert!(rx.recv_timeout(Duration::from_secs(3)).is_ok());
+
+    // The device comes back: the camera it finds is the one that was left, not a new one.
+    let mut server = CameraServer::bind(token()).expect("a port");
+    server
+        .enable_to(
+            Some(key),
+            || panic!("the camera was made again instead of taken back"),
+            Facing::Front,
+            &both(),
+        )
+        .expect("the camera taken back");
+    assert!(rx.recv_timeout(Duration::from_secs(3)).is_ok());
+
+    // Switched off on purpose it goes at once, and nothing is left for the next time.
+    server.disable();
+    assert!(take_kept(key).is_none());
 }
