@@ -4,8 +4,9 @@
 //! that is only ever held for the time it takes to encrypt or decrypt a piece: the thread that
 //! waits for bytes from the network waits on the raw socket, outside the lock.
 
-use rustls::ClientConnection;
+use rustls::{ConnectionCommon, SideData};
 use std::io::{self, Read};
+use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -20,7 +21,10 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 const POLL: Duration = Duration::from_millis(200);
 
 /// Everything the connection has decrypted and not yet handed over.
-fn take_plaintext(conn: &mut ClientConnection, scratch: &mut [u8]) -> io::Result<Vec<u8>> {
+fn take_plaintext<C, D: SideData>(conn: &mut C, scratch: &mut [u8]) -> io::Result<Vec<u8>>
+where
+    C: DerefMut + Deref<Target = ConnectionCommon<D>>,
+{
     let mut taken = Vec::new();
     loop {
         match conn.reader().read(scratch) {
