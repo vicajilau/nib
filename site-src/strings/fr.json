@@ -91,6 +91,8 @@
  "app_updates": "Envie de mises à jour automatiques ? Dans F-Droid (ou Droid-ify), ajoutez ce dépôt : <code>https://vicajilau.github.io/nib/fdroid/repo</code>. Ou suivez les versions avec <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>.",
  "sound_both_ways": "Du son dans les deux sens",
  "sound_both_ways_text": "Jouez le son de votre PC sur la tablette, ou utilisez la tablette comme microphone. Les deux apparaissent dans Paramètres → Son, et le microphone reste coupé tant que vous ne l'activez pas.",
+ "camera_webcam": "La tablette en webcam",
+ "camera_webcam_text": "Utilisez la caméra de la tablette, avant ou arrière, comme webcam sur votre PC. Elle apparaît parmi les caméras des programmes qui utilisent PipeWire, ne demande aucun pilote et reste éteinte tant que vous ne l'activez pas.",
  "type_from_the_tablet": "Tapez depuis la tablette",
  "type_from_the_tablet_text": "Le clavier de la tablette, ou un clavier branché dessus, tape sur votre PC, accents compris, avec des raccourcis comme Ctrl+C et Alt+Tab.",
  "one_clipboard": "Un seul presse-papiers pour tous",
