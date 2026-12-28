@@ -247,6 +247,25 @@ impl Viewer {
             }
             glib::ControlFlow::Continue
         });
+        // While the other computer's screen is shown, this one does not blank, lock or suspend
+        // for being idle: the mouse and keys that matter go to the other computer, and an idle
+        // screen here would hide the picture and, on some desktops, end the session over it.
+        let inhibited = gtk4::gio::Application::default().map(|app| {
+            let app = app.downcast::<gtk4::Application>().ok()?;
+            let cookie = app.inhibit(
+                Some(&window),
+                gtk4::ApplicationInhibitFlags::IDLE | gtk4::ApplicationInhibitFlags::SUSPEND,
+                Some("Showing another computer's screen"),
+            );
+            (cookie != 0).then_some((app, cookie))
+        });
+        let inhibited = inhibited.flatten();
+        // Closing the window and ending the stream both destroy it.
+        window.connect_destroy(move |_| {
+            if let Some((app, cookie)) = &inhibited {
+                app.uninhibit(*cookie);
+            }
+        });
         window.connect_close_request(move |_| {
             on_close();
             glib::Propagation::Proceed
