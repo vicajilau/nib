@@ -25,6 +25,14 @@ class VideoDecoder(
     private var socket: Socket? = null
     @Volatile private var isRunning = false
 
+    /**
+     * Which run is the current one. A run that was stopped may still be waiting on its socket
+     * when the next one starts, and [isRunning] is true again by then: without this it would
+     * carry on beside the new run, and the two would take the computer's one video client from
+     * each other, a second at a time.
+     */
+    @Volatile private var run = 0
+
     /** Whether the screen can be seen. The computer sends no video while it cannot. */
     @Volatile var inView = true
 
@@ -35,17 +43,22 @@ class VideoDecoder(
      */
     fun start(surface: Surface, port: Int, width: Int, height: Int) {
         isRunning = true
+        val mine = ++run
 
         thread(name = "FlutterNibDecoderThread") {
             var hasLoggedWaiting = false
-            while (isRunning) {
-                val currentSocket = connect(port) {
+            while (isRunning && run == mine) {
+                val currentSocket = connect(port, mine) {
                     if (!hasLoggedWaiting) {
                         Log.d(TAG, "Waiting for Nib host on 127.0.0.1:$port...")
                         hasLoggedWaiting = true
                     }
                 } ?: break
 
+                if (run != mine) {
+                    try { currentSocket.close() } catch (_: Exception) {}
+                    break
+                }
                 if (!surface.isValid) {
                     Log.w(TAG, "Surface is not valid, aborting MediaCodec configure")
                     break
@@ -53,7 +66,7 @@ class VideoDecoder(
 
                 var receivedFirstFrame = false
                 try {
-                    readFrames(currentSocket, surface, width, height) {
+                    readFrames(currentSocket, mine, surface, width, height) {
                         receivedFirstFrame = true
                         hasLoggedWaiting = false
                     }
@@ -71,6 +84,7 @@ class VideoDecoder(
                 }
 
                 try { currentSocket.close() } catch (_: Exception) {}
+                if (run != mine) break
                 socket = null
                 releaseCodec()
                 onDisconnected()
@@ -82,6 +96,7 @@ class VideoDecoder(
     /** Stops the loop and releases the socket and the decoder. */
     fun stop() {
         isRunning = false
+        run++
         try {
             socket?.close()
         } catch (_: Exception) {}
@@ -90,12 +105,16 @@ class VideoDecoder(
     }
 
     /** Tries the host's port until it answers, or null once stopped. [onWaiting] runs per miss. */
-    private fun connect(port: Int, onWaiting: () -> Unit): Socket? {
-        while (isRunning) {
+    private fun connect(port: Int, mine: Int, onWaiting: () -> Unit): Socket? {
+        while (isRunning && run == mine) {
             try {
                 val s = Socket("127.0.0.1", port)
                 s.tcpNoDelay = true
                 s.soTimeout = 2000 // 2-second timeout to detect cable unplugging immediately
+                if (run != mine) {
+                    s.close()
+                    return null
+                }
                 socket = s
                 return s
             } catch (_: Exception) {
@@ -107,11 +126,11 @@ class VideoDecoder(
     }
 
     /** Reads frames from [link] into the decoder until the link or the loop ends. */
-    private fun readFrames(link: Socket, surface: Surface, width: Int, height: Int, onFirstFrame: () -> Unit) {
+    private fun readFrames(link: Socket, mine: Int, surface: Surface, width: Int, height: Int, onFirstFrame: () -> Unit) {
         val input = DataInputStream(link.getInputStream())
         var receivedFirstFrame = false
 
-        while (isRunning && link.isConnected && !link.isClosed) {
+        while (isRunning && run == mine && link.isConnected && !link.isClosed) {
             // The computer stops sending while the screen is out of view, so a quiet
             // link then is not a lost one; keep waiting rather than reporting it.
             val frameLen = try {
