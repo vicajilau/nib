@@ -88,6 +88,7 @@ one that shows (`gstreamer1.0-libav` on Ubuntu and Debian).
 - [ ] **No decoder.** Without a decoder the switch refuses and says why.
 - [ ] **Pair.** On the display, press Pair; on the other, press Pair next to it (it has a computer icon and no camera or microphone options). The same six digits show on both, and "They're different" pairs nobody.
 - [ ] **Stream.** Start it from the other computer: a full-screen window shows its extra screen. Esc and F11 leave and enter full screen; closing the window ends the stream.
+- [ ] **Pointer.** The trackpad moves the sharing computer's pointer as a mouse does, across its screens, and the pointer of this computer stays still and out of sight. The left, middle and right buttons and scrolling work. F8 switches to pointing at a place on the picture and back. Over X11 it points at a place only.
 - [ ] **Pointer and keys.** Moving the mouse moves the pointer over there, the left button clicks and drags, and typing (accents, Shift, arrows, Backspace) types there.
 - [ ] **Sound.** With sound on in the options of the other computer, its sound plays here, and stopping the stream silences it.
 - [ ] **Clipboard.** With the clipboard on over there, a text copied on each side pastes on the other, and does not bounce back.

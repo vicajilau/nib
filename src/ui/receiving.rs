@@ -8,6 +8,7 @@ use crate::receiver::input::{keysym_of, Held, Input};
 use crate::receiver::video::{decoder_name, Picture};
 use crate::receiver::{Event, Receiver, Screen};
 use crate::settings;
+use crate::ui::pointer_lock::PointerLock;
 use gtk4::prelude::*;
 use gtk4::{gdk, glib};
 use libadwaita as adw;
@@ -96,6 +97,22 @@ impl Viewer {
         // typed goes to the other computer as the characters it makes, so that accents, compose
         // sequences and symbols come out whatever its layout is, and the keys that make no text
         // (arrows, Enter, shortcuts) go as keys.
+        let lock: Rc<RefCell<Option<PointerLock>>> = Rc::default();
+        let relative = Rc::new(Cell::new(false));
+        let switch_pointer = {
+            let (lock, relative) = (lock.clone(), relative.clone());
+            move || {
+                if let Some(lock) = lock.borrow_mut().as_mut() {
+                    let now = !relative.get();
+                    relative.set(now);
+                    if now {
+                        lock.hold();
+                    } else {
+                        lock.release();
+                    }
+                }
+            }
+        };
         let keys = gtk4::EventControllerKey::new();
         let compose = gtk4::IMContextSimple::new();
         let typed = send.clone();
@@ -118,6 +135,8 @@ impl Viewer {
             match key {
                 gdk::Key::Escape => window.unfullscreen(),
                 gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
+                // Between a pointer that moves as a mouse does and one that points at a place.
+                gdk::Key::F8 => switch_pointer(),
                 _ => pressed(
                     pressed_held
                         .borrow_mut()
@@ -145,31 +164,106 @@ impl Viewer {
         };
         let motion = gtk4::EventControllerMotion::new();
         let (moved, place_moved) = (send.clone(), at.clone());
+        let mouse = relative.clone();
         motion.connect_motion(move |_, x, y| {
+            if mouse.get() {
+                return;
+            }
             if let Some((x, y)) = place_moved(x, y) {
                 moved(Input::Move { x, y });
             }
         });
         picture.add_controller(motion);
-        let click = gtk4::GestureClick::builder().button(1).build();
-        let (pressed, place_pressed) = (send.clone(), at.clone());
-        click.connect_pressed(move |_, _, x, y| {
-            if let Some((x, y)) = place_pressed(x, y) {
-                pressed(Input::Press { x, y });
+        let click = gtk4::GestureClick::builder().button(0).build();
+        let (pressed, place_pressed, mouse) = (send.clone(), at.clone(), relative.clone());
+        click.connect_pressed(move |gesture, _, x, y| {
+            let button = gesture.current_button();
+            if mouse.get() {
+                if (1..=3).contains(&button) {
+                    pressed(Input::Button {
+                        button: button as u8,
+                        down: true,
+                    });
+                }
+            } else if button == 1 {
+                if let Some((x, y)) = place_pressed(x, y) {
+                    pressed(Input::Press { x, y });
+                }
             }
         });
-        let (lifted, place_lifted) = (send, at);
-        click.connect_released(move |_, _, x, y| {
-            if let Some((x, y)) = place_lifted(x, y) {
-                lifted(Input::Release { x, y });
+        let (lifted, place_lifted, mouse) = (send.clone(), at, relative.clone());
+        click.connect_released(move |gesture, _, x, y| {
+            let button = gesture.current_button();
+            if mouse.get() {
+                if (1..=3).contains(&button) {
+                    lifted(Input::Button {
+                        button: button as u8,
+                        down: false,
+                    });
+                }
+            } else if button == 1 {
+                if let Some((x, y)) = place_lifted(x, y) {
+                    lifted(Input::Release { x, y });
+                }
             }
         });
         picture.add_controller(click);
+        // The wheel and two fingers on the trackpad scroll over there when the pointer is a mouse.
+        let scroll = gtk4::EventControllerScroll::new(gtk4::EventControllerScrollFlags::BOTH_AXES);
+        let (scrolled, mouse) = (send.clone(), relative.clone());
+        scroll.connect_scroll(move |controller, dx, dy| {
+            if !mouse.get() {
+                return glib::Propagation::Proceed;
+            }
+            // A notch of a wheel is one, a trackpad reports pixels.
+            let unit = if controller.unit() == gdk::ScrollUnit::Wheel {
+                15.0
+            } else {
+                1.0
+            };
+            scrolled(Input::Scrolled {
+                dx: (dx * unit) as f32,
+                dy: (dy * unit) as f32,
+            });
+            glib::Propagation::Stop
+        });
+        picture.add_controller(scroll);
+        // The mouse's motion is asked of the compositor often: what GDK reads for it does not wake
+        // anything here.
+        let (tracked, moves, mouse) = (window.downgrade(), send, relative.clone());
+        let held_lock = lock.clone();
+        glib::timeout_add_local(Duration::from_millis(4), move || {
+            if tracked.upgrade().is_none() {
+                return glib::ControlFlow::Break;
+            }
+            if let Some(lock) = held_lock.borrow_mut().as_mut() {
+                let (dx, dy) = lock.moved();
+                if mouse.get() && (dx != 0.0 || dy != 0.0) {
+                    moves(Input::Moved {
+                        dx: dx as f32,
+                        dy: dy as f32,
+                    });
+                }
+            }
+            glib::ControlFlow::Continue
+        });
         window.connect_close_request(move |_| {
             on_close();
             glib::Propagation::Proceed
         });
         window.present();
+        // The pointer is held still, and goes as a mouse does, wherever this desktop allows it.
+        let (tracked, relative_now) = (window.downgrade(), relative);
+        glib::idle_add_local_once(move || {
+            let Some(window) = tracked.upgrade() else {
+                return;
+            };
+            if let Some(mut held) = PointerLock::new(&window) {
+                held.hold();
+                relative_now.set(true);
+                *lock.borrow_mut() = Some(held);
+            }
+        });
         Self {
             window,
             picture,

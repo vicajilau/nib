@@ -43,6 +43,9 @@ thiserror = "2.0"
 
 # System Tray / StatusNotifierItem
 ksni = { version = "0.4", features = ["blocking"] }
+gdk4-wayland = { version = "0.11", features = ["wayland_crate"] }
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "unstable"] }
 
 [dev-dependencies]
 proptest = "1"
