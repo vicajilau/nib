@@ -22,13 +22,20 @@ fi
 rm -rf "$out"
 pool="$out/pool/main/n/nib"
 dist="$out/dists/stable"
-binary="$dist/main/binary-amd64"
-mkdir -p "$pool" "$binary"
+mkdir -p "$pool"
 cp "${files[@]}" "$pool/"
 
-# The index lists every package with its path relative to the repository root.
-(cd "$out" && dpkg-scanpackages --arch amd64 pool) > "$binary/Packages"
-gzip -9 --no-name --keep "$binary/Packages"
+# Every architecture that has a package gets an index of its own, which lists its packages with
+# their path relative to the repository root.
+archs=$(for file in "${files[@]}"; do dpkg-deb --field "$file" Architecture; done | sort -u)
+indexes=()
+for arch in $archs; do
+    binary="$dist/main/binary-$arch"
+    mkdir -p "$binary"
+    (cd "$out" && dpkg-scanpackages --arch "$arch" pool) > "$binary/Packages"
+    gzip -9 --no-name --keep "$binary/Packages"
+    indexes+=("main/binary-$arch/Packages" "main/binary-$arch/Packages.gz")
+done
 
 # The Release file lists the checksum and size of every index, and it is what gets signed.
 {
@@ -37,11 +44,11 @@ gzip -9 --no-name --keep "$binary/Packages"
     echo "Suite: stable"
     echo "Codename: stable"
     echo "Date: $(date -Ru)"
-    echo "Architectures: amd64"
+    echo "Architectures: $(echo $archs)"
     echo "Components: main"
     echo "Description: Nib, use your Android tablet or phone as a second display"
     echo "SHA256:"
-    for index in main/binary-amd64/Packages main/binary-amd64/Packages.gz; do
+    for index in "${indexes[@]}"; do
         printf ' %s %d %s\n' \
             "$(sha256sum "$dist/$index" | cut -d' ' -f1)" \
             "$(stat -c %s "$dist/$index")" \

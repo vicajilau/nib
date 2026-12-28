@@ -1,6 +1,6 @@
 name: Release
 
-# Runs when a version tag is pushed: builds the .deb, the .rpm and the signed Android app, attaches
+# Runs when a version tag is pushed: builds the .deb and the .rpm for amd64 and arm64, and the signed Android app, attaches
 # them to a GitHub release and publishes the .deb, with every earlier version, in a signed apt
 # repository on GitHub Pages.
 on:
@@ -12,8 +12,16 @@ permissions:
 
 jobs:
   deb:
-    name: Debian and RPM packages
-    runs-on: ubuntu-latest
+    name: Debian and RPM packages (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
 
@@ -45,7 +53,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: nib-deb
+          name: nib-deb-${{ matrix.arch }}
           path: target/debian/*.deb
           if-no-files-found: error
 
@@ -58,7 +66,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: nib-rpm
+          name: nib-rpm-${{ matrix.arch }}
           path: target/generate-rpm/*.rpm
           if-no-files-found: error
 
@@ -130,12 +138,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: nib-deb
+          pattern: nib-deb-*
+          merge-multiple: true
           path: debs
 
       - uses: actions/download-artifact@v8
         with:
-          name: nib-rpm
+          pattern: nib-rpm-*
+          merge-multiple: true
           path: rpms
 
       - uses: actions/download-artifact@v8

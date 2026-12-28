@@ -91,6 +91,8 @@ whichever of these you have, and note which were tried:
 
 ## Packaging
 
+- [ ] **Both architectures** are in the release: `nib_*_amd64.deb`, `nib_*_arm64.deb`, `nib-*.x86_64.rpm` and
+      `nib-*.aarch64.rpm`, and the apt index lists `amd64 arm64`.
 - [ ] **Fresh install** of the `.deb` on a clean machine from the apt repository. Unplug and plug
       the device once: it is recognised.
 - [ ] **The dnf repository** on a clean Fedora: `nib.repo` downloads, `sudo dnf install nib` asks to

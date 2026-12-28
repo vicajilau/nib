@@ -94,7 +94,7 @@ Nib turns the tablet into a display by capturing a virtual monitor on the comput
 
 ## Distribution & Packaging
 
-Nib is installed from a `.deb` package, which also installs the udev rule the USB cable needs. On Debian and Ubuntu, install it from the signed apt repository, and it will be updated along with the rest of the system:
+Nib is installed from a `.deb` package, which also installs the udev rule the USB cable needs. Packages are built for x86-64 (amd64) and for 64-bit ARM (arm64, aarch64), and apt and dnf pick the one that fits the computer. On Debian and Ubuntu, install it from the signed apt repository, and it will be updated along with the rest of the system:
 
 ```bash
 sudo curl -fsSL https://vicajilau.github.io/nib/apt/nib.sources -o /etc/apt/sources.list.d/nib.sources
