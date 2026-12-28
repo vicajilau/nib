@@ -92,9 +92,23 @@ mod tests {
                 width: 2560,
                 height: 1600,
                 id: None,
+                cameras: Default::default(),
             })
         );
         assert_eq!(DeviceHello::parse(b"name=Phone\n"), None);
+    }
+
+    #[test]
+    fn hello_carries_the_cameras_that_read_and_none_for_an_app_that_says_nothing() {
+        use crate::daemon::camera::Facing;
+        let hello = DeviceHello::parse(
+            b"width=1\nheight=2\ncamera.front=1920x1080@30,1280x720@30\ncamera.back=junk\n",
+        )
+        .unwrap();
+        assert!(hello.cameras.has(Facing::Front));
+        assert!(!hello.cameras.has(Facing::Back));
+        let older = DeviceHello::parse(b"width=1\nheight=2\n").unwrap();
+        assert!(older.cameras.is_empty());
     }
 
     #[test]

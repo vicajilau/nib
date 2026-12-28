@@ -33,7 +33,9 @@ impl Bitrate {
         Self::between(MIN_KBPS, MAX_KBPS)
     }
 
-    fn between(min: u32, max: u32) -> Self {
+    /// A bitrate that starts at `max` and stays within `min` and `max`: the camera's video
+    /// moves within other limits than the screen's.
+    pub(crate) fn between(min: u32, max: u32) -> Self {
         Self {
             current: max,
             max,

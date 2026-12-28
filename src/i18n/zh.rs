@@ -89,6 +89,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("first_start_body", "选择此设备如何与电脑配合使用。之后可以通过其所在行的选项按钮更改。"),
     ("speaker_hint", "将其加入你的声音输出"),
     ("mic_hint", "仅在开启时录音"),
+    ("camera_title", "将平板电脑用作摄像头"),
+    ("camera_hint", "显示为网络摄像头；仅在开启时拍摄"),
+    ("camera_facing_title", "摄像头"),
+    ("camera_front", "前置"),
+    ("camera_back", "后置"),
+    ("camera_failed", "无法将平板电脑设置为摄像头。"),
     ("clipboard_hint", "文本和图片；下次启动时生效"),
     ("reconnect_hint", "Wi-Fi 连接断开时自动重新开始"),
 ];

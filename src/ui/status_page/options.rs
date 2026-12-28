@@ -2,6 +2,7 @@
 //! the first time the device is started.
 
 use super::*;
+use crate::daemon::camera::Facing;
 use crate::settings::DeviceOptions;
 use std::cell::Cell;
 
@@ -13,6 +14,14 @@ fn selected_mode(row: &adw::ComboRow) -> DisplayMode {
     match row.selected() {
         1 => DisplayMode::Mirror,
         _ => DisplayMode::Extend,
+    }
+}
+
+/// The camera a combo row shows.
+fn selected_facing(row: &adw::ComboRow) -> Facing {
+    match row.selected() {
+        1 => Facing::Back,
+        _ => Facing::Front,
     }
 }
 
@@ -102,6 +111,43 @@ fn options_form(
         &changed,
         |options, on| options.microphone = on,
     ));
+    let camera = switch_row(
+        i18n::tr("camera_title"),
+        i18n::tr("camera_hint"),
+        "camera-web-symbolic",
+        initial.camera,
+        &state,
+        &changed,
+        |options, on| options.camera = on,
+    );
+    group.add(&camera);
+    let facing = adw::ComboRow::new();
+    facing.set_title(i18n::tr("camera_facing_title"));
+    facing.add_prefix(&gtk4::Image::from_icon_name("camera-photo-symbolic"));
+    facing.set_model(Some(&gtk4::StringList::new(&[
+        i18n::tr("camera_front"),
+        i18n::tr("camera_back"),
+    ])));
+    facing.set_selected(match initial.camera_facing {
+        Facing::Front => 0,
+        Facing::Back => 1,
+    });
+    // Which camera only matters while the camera is on.
+    facing.set_sensitive(initial.camera);
+    let sensitive = facing.downgrade();
+    camera.connect_active_notify(move |row| {
+        if let Some(facing) = sensitive.upgrade() {
+            facing.set_sensitive(row.is_active());
+        }
+    });
+    let (facing_state, facing_changed) = (state.clone(), changed.clone());
+    facing.connect_selected_notify(move |row| {
+        let chosen = selected_facing(row);
+        edit(&facing_state, &facing_changed, |options| {
+            options.camera_facing = chosen
+        });
+    });
+    group.add(&facing);
     group.add(&switch_row(
         i18n::tr("clipboard_title"),
         i18n::tr("clipboard_hint"),
@@ -204,11 +250,11 @@ impl ConnectionStatusPage {
     }
 
     /// Remembers a device's new options and, for what a running stream can change, applies them
-    /// to it now: the sound and the microphone. The rest takes effect the next time it starts.
+    /// to it now: the sound, the microphone and the camera. The rest takes effect the next time it starts.
     fn options_changed(&self, group: &str, old: DeviceOptions, new: DeviceOptions) {
         settings::save_device_options(group, &new);
         let serials = reconcile::serials_of(&self.imp().cached_device_infos.borrow(), group);
-        let (mut speaker_failed, mut mic_failed) = (false, false);
+        let (mut speaker_failed, mut mic_failed, mut camera_failed) = (false, false, false);
         for (serial, daemon) in self.imp().daemons.borrow_mut().iter_mut() {
             if !daemon.is_streaming || !serials.contains(serial) {
                 continue;
@@ -225,9 +271,20 @@ impl ConnectionStatusPage {
                     mic_failed |= new.microphone;
                 }
             }
+            // The camera changes when it is switched on or off, and while it is on when the
+            // other one is chosen.
+            if old.camera != new.camera || (new.camera && old.camera_facing != new.camera_facing) {
+                if let Err(e) = daemon.set_camera(new.camera.then_some(new.camera_facing)) {
+                    tracing::warn!("The device can't be a camera: {e}");
+                    camera_failed |= new.camera;
+                }
+            }
         }
         if speaker_failed {
             self.speaker_unavailable(group);
+        }
+        if camera_failed {
+            self.camera_unavailable(group);
         }
         if mic_failed {
             self.microphone_unavailable(group);

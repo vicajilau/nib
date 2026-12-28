@@ -1,9 +1,10 @@
 //! The channels a stream carries besides the video and the input: the device as a speaker, as a
-//! microphone and as a shared clipboard. Each has a local port the link carries to the device,
+//! microphone, as a camera and as a shared clipboard. Each has a local port the link carries to the device,
 //! chosen on the computer's side, and a server that lives for as long as the stream does.
 
 use super::audio::{self, AudioServer};
 use super::auth::Token;
+use super::camera::{self, CameraServer, Cameras, Facing};
 use super::clipboard::{self, Bridge, Clip, ClipboardServer};
 use super::mic::{self, MicServer};
 use super::{device_details, DaemonError};
@@ -27,6 +28,9 @@ const DEVICE_MIC_PORT: u16 = 6003;
 /// The port the app shares its clipboard on, chosen on the computer's side the same way.
 const DEVICE_CLIPBOARD_PORT: u16 = 6004;
 
+/// The port the app sends what its camera films to, chosen on the computer's side the same way.
+pub(super) const DEVICE_CAMERA_PORT: u16 = 6005;
+
 #[derive(Default)]
 pub(super) struct Channels {
     /// The device as a speaker.
@@ -37,12 +41,19 @@ pub(super) struct Channels {
     mic: Option<MicServer>,
     /// What the device's sound input is called: its name and the name it shows.
     mic_names: Option<(String, String)>,
+    /// The device as a camera.
+    camera: Option<CameraServer>,
+    /// What the device's camera is called: its node and the name it shows.
+    camera_names: Option<(String, String)>,
+    /// The cameras the device says it has.
+    cameras: Cameras,
     /// The clipboard, when the user asked for it.
     clipboard_server: Option<ClipboardServer>,
     clipboard_received: Option<Receiver<Clip>>,
     clipboard_bridge: Option<Bridge>,
     speaker_failed: bool,
     mic_failed: bool,
+    camera_failed: bool,
     clipboard_failed: bool,
 }
 
@@ -79,6 +90,17 @@ impl Channels {
             }
             Err(e) => tracing::warn!("No port for the device's microphone: {e}"),
         }
+        match CameraServer::bind(token.clone()) {
+            Ok(camera) => {
+                ports.insert(DEVICE_CAMERA_PORT, camera.port());
+                channels.camera_names = Some((
+                    camera::node_name(serial_key),
+                    audio::description(&name, serial_key),
+                ));
+                channels.camera = Some(camera);
+            }
+            Err(e) => tracing::warn!("No port for the device's camera: {e}"),
+        }
         if clipboard {
             match ClipboardServer::bind(token.clone()) {
                 Ok((server, received)) => {
@@ -90,6 +112,11 @@ impl Channels {
             }
         }
         channels
+    }
+
+    /// Notes the cameras the device says it has, which is what a camera can be made from.
+    pub fn set_cameras(&mut self, cameras: Cameras) {
+        self.cameras = cameras;
     }
 
     /// Whether the clipboard has a port, which is what the display session is asked for.
@@ -110,6 +137,12 @@ impl Channels {
             if let Err(e) = self.set_microphone(true) {
                 tracing::warn!("The device can't be a microphone: {e}");
                 self.mic_failed = true;
+            }
+        }
+        if let Some(facing) = wanted.camera {
+            if let Err(e) = self.set_camera(Some(facing)) {
+                tracing::warn!("The device can't be a camera: {e}");
+                self.camera_failed = true;
             }
         }
     }
@@ -150,6 +183,29 @@ impl Channels {
         }
     }
 
+    /// Makes the device a camera for the computer, from the camera that faces `facing` or the
+    /// other if it has only that, or stops it being one with `None`. The device shows up among
+    /// the cameras while it is, and only films while it is.
+    pub fn set_camera(&mut self, facing: Option<Facing>) -> Result<(), DaemonError> {
+        let (Some(camera), Some((node, description))) = (&mut self.camera, &self.camera_names)
+        else {
+            return if facing.is_some() {
+                Err(DaemonError::other("No port for the camera"))
+            } else {
+                Ok(())
+            };
+        };
+        match facing {
+            Some(facing) => camera
+                .enable(node, description, facing, &self.cameras)
+                .map(|_| ()),
+            None => {
+                camera.disable();
+                Ok(())
+            }
+        }
+    }
+
     /// Starts sharing the clipboard if it was asked for and the portal granted it; otherwise the
     /// port is given back and the stream goes on without.
     pub async fn start_clipboard(
@@ -187,12 +243,17 @@ impl Channels {
         self.mic_failed
     }
 
+    /// Whether the camera was asked for at the start and could not be made.
+    pub fn camera_failed(&self) -> bool {
+        self.camera_failed
+    }
+
     /// Whether the clipboard was asked for at the start and could not be shared.
     pub fn clipboard_failed(&self) -> bool {
         self.clipboard_failed
     }
 
-    /// Stops the sound, the microphone and the clipboard, and gives their ports back.
+    /// Stops the sound, the microphone, the camera and the clipboard, and gives their ports back.
     pub fn stop(&mut self) {
         if let Some(mut audio) = self.audio.take() {
             audio.shutdown();
@@ -205,6 +266,9 @@ impl Channels {
         }
         if let Some(mut mic) = self.mic.take() {
             mic.shutdown();
+        }
+        if let Some(mut camera) = self.camera.take() {
+            camera.shutdown();
         }
     }
 }
@@ -237,6 +301,8 @@ mod tests {
         assert!(channels.set_speaker(false).is_ok());
         assert!(channels.set_microphone(true).is_err());
         assert!(channels.set_microphone(false).is_ok());
+        assert!(channels.set_camera(Some(Facing::Front)).is_err());
+        assert!(channels.set_camera(None).is_ok());
     }
 
     #[test]
@@ -245,6 +311,7 @@ mod tests {
         channels.start(&Wanted {
             speaker: true,
             microphone: false,
+            camera: None,
         });
         assert!(channels.speaker_failed());
         assert!(!channels.mic_failed());
@@ -253,6 +320,7 @@ mod tests {
         channels.start(&Wanted {
             speaker: false,
             microphone: true,
+            camera: None,
         });
         assert!(!channels.speaker_failed());
         assert!(channels.mic_failed());
@@ -264,6 +332,7 @@ mod tests {
         channels.start(&Wanted {
             speaker: false,
             microphone: false,
+            camera: None,
         });
         assert!(!channels.speaker_failed());
         assert!(!channels.mic_failed());
@@ -285,6 +354,32 @@ mod tests {
         assert!(ports.contains_key(&DEVICE_CLIPBOARD_PORT));
         with.stop();
         assert!(!with.has_clipboard());
+    }
+
+    #[test]
+    fn the_camera_has_a_port_of_its_own() {
+        let token = Token::generate().unwrap();
+        let mut ports = HashMap::new();
+        let mut channels = Channels::bind(&token, "test-device", false, &mut ports);
+        let camera = ports[&DEVICE_CAMERA_PORT];
+        assert!(camera != 0);
+        assert_ne!(camera, ports[&DEVICE_MIC_PORT]);
+        assert_ne!(camera, ports[&DEVICE_AUDIO_PORT]);
+        channels.stop();
+    }
+
+    #[test]
+    fn a_camera_asked_for_from_a_device_that_does_not_say_it_has_one_is_remembered_as_failed() {
+        let token = Token::generate().unwrap();
+        let mut ports = HashMap::new();
+        let mut channels = Channels::bind(&token, "test-device", false, &mut ports);
+        channels.start(&Wanted {
+            speaker: false,
+            microphone: false,
+            camera: Some(Facing::Front),
+        });
+        assert!(channels.camera_failed());
+        channels.stop();
     }
 
     #[test]

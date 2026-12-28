@@ -2,6 +2,14 @@
 
 use super::*;
 
+/// Which of the extras a stream was asked to start with could not be made.
+struct Unavailable {
+    speaker: bool,
+    clipboard: bool,
+    microphone: bool,
+    camera: bool,
+}
+
 impl ConnectionStatusPage {
     /// Stops every currently active device stream and clears the daemon map.
     pub fn stop_active_stream(&self) {
@@ -92,6 +100,12 @@ impl ConnectionStatusPage {
         self.update_options(group, |options| options.microphone = false);
     }
 
+    /// Tells the user the camera could not be made, and turns the option off.
+    pub(super) fn camera_unavailable(&self, group: &str) {
+        self.notify_user(i18n::tr("camera_failed"), "camera-failed");
+        self.update_options(group, |options| options.camera = false);
+    }
+
     /// Tells the user the clipboard could not be shared, and turns the option off.
     pub(super) fn clipboard_unavailable(&self, group: &str) {
         self.update_options(group, |options| options.clipboard = false);
@@ -167,6 +181,7 @@ impl ConnectionStatusPage {
                 input_port: i_port,
                 speaker: options.speaker,
                 microphone: options.microphone,
+                camera: options.camera.then_some(options.camera_facing),
                 clipboard: options.clipboard,
             };
 
@@ -175,12 +190,21 @@ impl ConnectionStatusPage {
                 Ok(()) => {
                     let speaker_failed = daemon.speaker_failed();
                     let mic_failed = daemon.mic_failed();
+                    let camera_failed = daemon.camera_failed();
                     let clipboard_failed = daemon.clipboard_failed();
                     daemons_ref.borrow_mut().insert(serial_string, daemon);
                     if let Some(busy) = busy {
                         busy.settle(true);
                     }
-                    page.report_unavailable(&group, speaker_failed, clipboard_failed, mic_failed);
+                    page.report_unavailable(
+                        &group,
+                        Unavailable {
+                            speaker: speaker_failed,
+                            clipboard: clipboard_failed,
+                            microphone: mic_failed,
+                            camera: camera_failed,
+                        },
+                    );
                 }
                 Err(e) => {
                     if let Some(page) = self_weak.upgrade() {
@@ -192,7 +216,16 @@ impl ConnectionStatusPage {
     }
 
     /// Says which of the extras the stream started without: it goes on, only without them.
-    fn report_unavailable(&self, group: &str, speaker: bool, clipboard: bool, microphone: bool) {
+    fn report_unavailable(&self, group: &str, unavailable: Unavailable) {
+        let Unavailable {
+            speaker,
+            clipboard,
+            microphone,
+            camera,
+        } = unavailable;
+        if camera {
+            self.camera_unavailable(group);
+        }
         if speaker {
             self.speaker_unavailable(group);
         }

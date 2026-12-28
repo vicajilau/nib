@@ -107,6 +107,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("first_start_body", "Choose how this device works with your computer. You can change it later with the options button on its row."),
     ("speaker_hint", "Adds it to your sound outputs"),
     ("mic_hint", "Records only while this is on"),
+    ("camera_title", "Tablet as camera"),
+    ("camera_hint", "Appears as a webcam; films only while this is on"),
+    ("camera_facing_title", "Camera"),
+    ("camera_front", "Front"),
+    ("camera_back", "Back"),
+    ("camera_failed", "The tablet couldn't be set up as a camera."),
     ("clipboard_hint", "Text and images; applies from the next start"),
     ("reconnect_hint", "Starts again if its Wi-Fi link drops"),
 ];

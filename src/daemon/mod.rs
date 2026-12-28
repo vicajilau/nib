@@ -2,6 +2,7 @@ pub mod audio;
 pub mod auth;
 pub mod away;
 pub mod bitrate;
+pub mod camera;
 mod channels;
 pub mod clipboard;
 pub mod devices;
@@ -66,6 +67,9 @@ pub struct StreamConfig {
     pub speaker: bool,
     /// Whether the device is also a microphone for the computer, from the start.
     pub microphone: bool,
+    /// Which of the device's cameras it is also to be a camera for the computer with, from the
+    /// start, or `None` if it is not to be one.
+    pub camera: Option<camera::Facing>,
     /// Whether the clipboard's text is shared with the device, from the start. It can't be
     /// turned on later: the portal is asked for it before the screen-sharing dialog.
     pub clipboard: bool,
@@ -80,6 +84,7 @@ impl Default for StreamConfig {
             input_port: DEVICE_INPUT_PORT,
             speaker: false,
             microphone: false,
+            camera: None,
             clipboard: false,
         }
     }
@@ -168,6 +173,7 @@ impl NibDaemon {
         self.channels.start(&channels::Wanted {
             speaker: self.config.speaker,
             microphone: self.config.microphone,
+            camera: self.config.camera,
         });
         Ok(())
     }
@@ -184,6 +190,7 @@ impl NibDaemon {
         self.channels = Channels::bind(token, &serial_key, self.config.clipboard, &mut ports);
 
         let opened = open_link(serial_key.clone(), ports.clone(), token.clone()).await?;
+        self.channels.set_cameras(opened.hello.cameras.clone());
         let size = landscape_even(opened.hello.width, opened.hello.height);
         self.link_target = Some(LinkTarget {
             serial_key,
@@ -287,6 +294,17 @@ impl NibDaemon {
     /// Makes the device a microphone for the computer, or stops it being one.
     pub fn set_microphone(&mut self, on: bool) -> Result<(), DaemonError> {
         self.channels.set_microphone(on)
+    }
+
+    /// Makes the device a camera for the computer, from the camera that faces `facing`, or stops
+    /// it being one with `None`.
+    pub fn set_camera(&mut self, facing: Option<camera::Facing>) -> Result<(), DaemonError> {
+        self.channels.set_camera(facing)
+    }
+
+    /// Whether the camera was asked for at the start and could not be made.
+    pub fn camera_failed(&self) -> bool {
+        self.channels.camera_failed()
     }
 
     /// Whether the speaker was asked for at the start and could not be made.
