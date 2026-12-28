@@ -20,6 +20,12 @@ pub enum Input {
     Press { x: f32, y: f32 },
     /// The left button went up.
     Release { x: f32, y: f32 },
+    /// The pointer moved by this many pixels, whatever it pointed at before: a mouse's motion.
+    Moved { dx: f32, dy: f32 },
+    /// A mouse button went down or up: 1 is the left, 2 the middle and 3 the right.
+    Button { button: u8, down: bool },
+    /// A wheel or two fingers scrolled, by this many pixels.
+    Scrolled { dx: f32, dy: f32 },
     /// A key went down or up, as the keysym of what it types.
     Key { keysym: u32, down: bool },
     /// A character that was typed, whatever keys it took: an accent, a compose sequence, a
@@ -34,6 +40,16 @@ impl Input {
             Input::Move { x, y } => Some(pointer(0x05, x, y)),
             Input::Press { x, y } => Some(pointer(0x04, x, y)),
             Input::Release { x, y } => Some(pointer(0x06, x, y)),
+            Input::Moved { dx, dy } => Some(by(0x07, dx, dy)),
+            Input::Scrolled { dx, dy } => Some(by(0x09, dx, dy)),
+            Input::Button { button, down } => {
+                let mut bytes = [0u8; PACKET_LEN];
+                bytes[0] = MAGIC;
+                bytes[1] = 0x08;
+                bytes[2] = button;
+                bytes[4] = u8::from(down);
+                Some(bytes)
+            }
             Input::Typed { keysym } => {
                 let keysym = carried(keysym)?;
                 let mut bytes = [0u8; PACKET_LEN];
@@ -84,6 +100,15 @@ impl Held {
             down: false,
         })
     }
+}
+
+fn by(kind: u8, dx: f32, dy: f32) -> [u8; PACKET_LEN] {
+    let mut bytes = [0u8; PACKET_LEN];
+    bytes[0] = MAGIC;
+    bytes[1] = kind;
+    bytes[4..8].copy_from_slice(&dx.to_le_bytes());
+    bytes[8..12].copy_from_slice(&dy.to_le_bytes());
+    bytes
 }
 
 fn pointer(kind: u8, x: f32, y: f32) -> [u8; PACKET_LEN] {
@@ -137,6 +162,51 @@ mod tests {
             parse(Input::Release { x: 0.1, y: 0.2 }),
             Some(InputEvent::StylusUp { x: 0.1, y: 0.2 })
         );
+    }
+
+    #[test]
+    fn a_mouse_moves_by_amounts_and_presses_buttons() {
+        let parse = |input: Input| InputEvent::parse(&input.packet().unwrap());
+        assert_eq!(
+            parse(Input::Moved { dx: -3.5, dy: 12.0 }),
+            Some(InputEvent::PointerBy { dx: -3.5, dy: 12.0 })
+        );
+        assert_eq!(
+            parse(Input::Button {
+                button: 3,
+                down: true
+            }),
+            Some(InputEvent::PointerButton {
+                button: 3,
+                down: true
+            })
+        );
+        assert_eq!(
+            parse(Input::Button {
+                button: 2,
+                down: false
+            }),
+            Some(InputEvent::PointerButton {
+                button: 2,
+                down: false
+            })
+        );
+        assert_eq!(
+            parse(Input::Scrolled { dx: 0.0, dy: -30.0 }),
+            Some(InputEvent::Scroll { dx: 0.0, dy: -30.0 })
+        );
+        // A button that is not one of the three is not carried, and neither is nonsense.
+        let mut odd = Input::Button {
+            button: 1,
+            down: true,
+        }
+        .packet()
+        .unwrap();
+        odd[2] = 9;
+        assert_eq!(InputEvent::parse(&odd), None);
+        let mut nan = Input::Moved { dx: 0.0, dy: 0.0 }.packet().unwrap();
+        nan[4..8].copy_from_slice(&f32::NAN.to_le_bytes());
+        assert_eq!(InputEvent::parse(&nan), None);
     }
 
     #[test]

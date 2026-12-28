@@ -16,6 +16,8 @@ use tokio::sync::{mpsc, oneshot};
 
 /// Linux evdev code of the left mouse button.
 const BTN_LEFT: u32 = 0x110;
+const BTN_RIGHT: u32 = 0x111;
+const BTN_MIDDLE: u32 = 0x112;
 
 /// Connects to the compositor over `fd` and starts a thread that injects every event received
 /// on the returned channel into the output identified by `mapping_id`. Positions are relative to
@@ -130,6 +132,11 @@ struct Injector {
     /// Devices come and go as outputs appear and disappear, so these are optional.
     touch: Option<Target>,
     pointer: Option<Target>,
+    /// The compositor's pointer that moves by amounts and has the wheel, which belongs to no
+    /// output. It is the one a trackpad drives.
+    mouse: Option<Device>,
+    /// The buttons of the mouse that are down, by their evdev code.
+    mouse_buttons: Vec<u32>,
     /// Maps the client's finger slot to the libei touch id of the contact in progress.
     fingers: HashMap<i32, u32>,
     next_touch_id: u32,
@@ -145,6 +152,8 @@ impl Injector {
             frame_size: frame,
             touch: None,
             pointer: None,
+            mouse: None,
+            mouse_buttons: Vec::new(),
             fingers: HashMap::new(),
             next_touch_id: 0,
             sequence: 0,
@@ -158,6 +167,8 @@ impl Injector {
                 e.seat.bind_capabilities(
                     DeviceCapability::Touch
                         | DeviceCapability::PointerAbsolute
+                        | DeviceCapability::Pointer
+                        | DeviceCapability::Scroll
                         | DeviceCapability::Button,
                 );
             }
@@ -170,6 +181,17 @@ impl Injector {
     }
 
     fn add_device(&mut self, device: Device) {
+        if device.has_capability(DeviceCapability::Pointer)
+            && !device.has_capability(DeviceCapability::PointerAbsolute)
+        {
+            self.sequence += 1;
+            device
+                .device()
+                .start_emulating(self.connection.serial(), self.sequence);
+            tracing::info!("libei mouse {:?} ready", device.name());
+            self.mouse = Some(device);
+            return;
+        }
         let target = device
             .regions()
             .iter()
@@ -208,6 +230,10 @@ impl Injector {
     }
 
     fn remove_device(&mut self, device: &Device) {
+        if self.mouse.as_ref().is_some_and(|m| m == device) {
+            self.mouse = None;
+            self.mouse_buttons.clear();
+        }
         if self.touch.as_ref().is_some_and(|t| t.device == *device) {
             self.touch = None;
             self.fingers.clear();
@@ -249,6 +275,30 @@ impl Injector {
             InputEvent::StylusUp { x, y } => {
                 self.move_pointer(x, y);
                 self.press(false);
+            }
+            InputEvent::PointerBy { dx, dy } => {
+                if let Some(mouse) = &self.mouse {
+                    if let Some(pointer) = mouse.interface::<ei::Pointer>() {
+                        pointer.motion_relative(dx, dy);
+                        self.frame(mouse);
+                    }
+                }
+            }
+            InputEvent::PointerButton { button, down } => {
+                let code = match button {
+                    1 => BTN_LEFT,
+                    2 => BTN_MIDDLE,
+                    _ => BTN_RIGHT,
+                };
+                self.press_mouse(code, down);
+            }
+            InputEvent::Scroll { dx, dy } => {
+                if let Some(mouse) = &self.mouse {
+                    if let Some(scroll) = mouse.interface::<ei::Scroll>() {
+                        scroll.scroll(dx, dy);
+                        self.frame(mouse);
+                    }
+                }
             }
             // Typing goes through the portal, so keys never get here.
             InputEvent::Key { .. } | InputEvent::Visibility { .. } => {}
@@ -306,7 +356,33 @@ impl Injector {
         }
     }
 
+    fn press_mouse(&mut self, code: u32, down: bool) {
+        if self.mouse_buttons.contains(&code) == down {
+            return;
+        }
+        let Some(mouse) = &self.mouse else {
+            return;
+        };
+        if let Some(button) = mouse.interface::<ei::Button>() {
+            let state = if down {
+                ei::button::ButtonState::Press
+            } else {
+                ei::button::ButtonState::Released
+            };
+            button.button(code, state);
+            self.frame(mouse);
+            if down {
+                self.mouse_buttons.push(code);
+            } else {
+                self.mouse_buttons.retain(|c| *c != code);
+            }
+        }
+    }
+
     fn release_all(&mut self) {
+        for code in self.mouse_buttons.clone() {
+            self.press_mouse(code, false);
+        }
         for slot in self.fingers.keys().copied().collect::<Vec<_>>() {
             self.lift(slot);
         }
