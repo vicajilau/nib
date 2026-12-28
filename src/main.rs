@@ -9,6 +9,7 @@ mod daemon;
 mod diagnostics;
 mod i18n;
 mod indicator;
+mod receiver;
 mod settings;
 mod ui;
 mod window;

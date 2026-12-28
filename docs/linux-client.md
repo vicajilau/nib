@@ -102,7 +102,7 @@ Each is a pull request that leaves the program working.
 2. **The device side of the multiplexer, in that crate** (done), tested against the existing computer
    side in the same process.
 3. **A TLS server and pairing as the device** (done), tested against the computer side the same way.
-4. **A viewer with video only**: a window, decoding and the receiving switch, pairing included.
+4. **A viewer with video only** (the part without a window is done: the receiver in `src/receiver/`, which listens, pairs, announces itself and decodes the video; the window and the settings switch are next): a window, decoding and the receiving switch, pairing included.
    This is the first time two computers can be tried against each other.
 5. **Pointer and keys.**
 6. **Sound and clipboard.**

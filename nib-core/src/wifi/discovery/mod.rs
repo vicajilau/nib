@@ -1,4 +1,4 @@
-//! Finding Nib apps on the local network (mDNS, service `_nib._tcp`).
+//! Finding Nib apps on the local network, and announcing this one (mDNS, service `_nib._tcp`).
 //!
 //! What a device advertises is unauthenticated: anyone on the network can announce anything.
 //! It is used only to learn where to connect, never to decide whom to trust. Trust comes from
@@ -10,7 +10,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
+mod advertiser;
 mod found;
+pub use advertiser::{id_of, properties, Advertiser};
 pub use found::Found;
 
 const SERVICE: &str = "_nib._tcp.local.";
