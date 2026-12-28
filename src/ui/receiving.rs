@@ -277,7 +277,12 @@ impl Viewer {
             let Some(window) = tracked.upgrade() else {
                 return;
             };
-            if let Some(mut held) = PointerLock::new(&window) {
+            let lock_made = PointerLock::new(&window);
+            tracing::info!(
+                "Holding the pointer over the viewer is possible: {}",
+                lock_made.is_some()
+            );
+            if let Some(mut held) = lock_made {
                 held.hold();
                 relative_now.set(true);
                 *lock.borrow_mut() = Some(held);
