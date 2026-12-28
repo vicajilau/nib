@@ -158,6 +158,16 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.8.1" date="2026-12-28">
+      <description>
+        <p>The camera now survives a Wi-Fi drop, and the picture no longer reconnects in a loop.</p>
+        <ul>
+          <li>On Android, the camera service stays for a minute after the link drops, so the camera comes back with the stream when the device's Wi-Fi returns, even with Nib minimized.</li>
+          <li>The computer now notices a Wi-Fi link that drops without a word in about eleven seconds, as it already did on the iPhone and the iPad, instead of when the device's Wi-Fi came back.</li>
+          <li>Fixed the picture on the device reconnecting every second until the app was closed, which could happen after the stream was stopped and started again at once.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-28">
       <description>
         <p>The Android tablet or phone can now be a webcam for the computer, and a stream starts again by itself when its USB cable is put back.</p>
