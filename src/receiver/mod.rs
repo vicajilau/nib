@@ -7,13 +7,16 @@
 //!
 //! Nothing here touches the window. What happens is reported as [`Event`]s, and the pictures come
 //! on a channel, so that whatever shows them decides how.
+pub mod input;
 pub mod video;
 
+use input::{Input, INPUT_PORT, PACKET_LEN};
 use nib_core::mux::{DeviceMux, Greeting};
 use nib_core::wifi::device::{DeviceServer, Link, Listener, WINDOW};
 use nib_core::wifi::discovery::Advertiser;
 use nib_core::wifi::identity::{Fingerprint, Identity};
 use nib_core::wifi::trust::{TrustStore, TrustedDevice};
+use std::io::Write;
 use std::io::{self, Read};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -27,6 +30,8 @@ use video::{Decoder, Picture};
 const VIDEO_PORT: u16 = 6000;
 /// How long to wait before asking for the video again when it could not be had.
 const RETRY: Duration = Duration::from_secs(1);
+/// How much of what the user does can wait to be sent before the oldest is let go.
+const INPUT_QUEUE: usize = 512;
 
 /// The size of the screen that is being offered, which the stream will have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +64,8 @@ struct Inner {
     streaming: Arc<AtomicBool>,
     /// The link of the computer that is streaming, to end it from here.
     current: Mutex<Option<Arc<Link>>>,
+    /// Where what the user does goes, while a computer is streaming.
+    input: Arc<Mutex<Option<SyncSender<[u8; PACKET_LEN]>>>>,
     advertiser: Mutex<Option<Advertiser>>,
 }
 
@@ -111,6 +118,7 @@ impl Listener for Inner {
             pictures: self.pictures.clone(),
             events: self.events.clone(),
             streaming: self.streaming.clone(),
+            input: self.input.clone(),
         };
         thread::spawn(move || session.run());
         Ok(())
@@ -134,6 +142,7 @@ struct Session {
     pictures: SyncSender<Picture>,
     events: Sender<Event>,
     streaming: Arc<AtomicBool>,
+    input: Arc<Mutex<Option<SyncSender<[u8; PACKET_LEN]>>>>,
 }
 
 impl Session {
@@ -151,19 +160,45 @@ impl Session {
             move |stop, on_data| reader.read_loop(stop, on_data),
             &greeting,
         );
-        match Decoder::new() {
-            Ok(decoder) => self.show_video(&mux, &decoder),
-            Err(e) => {
-                tracing::warn!("This computer cannot show the video: {e}");
-                while mux.is_alive() {
-                    thread::sleep(RETRY);
+        let (sender, queue) = mpsc::sync_channel(INPUT_QUEUE);
+        *self.input.lock().unwrap_or_else(|e| e.into_inner()) = Some(sender);
+        thread::scope(|scope| {
+            let mux = &mux;
+            scope.spawn(move || Self::send_input(mux, &queue));
+            match Decoder::new() {
+                Ok(decoder) => self.show_video(mux, &decoder),
+                Err(e) => {
+                    tracing::warn!("This computer cannot show the video: {e}");
+                    while mux.is_alive() {
+                        thread::sleep(RETRY);
+                    }
                 }
             }
-        }
+        });
+        *self.input.lock().unwrap_or_else(|e| e.into_inner()) = None;
         self.link.close();
         drop(mux);
         self.streaming.store(false, Ordering::SeqCst);
         let _ = self.events.send(Event::StreamEnded);
+    }
+
+    /// Sends what the user does to the computer, over its input channel, which it is asked for
+    /// again if it could not be had. Ends with the link.
+    fn send_input(mux: &DeviceMux, queue: &Inbox<[u8; PACKET_LEN]>) {
+        let mut channel = None;
+        while mux.is_alive() {
+            let Ok(packet) = queue.recv_timeout(RETRY) else {
+                continue;
+            };
+            if channel.is_none() {
+                channel = mux.open(INPUT_PORT).ok();
+            }
+            if let Some(open) = channel.as_mut() {
+                if open.write_all(&packet).is_err() {
+                    channel = None;
+                }
+            }
+        }
     }
 
     /// Asks for the video, shows what comes, and asks again if it stops, for as long as the link
@@ -246,6 +281,7 @@ impl Receiver {
             name: name.clone(),
             streaming: Arc::default(),
             current: Mutex::new(None),
+            input: Arc::default(),
             advertiser: Mutex::new(None),
         });
         let server = DeviceServer::start(&identity, trust.clone(), name, inner.clone())?;
@@ -293,6 +329,23 @@ impl Receiver {
             .unwrap_or_else(|e| e.into_inner())
             .devices()
             .to_vec()
+    }
+
+    /// Sends what the user did in the window to the computer that is streaming. When nothing is
+    /// streaming, or the link cannot keep up, it is let go.
+    pub fn send(&self, input: Input) {
+        let Some(packet) = input.packet() else {
+            return;
+        };
+        if let Some(queue) = self
+            .inner
+            .input
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            let _ = queue.try_send(packet);
+        }
     }
 
     /// Ends the stream of the computer that is using this one, if any.
@@ -424,7 +477,11 @@ mod tests {
         // Streaming: the greeting says what screen is on offer, and the video that is sent is
         // shown.
         let video = TcpListener::bind("127.0.0.1:0").unwrap();
-        let ports = HashMap::from([(6000, video.local_addr().unwrap().port())]);
+        let input = TcpListener::bind("127.0.0.1:0").unwrap();
+        let ports = HashMap::from([
+            (6000, video.local_addr().unwrap().port()),
+            (6001, input.local_addr().unwrap().port()),
+        ]);
         let token = Token::from_bytes([5; TOKEN_LEN]);
         let (mut bridge, hello) =
             WifiBridge::connect(addr, &computer, paired.fingerprint, ports, token).unwrap();
@@ -443,6 +500,16 @@ mod tests {
         }
         let picture = pictures.recv_timeout(Duration::from_secs(10)).unwrap();
         assert_eq!((picture.width, picture.height), (320, 240));
+
+        // What the user does in the window reaches the computer's input.
+        receiver.send(Input::Press { x: 0.5, y: 0.25 });
+        let (mut taken, _) = input.accept().unwrap();
+        let mut presented = [0u8; TOKEN_LEN];
+        std::io::Read::read_exact(&mut taken, &mut presented).unwrap();
+        assert_eq!(presented, [5; TOKEN_LEN]);
+        let mut packet = [0u8; PACKET_LEN];
+        std::io::Read::read_exact(&mut taken, &mut packet).unwrap();
+        assert_eq!(packet, Input::Press { x: 0.5, y: 0.25 }.packet().unwrap());
 
         // A second computer is told the display is busy; when the first goes, it is free again.
         assert!(WifiBridge::connect(

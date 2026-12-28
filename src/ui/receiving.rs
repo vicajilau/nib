@@ -4,6 +4,7 @@
 //! What listens, pairs and decodes is in `crate::receiver`; this only shows it and asks the user.
 
 use crate::i18n;
+use crate::receiver::input::Input;
 use crate::receiver::video::{decoder_name, Picture};
 use crate::receiver::{Event, Receiver, Screen};
 use crate::settings;
@@ -11,7 +12,7 @@ use gtk4::prelude::*;
 use gtk4::{gdk, glib};
 use libadwaita as adw;
 use libadwaita::prelude::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::Receiver as Inbox;
 use std::time::Duration;
@@ -35,10 +36,28 @@ struct Running {
 struct Viewer {
     window: gtk4::Window,
     picture: gtk4::Picture,
+    /// The size of the picture that is shown, to know where in it the pointer is.
+    shown: Rc<Cell<(u32, u32)>>,
+}
+
+/// Where a point of the widget is in the picture shown in it, as fractions of the picture, which
+/// is as big as fits and centred. Nothing if there is no picture yet.
+fn place(widget: (f64, f64), picture: (u32, u32), at: (f64, f64)) -> Option<(f32, f32)> {
+    let (pw, ph) = (f64::from(picture.0), f64::from(picture.1));
+    if pw == 0.0 || ph == 0.0 || widget.0 <= 0.0 || widget.1 <= 0.0 {
+        return None;
+    }
+    let scale = (widget.0 / pw).min(widget.1 / ph);
+    let (width, height) = (pw * scale, ph * scale);
+    let (left, top) = ((widget.0 - width) / 2.0, (widget.1 - height) / 2.0);
+    Some((
+        ((at.0 - left) / width).clamp(0.0, 1.0) as f32,
+        ((at.1 - top) / height).clamp(0.0, 1.0) as f32,
+    ))
 }
 
 impl Viewer {
-    fn new(on_close: impl Fn() + 'static) -> Self {
+    fn new(on_close: impl Fn() + 'static, send: Rc<dyn Fn(Input)>) -> Self {
         let picture = gtk4::Picture::new();
         picture.set_content_fit(gtk4::ContentFit::Contain);
         picture.set_can_shrink(true);
@@ -60,9 +79,11 @@ impl Viewer {
                 gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
             );
         }
-        // Escape and F11 leave and enter full screen; closing the window ends the stream.
+        // Escape and F11 leave and enter full screen; closing the window ends the stream. The
+        // rest of the keys are typed on the other computer.
         let keys = gtk4::EventControllerKey::new();
         let target = window.downgrade();
+        let typed = send.clone();
         keys.connect_key_pressed(move |_, key, _, _| {
             let Some(window) = target.upgrade() else {
                 return glib::Propagation::Proceed;
@@ -70,17 +91,65 @@ impl Viewer {
             match key {
                 gdk::Key::Escape => window.unfullscreen(),
                 gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
-                _ => return glib::Propagation::Proceed,
+                _ => typed(Input::Key {
+                    keysym: glib::translate::IntoGlib::into_glib(key),
+                    down: true,
+                }),
             }
             glib::Propagation::Stop
         });
+        let released = send.clone();
+        keys.connect_key_released(move |_, key, _, _| {
+            if !matches!(key, gdk::Key::Escape | gdk::Key::F11) {
+                released(Input::Key {
+                    keysym: glib::translate::IntoGlib::into_glib(key),
+                    down: false,
+                });
+            }
+        });
         window.add_controller(keys);
+
+        // The pointer is where it is in the picture, and the left button touches it.
+        let shown = Rc::new(Cell::new((0, 0)));
+        let at = {
+            let (picture, shown) = (picture.clone(), shown.clone());
+            move |x: f64, y: f64| {
+                let size = (f64::from(picture.width()), f64::from(picture.height()));
+                place(size, shown.get(), (x, y))
+            }
+        };
+        let motion = gtk4::EventControllerMotion::new();
+        let (moved, place_moved) = (send.clone(), at.clone());
+        motion.connect_motion(move |_, x, y| {
+            if let Some((x, y)) = place_moved(x, y) {
+                moved(Input::Move { x, y });
+            }
+        });
+        picture.add_controller(motion);
+        let click = gtk4::GestureClick::builder().button(1).build();
+        let (pressed, place_pressed) = (send.clone(), at.clone());
+        click.connect_pressed(move |_, _, x, y| {
+            if let Some((x, y)) = place_pressed(x, y) {
+                pressed(Input::Press { x, y });
+            }
+        });
+        let (lifted, place_lifted) = (send, at);
+        click.connect_released(move |_, _, x, y| {
+            if let Some((x, y)) = place_lifted(x, y) {
+                lifted(Input::Release { x, y });
+            }
+        });
+        picture.add_controller(click);
         window.connect_close_request(move |_| {
             on_close();
             glib::Propagation::Proceed
         });
         window.present();
-        Self { window, picture }
+        Self {
+            window,
+            picture,
+            shown,
+        }
     }
 
     fn show(&self, picture: Picture) {
@@ -88,6 +157,7 @@ impl Viewer {
         else {
             return;
         };
+        self.shown.set((picture.width, picture.height));
         let stride = picture.width as usize * 4;
         let bytes = glib::Bytes::from_owned(picture.bgra);
         let texture =
@@ -292,13 +362,23 @@ impl Receiving {
             Event::PairedChanged => self.refresh_computers(),
             Event::Streaming => {
                 let this = Rc::downgrade(self);
-                let viewer = Viewer::new(move || {
-                    if let Some(this) = this.upgrade() {
-                        if let Some(running) = this.running.borrow().as_ref() {
-                            running.receiver.end_stream();
+                let sender = Rc::downgrade(self);
+                let viewer = Viewer::new(
+                    move || {
+                        if let Some(this) = this.upgrade() {
+                            if let Some(running) = this.running.borrow().as_ref() {
+                                running.receiver.end_stream();
+                            }
                         }
-                    }
-                });
+                    },
+                    Rc::new(move |input| {
+                        if let Some(this) = sender.upgrade() {
+                            if let Some(running) = this.running.borrow().as_ref() {
+                                running.receiver.send(input);
+                            }
+                        }
+                    }),
+                );
                 *self.viewer.borrow_mut() = Some(viewer);
             }
             Event::StreamEnded => {
@@ -408,4 +488,21 @@ async fn confirm_forget(parent: &impl IsA<gtk4::Widget>, name: &str) -> bool {
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
     dialog.choose_future(Some(parent)).await == "forget"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::place;
+
+    #[test]
+    fn a_point_is_placed_in_the_picture_and_not_in_the_black_around_it() {
+        // A 1600x900 picture in a 1000x1000 widget fills the width and is centred: 562.5 tall.
+        let at = |x, y| place((1000.0, 1000.0), (1600, 900), (x, y)).unwrap();
+        assert_eq!(at(500.0, 500.0), (0.5, 0.5));
+        assert_eq!(at(0.0, 218.75), (0.0, 0.0));
+        assert_eq!(at(1000.0, 781.25), (1.0, 1.0));
+        // In the black bars it is at the edge of the picture.
+        assert_eq!(at(500.0, 0.0), (0.5, 0.0));
+        assert_eq!(place((1000.0, 1000.0), (0, 0), (1.0, 1.0)), None);
+    }
 }
