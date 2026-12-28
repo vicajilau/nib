@@ -326,7 +326,8 @@ private class CameraSession(
                 val turn = CameraProtocol.quarterTurn(degrees)
                 if (turn != deviceTurn) {
                     deviceTurn = turn
-                    sendRotation(force = false)
+                    // This runs on the main thread, which may not touch the network.
+                    handler.post { sendRotation(force = false) }
                 }
             }
         }
