@@ -56,6 +56,14 @@ fn place(widget: (f64, f64), picture: (u32, u32), at: (f64, f64)) -> Option<(f32
     ))
 }
 
+/// A pointer that cannot be seen. The name `none` is not honoured everywhere, so the pointer is
+/// made of one transparent pixel, which is.
+fn blank_cursor() -> Option<gdk::Cursor> {
+    let pixel = gtk4::glib::Bytes::from_static(&[0, 0, 0, 0]);
+    let texture = gdk::MemoryTexture::new(1, 1, gdk::MemoryFormat::R8g8b8a8, &pixel, 4);
+    Some(gdk::Cursor::from_texture(&texture, 0, 0, None))
+}
+
 impl Viewer {
     fn new(on_close: impl Fn() + 'static, send: Rc<dyn Fn(Input)>) -> Self {
         let picture = gtk4::Picture::new();
@@ -70,7 +78,9 @@ impl Viewer {
         window.add_css_class("nib-viewer");
         // The pointer is the other computer's, which its video already draws. A second one of
         // this computer's would follow the mouse a little ahead of it and look like a ghost.
-        window.set_cursor_from_name(Some("none"));
+        let blank = blank_cursor();
+        window.set_cursor(blank.as_ref());
+        picture.set_cursor(blank.as_ref());
         window.fullscreen();
         // Black around a picture that does not fill the window, as on a monitor.
         let style = gtk4::CssProvider::new();
