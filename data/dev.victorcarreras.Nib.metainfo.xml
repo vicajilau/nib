@@ -166,6 +166,9 @@
           <li>A computer that is a display shows with a computer icon in the other one's list, without camera or microphone options.</li>
           <li>The .deb and .rpm packages are now also built for ARM64, and the apt repository lists both architectures.</li>
           <li>The protocol and the secure link moved to a crate of their own, with no change in behaviour.</li>
+          <li>Fixed the computer's memory growing by about 40 MB a second while the device was a camera that no program was using, until the computer ran out of it. It affected 0.8.0 and 0.8.1.</li>
+          <li>Typing from a device or from another computer now types accented letters whose key the computer's layouts do not have, such as an acute o on a Spanish keyboard, by typing the accent and then the letter.</li>
+          <li>A key that a device pressed and never let go of no longer stays down on the computer: it is let go of after fifteen seconds.</li>
         </ul>
       </description>
     </release>
