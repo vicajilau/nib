@@ -282,9 +282,11 @@ impl CameraServer {
         }
     }
 
-    /// Gives the port back. The camera stays a while for a device that comes back.
-    pub fn shutdown(&mut self) {
-        self.remove(true);
+    /// Gives the port back. With `keep_a_while` the camera stays, showing black, for a device
+    /// that comes back: that is for a stream that ended on its own. One the user stopped takes
+    /// its camera with it.
+    pub fn shutdown(&mut self, keep_a_while: bool) {
+        self.remove(keep_a_while);
         self.stop.store(true, Ordering::SeqCst);
         if let Some(accept) = self.accept.take() {
             let _ = accept.join();
@@ -294,7 +296,7 @@ impl CameraServer {
 
 impl Drop for CameraServer {
     fn drop(&mut self) {
-        self.shutdown();
+        self.shutdown(false);
     }
 }
 

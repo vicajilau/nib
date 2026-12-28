@@ -147,7 +147,7 @@ fn a_camera_that_is_off_closes_the_connection_without_a_word() {
     let mut server = CameraServer::bind(token()).expect("a port");
     let mut tablet = connect(&server);
     assert!(read_message(&mut tablet).is_none());
-    server.shutdown();
+    server.shutdown(false);
 }
 
 #[test]
@@ -420,7 +420,7 @@ fn the_camera_is_listed_as_a_camera_and_gives_pictures_to_whoever_uses_it() {
     provider.stop();
     assert!(pictures >= 20, "{pictures} pictures came out");
     assert_eq!(size, Some((WIDTH as i32, HEIGHT as i32)));
-    server.shutdown();
+    server.shutdown(false);
 }
 
 #[test]
@@ -435,7 +435,7 @@ fn a_camera_whose_stream_ended_stays_for_its_device_and_goes_when_asked_to() {
         .enable_to(Some(key), || Output::Tap(tx), Facing::Front, &both())
         .expect("the camera");
     // The stream ends, as when the cable is pulled out: the picture goes on, black.
-    server.shutdown();
+    server.shutdown(true);
     drop(server);
     assert!(rx.recv_timeout(Duration::from_secs(3)).is_ok());
 
@@ -453,5 +453,14 @@ fn a_camera_whose_stream_ended_stays_for_its_device_and_goes_when_asked_to() {
 
     // Switched off on purpose it goes at once, and nothing is left for the next time.
     server.disable();
+    assert!(take_kept(key).is_none());
+
+    // A stream the user stopped takes its camera with it.
+    let (tx, _rx) = mpsc::channel();
+    let mut server = CameraServer::bind(token()).expect("a port");
+    server
+        .enable_to(Some(key), || Output::Tap(tx), Facing::Front, &both())
+        .expect("the camera");
+    server.shutdown(false);
     assert!(take_kept(key).is_none());
 }

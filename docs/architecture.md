@@ -114,7 +114,7 @@ does, in order:
 5. The channels ([`channels/`](../src/daemon/channels)): sound and microphone are PipeWire
    nodes made by helper programs, the camera is a PipeWire node the program publishes itself
    with GStreamer ([`camera/`](../src/daemon/camera): it decodes what the device films and
-   stays in place for a minute after the stream ends, so a call keeps it), the clipboard goes through the portal
+   stays in place for a minute after a stream that ended on its own, so a call keeps it), the clipboard goes through the portal
    ([`clipboard/`](../src/daemon/clipboard)).
 
 `stop_stream` undoes this in reverse, and does its blocking work off the GTK thread.

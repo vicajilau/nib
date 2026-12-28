@@ -156,7 +156,7 @@ impl ConnectionStatusPage {
                     "Stream for device {} was stopped externally (system screen-sharing control), tearing down",
                     serial
                 );
-                daemon.stop_stream().await;
+                daemon.stop_stream_expecting_return().await;
                 // Whether it was the lock or the user is decided a few polls later, as the lock
                 // can be announced after the session has closed.
                 if cause == Cause::Link && reconnects.get(&serial) == Some(&true) {
@@ -211,7 +211,7 @@ impl ConnectionStatusPage {
                     continue;
                 };
                 tracing::info!("Device {} unplugged, stopping stream daemon", serial);
-                daemon.stop_stream().await;
+                daemon.stop_stream_expecting_return().await;
                 if let Some(page) = page.upgrade() {
                     page.notify_user(
                         &format!("{} ({})", i18n::tr("device_disconnected"), serial),

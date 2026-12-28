@@ -323,8 +323,20 @@ impl NibDaemon {
     }
 
     /// Stops the input server, screencast pipeline, ADB port forwards, and portal display
-    /// session, in that order.
+    /// session, in that order. This is for a stream the user stopped: the camera goes with it.
     pub async fn stop_stream(&mut self) {
+        self.tear_down(false).await;
+    }
+
+    /// Stops the stream as [`NibDaemon::stop_stream`] does, but for one that ended on its own
+    /// (a cable pulled out, a link that dropped, a session closed from outside) and is likely to
+    /// start again: the camera stays a minute, showing black, so a call using it goes on when
+    /// the device is back.
+    pub async fn stop_stream_expecting_return(&mut self) {
+        self.tear_down(true).await;
+    }
+
+    async fn tear_down(&mut self, expecting_return: bool) {
         tracing::info!("Stopping Nib Display Stream...");
         if let Some(task) = self.presence_task.take() {
             task.abort();
@@ -345,7 +357,7 @@ impl NibDaemon {
             if let Some(pipeline) = pipeline.as_mut() {
                 pipeline.stop();
             }
-            channels.stop();
+            channels.stop(expecting_return);
             // The link goes down only once nothing is listening on either socket.
             if let Some(link) = link.as_mut() {
                 link.stop();

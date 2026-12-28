@@ -254,7 +254,9 @@ impl Channels {
     }
 
     /// Stops the sound, the microphone, the camera and the clipboard, and gives their ports back.
-    pub fn stop(&mut self) {
+    /// With `expecting_return` the camera stays a while, showing black, for a device that comes
+    /// back, so a call that is using it does not lose it.
+    pub fn stop(&mut self, expecting_return: bool) {
         if let Some(mut audio) = self.audio.take() {
             audio.shutdown();
         }
@@ -268,7 +270,7 @@ impl Channels {
             mic.shutdown();
         }
         if let Some(mut camera) = self.camera.take() {
-            camera.shutdown();
+            camera.shutdown(expecting_return);
         }
     }
 }
@@ -346,13 +348,13 @@ mod tests {
         let mut without = Channels::bind(&token, "test-device", false, &mut ports);
         assert!(!without.has_clipboard());
         assert!(!ports.contains_key(&DEVICE_CLIPBOARD_PORT));
-        without.stop();
+        without.stop(false);
 
         let mut ports = HashMap::new();
         let mut with = Channels::bind(&token, "test-device", true, &mut ports);
         assert!(with.has_clipboard());
         assert!(ports.contains_key(&DEVICE_CLIPBOARD_PORT));
-        with.stop();
+        with.stop(false);
         assert!(!with.has_clipboard());
     }
 
@@ -365,7 +367,7 @@ mod tests {
         assert!(camera != 0);
         assert_ne!(camera, ports[&DEVICE_MIC_PORT]);
         assert_ne!(camera, ports[&DEVICE_AUDIO_PORT]);
-        channels.stop();
+        channels.stop(false);
     }
 
     #[test]
@@ -379,7 +381,7 @@ mod tests {
             camera: Some(Facing::Front),
         });
         assert!(channels.camera_failed());
-        channels.stop();
+        channels.stop(false);
     }
 
     #[test]
@@ -391,6 +393,6 @@ mod tests {
         let mic = ports[&DEVICE_MIC_PORT];
         assert_ne!(audio, mic);
         assert!(audio != 0 && mic != 0);
-        channels.stop();
+        channels.stop(false);
     }
 }
