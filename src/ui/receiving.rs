@@ -68,6 +68,9 @@ impl Viewer {
             .child(&picture)
             .build();
         window.add_css_class("nib-viewer");
+        // The pointer is the other computer's, which its video already draws. A second one of
+        // this computer's would follow the mouse a little ahead of it and look like a ghost.
+        window.set_cursor_from_name(Some("none"));
         window.fullscreen();
         // Black around a picture that does not fill the window, as on a monitor.
         let style = gtk4::CssProvider::new();
