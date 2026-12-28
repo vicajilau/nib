@@ -38,6 +38,15 @@ impl Wire {
         Ok(Wire::Tcp(tcp))
     }
 
+    /// A connection that a computer made to this device.
+    pub fn accepted(tcp: TcpStream) -> io::Result<Self> {
+        tcp.set_nodelay(true)?;
+        if let Err(e) = watch(&tcp) {
+            tracing::debug!("The link could not be watched for a silent drop: {e}");
+        }
+        Ok(Wire::Tcp(tcp))
+    }
+
     pub fn try_clone(&self) -> io::Result<Self> {
         Ok(match self {
             Wire::Tcp(s) => Wire::Tcp(s.try_clone()?),

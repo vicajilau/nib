@@ -127,84 +127,100 @@ pub fn server_name() -> ServerName<'static> {
     ServerName::try_from("nib").expect("static name is valid")
 }
 
+use rustls::client::danger::HandshakeSignatureValid as Valid;
+use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
+use rustls::{DistinguishedName, ServerConfig};
+
+#[derive(Debug)]
+struct PinClients {
+    provider: Arc<CryptoProvider>,
+    accept: Option<Fingerprint>,
+    seen: Seen,
+}
+
+impl ClientCertVerifier for PinClients {
+    fn root_hint_subjects(&self) -> &[DistinguishedName] {
+        &[]
+    }
+
+    fn verify_client_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        _now: UnixTime,
+    ) -> Result<ClientCertVerified, Error> {
+        if !intermediates.is_empty() {
+            return Err(Error::InvalidCertificate(CertificateError::UnknownIssuer));
+        }
+        let fingerprint = Fingerprint::of(end_entity);
+        if self.accept.is_some_and(|a| a != fingerprint) {
+            return Err(Error::InvalidCertificate(
+                CertificateError::ApplicationVerificationFailure,
+            ));
+        }
+        *lock(&self.seen) = Some(fingerprint);
+        Ok(ClientCertVerified::assertion())
+    }
+
+    fn verify_tls12_signature(
+        &self,
+        _m: &[u8],
+        _c: &CertificateDer<'_>,
+        _d: &DigitallySignedStruct,
+    ) -> Result<Valid, Error> {
+        Err(Error::PeerIncompatible(
+            rustls::PeerIncompatible::Tls12NotOffered,
+        ))
+    }
+
+    fn verify_tls13_signature(
+        &self,
+        m: &[u8],
+        c: &CertificateDer<'_>,
+        d: &DigitallySignedStruct,
+    ) -> Result<Valid, Error> {
+        if d.scheme != SCHEME {
+            return Err(Error::PeerIncompatible(
+                rustls::PeerIncompatible::NoSignatureSchemesInCommon,
+            ));
+        }
+        verify_tls13_signature(m, c, d, &self.provider.signature_verification_algorithms)
+    }
+
+    fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
+        vec![SCHEME]
+    }
+}
+
+/// Server configuration for a device, which has the computer connect to it.
+///
+/// With `accept` it takes that one computer, and with `None` any computer that proves it holds the
+/// key of the single certificate it presents. A device uses `None`: whether the computer is
+/// trusted is decided right after the handshake, from what it asks for, and answered, so that a
+/// computer that is not trusted is told so instead of finding the connection broken. The slot
+/// holds the fingerprint of the last computer to pass the handshake, so with several handshakes
+/// at once the connection's own `peer_certificates` is what to ask.
+pub fn server_config(identity: &Identity, accept: Option<Fingerprint>) -> (ServerConfig, Seen) {
+    let provider = provider();
+    let seen: Seen = Arc::default();
+    let verifier = Arc::new(PinClients {
+        provider: provider.clone(),
+        accept,
+        seen: seen.clone(),
+    });
+    let config = ServerConfig::builder_with_provider(provider)
+        .with_protocol_versions(&[&version::TLS13])
+        .expect("TLS 1.3 is supported")
+        .with_client_cert_verifier(verifier)
+        .with_single_cert(vec![identity.cert()], identity.key())
+        .expect("the identity holds a usable key");
+    (config, seen)
+}
+
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_server {
     //! A stand-in for the tablet, to exercise the client against a real handshake.
-    use super::*;
-    use rustls::client::danger::HandshakeSignatureValid as Valid;
-    use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
-    use rustls::{DistinguishedName, ServerConfig};
-
-    #[derive(Debug)]
-    struct PinClients {
-        provider: Arc<CryptoProvider>,
-        accept: Option<Fingerprint>,
-        seen: Seen,
-    }
-
-    impl ClientCertVerifier for PinClients {
-        fn root_hint_subjects(&self) -> &[DistinguishedName] {
-            &[]
-        }
-
-        fn verify_client_cert(
-            &self,
-            end_entity: &CertificateDer<'_>,
-            _intermediates: &[CertificateDer<'_>],
-            _now: UnixTime,
-        ) -> Result<ClientCertVerified, Error> {
-            let fingerprint = Fingerprint::of(end_entity);
-            if self.accept.is_some_and(|a| a != fingerprint) {
-                return Err(Error::InvalidCertificate(
-                    CertificateError::ApplicationVerificationFailure,
-                ));
-            }
-            *lock(&self.seen) = Some(fingerprint);
-            Ok(ClientCertVerified::assertion())
-        }
-
-        fn verify_tls12_signature(
-            &self,
-            _m: &[u8],
-            _c: &CertificateDer<'_>,
-            _d: &DigitallySignedStruct,
-        ) -> Result<Valid, Error> {
-            Err(Error::PeerIncompatible(
-                rustls::PeerIncompatible::Tls12NotOffered,
-            ))
-        }
-
-        fn verify_tls13_signature(
-            &self,
-            m: &[u8],
-            c: &CertificateDer<'_>,
-            d: &DigitallySignedStruct,
-        ) -> Result<Valid, Error> {
-            verify_tls13_signature(m, c, d, &self.provider.signature_verification_algorithms)
-        }
-
-        fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
-            vec![SCHEME]
-        }
-    }
-
-    /// Server that accepts the one client `accept`, or any client when it is `None`.
-    pub fn server_config(identity: &Identity, accept: Option<Fingerprint>) -> (ServerConfig, Seen) {
-        let provider = provider();
-        let seen: Seen = Arc::default();
-        let verifier = Arc::new(PinClients {
-            provider: provider.clone(),
-            accept,
-            seen: seen.clone(),
-        });
-        let config = ServerConfig::builder_with_provider(provider)
-            .with_protocol_versions(&[&version::TLS13])
-            .unwrap()
-            .with_client_cert_verifier(verifier)
-            .with_single_cert(vec![identity.cert()], identity.key())
-            .unwrap();
-        (config, seen)
-    }
+    pub use super::server_config;
 }
 
 #[cfg(test)]

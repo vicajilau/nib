@@ -3,34 +3,39 @@ use super::Wire;
 use super::HANDSHAKE_TIMEOUT;
 use super::POLL;
 use crate::sync::lock;
-use rustls::{ClientConnection, ProtocolVersion};
+use crate::wifi::identity::Fingerprint;
+use rustls::{ClientConnection, ConnectionCommon, ProtocolVersion, SideData};
 use std::io::{self, Cursor, Read, Write};
+use std::ops::{Deref, DerefMut};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
-struct Inner {
-    conn: ClientConnection,
+struct Inner<C> {
+    conn: C,
     tcp: Wire,
 }
 
-pub struct TlsLink {
-    inner: Mutex<Inner>,
+pub struct TlsLink<C = ClientConnection> {
+    inner: Mutex<Inner<C>>,
     /// Second handle to the socket, for waiting on bytes without holding the lock.
     incoming: Mutex<Wire>,
 }
 
-impl TlsLink {
+impl<C, D: SideData> TlsLink<C>
+where
+    C: DerefMut + Deref<Target = ConnectionCommon<D>>,
+{
     /// Completes the handshake over a connection that is already open, which authenticates both
     /// ends (see `tls`). Nothing is sent on the connection before that succeeds.
-    pub fn connect_over(mut tcp: Wire, mut conn: ClientConnection) -> io::Result<Self> {
+    pub fn over(mut tcp: Wire, mut conn: C) -> io::Result<Self> {
         tcp.set_read_timeout(Some(HANDSHAKE_TIMEOUT))?;
         tcp.set_write_timeout(Some(HANDSHAKE_TIMEOUT))?;
         while conn.is_handshaking() {
             conn.complete_io(&mut tcp)?;
         }
         if conn.protocol_version() != Some(ProtocolVersion::TLSv1_3) {
-            return Err(io::Error::other("the device did not negotiate TLS 1.3"));
+            return Err(io::Error::other("TLS 1.3 was not negotiated"));
         }
         tcp.set_read_timeout(None)?;
         tcp.set_write_timeout(None)?;
@@ -49,14 +54,16 @@ impl TlsLink {
     pub fn with_stream<T>(
         &self,
         timeout: Duration,
-        f: impl FnOnce(&mut rustls::Stream<'_, ClientConnection, Wire>) -> T,
+        f: impl FnOnce(&mut rustls::Stream<'_, C, Wire>) -> T,
     ) -> T {
         let mut inner = lock(&self.inner);
         let Inner { conn, tcp } = &mut *inner;
         let _ = tcp.set_read_timeout(Some(timeout));
         let mut stream = rustls::Stream::new(conn, tcp);
         let result = f(&mut stream);
-        let _ = tcp.set_read_timeout(None);
+        // The reader shares this socket and looks at its stop flag each time a read times out, so
+        // it goes back to the interval it waits by and not to waiting for ever.
+        let _ = tcp.set_read_timeout(Some(POLL));
         result
     }
 
@@ -128,5 +135,24 @@ impl TlsLink {
             }
         }
         let _ = tcp.shutdown();
+    }
+}
+
+impl TlsLink<ClientConnection> {
+    /// Completes the handshake as the one that connected. See [`over`](Self::over).
+    pub fn connect_over(tcp: Wire, conn: ClientConnection) -> io::Result<Self> {
+        Self::over(tcp, conn)
+    }
+}
+
+impl<C, D: SideData> TlsLink<C>
+where
+    C: DerefMut + Deref<Target = ConnectionCommon<D>>,
+{
+    /// The fingerprint of the certificate the other end presented, once the handshake is done.
+    pub fn peer_fingerprint(&self) -> Option<Fingerprint> {
+        let inner = lock(&self.inner);
+        let chain = inner.conn.peer_certificates()?;
+        chain.first().map(Fingerprint::of)
     }
 }

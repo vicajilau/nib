@@ -672,3 +672,117 @@ mod tests {
         assert!(forget(addr, &pc, device.fingerprint()).is_err());
     }
 }
+
+/// The computer's side here, against the device's side in `nib-core`, over a real socket.
+#[cfg(test)]
+mod against_the_device_side {
+    use super::*;
+    use crate::daemon::auth::TOKEN_LEN;
+    use crate::daemon::wifi::trust::TrustStore;
+    use nib_core::mux::{DeviceMux, Greeting};
+    use nib_core::wifi::device::{DeviceServer, Link, Listener};
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+
+    /// A display that agrees to every pairing and greets over the first link it is given.
+    struct Display {
+        mux: Mutex<Option<DeviceMux>>,
+        busy: AtomicBool,
+    }
+
+    impl Listener for Display {
+        fn confirm_pairing(&self, _code: &str, _within: Duration) -> bool {
+            true
+        }
+        fn pairing_ended(&self, _paired: Option<&str>) {}
+        fn stream(&self, link: Arc<Link>, _computer: Fingerprint) -> Result<(), Arc<Link>> {
+            let greeting = Greeting {
+                name: "The display".into(),
+                is_tablet: false,
+                width: 1920,
+                height: 1080,
+                id: None,
+            };
+            let (writer, reader) = (link.clone(), link);
+            *lock(&self.mux) = Some(DeviceMux::start(
+                move |bytes| writer.write_all(bytes),
+                move |stop, on_data| reader.read_loop(stop, on_data),
+                &greeting,
+            ));
+            self.busy.store(true, Ordering::SeqCst);
+            Ok(())
+        }
+        fn busy(&self) -> bool {
+            self.busy.load(Ordering::SeqCst)
+        }
+        fn paired_changed(&self) {}
+    }
+
+    #[test]
+    fn a_computer_pairs_with_a_display_streams_to_it_and_forgets_it() {
+        let dir = std::env::temp_dir().join(format!("nib-display-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let computer = Identity::generate("computer").unwrap();
+        let device = Identity::generate("display").unwrap();
+        let display = Arc::new(Display {
+            mux: Mutex::new(None),
+            busy: AtomicBool::new(false),
+        });
+        let trust = Arc::new(Mutex::new(TrustStore::load(dir.join("trust")).unwrap()));
+        let server =
+            DeviceServer::start(&device, trust, "The display".into(), display.clone()).unwrap();
+        let addr: SocketAddr = ([127, 0, 0, 1], server.port()).into();
+
+        // Not paired yet: the device refuses, and its window is closed.
+        assert!(!probe(addr, &computer, device.fingerprint()).unwrap());
+        assert!(pair(addr, &computer, "The computer", |_| true).is_err());
+
+        // Paired through the window, and the name each end gave is what the other has.
+        server.open_pairing_window();
+        let paired = pair(addr, &computer, "The computer", |_| true).unwrap();
+        assert_eq!(paired.fingerprint, device.fingerprint());
+        assert_eq!(paired.name, "The display");
+        assert!(probe(addr, &computer, device.fingerprint()).unwrap());
+
+        // Streaming: the device's greeting arrives, and a channel it opens reaches the computer's
+        // server, which gets the token first.
+        let video = TcpListener::bind("127.0.0.1:0").unwrap();
+        let ports = HashMap::from([(6000, video.local_addr().unwrap().port())]);
+        let token = Token::from_bytes([3; TOKEN_LEN]);
+        let (mut bridge, hello) =
+            WifiBridge::connect(addr, &computer, device.fingerprint(), ports, token).unwrap();
+        assert_eq!((hello.width, hello.height), (1920, 1080));
+        let mut channel = lock(&display.mux).as_ref().unwrap().open(6000).unwrap();
+        let (mut accepted, _) = video.accept().unwrap();
+        accepted
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let mut presented = [0u8; TOKEN_LEN];
+        accepted.read_exact(&mut presented).unwrap();
+        assert_eq!(presented, [3; TOKEN_LEN]);
+        accepted.write_all(b"a frame").unwrap();
+        let mut got = [0u8; 7];
+        channel.set_read_timeout(Some(Duration::from_secs(5)));
+        channel.read_exact(&mut got).unwrap();
+        assert_eq!(&got, b"a frame");
+        // A second computer is told the display is busy.
+        assert!(WifiBridge::connect(
+            addr,
+            &computer,
+            device.fingerprint(),
+            HashMap::new(),
+            Token::from_bytes([4; TOKEN_LEN])
+        )
+        .is_err());
+        drop(channel);
+        lock(&display.mux).take();
+        bridge.stop();
+
+        // Forgetting: the device no longer trusts the computer.
+        forget(addr, &computer, device.fingerprint()).unwrap();
+        assert!(!probe(addr, &computer, device.fingerprint()).unwrap());
+    }
+}

@@ -172,9 +172,22 @@ pub fn receive_name<R: Read>(stream: &mut R) -> Result<String, PairError> {
     })
 }
 
+/// The device's half of steps 1 to 4. Returns the code to show the user.
+pub fn device_exchange<S: Read + Write>(
+    stream: &mut S,
+    pc: &Fingerprint,
+    device: &Fingerprint,
+) -> Result<String, PairError> {
+    let nonce_device = random_nonce()?;
+    send(stream, COMMIT, &commitment(&nonce_device))?;
+    let nonce_pc = to_nonce(receive(stream, NONCE, NONCE_LEN)?);
+    send(stream, REVEAL, &nonce_device)?;
+    Ok(pairing_code(pc, device, &nonce_pc, &nonce_device))
+}
+
 #[cfg(any(test, feature = "test-support"))]
 pub mod tablet {
-    //! The tablet's half, as the Android app implements it. Kept as a reference for the tests.
+    //! The tablet's half, as the Android app implements it, under the name the tests use.
     use super::*;
 
     pub fn exchange<S: Read + Write>(
@@ -182,11 +195,7 @@ pub mod tablet {
         pc: &Fingerprint,
         tablet: &Fingerprint,
     ) -> Result<String, PairError> {
-        let nonce_tablet = random_nonce()?;
-        send(stream, COMMIT, &commitment(&nonce_tablet))?;
-        let nonce_pc = to_nonce(receive(stream, NONCE, NONCE_LEN)?);
-        send(stream, REVEAL, &nonce_tablet)?;
-        Ok(pairing_code(pc, tablet, &nonce_pc, &nonce_tablet))
+        device_exchange(stream, pc, tablet)
     }
 }
 

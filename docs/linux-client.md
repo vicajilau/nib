@@ -11,7 +11,9 @@ camera, the microphone and the clipboard to the computer. The protocol does not 
 is which for most channels. Installing one Nib and having every device it finds able to use any
 other is simpler to explain and to install than a host package and a viewer package.
 
-## What the code is today
+## What the code was
+
+This is what step 1 found, before steps 2 and 3 added the device's side of the multiplexer, the TLS server and the pairing.
 
 Everything under `src/daemon/` plays **one role**: the computer that dials the device. That
 shows in three places that a viewer would have to play from the other side.
@@ -99,7 +101,7 @@ Each is a pull request that leaves the program working.
    would be tested without the desktop.
 2. **The device side of the multiplexer, in that crate** (done), tested against the existing computer
    side in the same process.
-3. **A TLS server and pairing as the device**, tested against the computer side the same way.
+3. **A TLS server and pairing as the device** (done), tested against the computer side the same way.
 4. **A viewer with video only**: a window, decoding and the receiving switch, pairing included.
    This is the first time two computers can be tried against each other.
 5. **Pointer and keys.**
