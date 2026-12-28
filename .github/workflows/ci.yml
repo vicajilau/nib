@@ -264,11 +264,22 @@ jobs:
           python3 scripts/test_release_scripts.py
           python3 scripts/test_ci_changes.py
 
+  # The name of the first one stays what it was, so a rule that waits for it still does.
   package:
-    name: Debian and RPM packages
+    name: Debian and RPM packages${{ matrix.label }}
     needs: changes
     if: needs.changes.outputs.package == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            label: ''
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            label: ' (arm64)'
     steps:
       - uses: actions/checkout@v7
 
@@ -302,7 +313,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: nib-deb
+          name: nib-deb-${{ matrix.arch }}
           path: target/debian/*.deb
           if-no-files-found: error
 
@@ -342,7 +353,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: nib-rpm
+          name: nib-rpm-${{ matrix.arch }}
           path: target/generate-rpm/*.rpm
           if-no-files-found: error
 
