@@ -79,6 +79,22 @@ Every item says what to do and what should happen.
 - [ ] **Link drop**: put Nib in the background and come back; an old copy on the device does not replace a newer one on the computer.
 - [ ] **Two devices**: a copy on one reaches the other, and no notification appears unless something is pasted.
 
+## This computer as a display
+
+Needs two GNOME computers on the same network, both with this build, and an H.264 decoder on the
+one that shows (`gstreamer1.0-libav` on Ubuntu and Debian).
+
+- [ ] **Off by default.** A fresh install listens on nothing and does not announce itself.
+- [ ] **No decoder.** Without a decoder the switch refuses and says why.
+- [ ] **Pair.** On the display, press Pair; on the other, press Pair next to it (it has a computer icon and no camera or microphone options). The same six digits show on both, and "They're different" pairs nobody.
+- [ ] **Stream.** Start it from the other computer: a full-screen window shows its extra screen. Esc and F11 leave and enter full screen; closing the window ends the stream.
+- [ ] **Pointer and keys.** Moving the mouse moves the pointer over there, the left button clicks and drags, and typing (accents, Shift, arrows, Backspace) types there.
+- [ ] **Sound.** With sound on in the options of the other computer, its sound plays here, and stopping the stream silences it.
+- [ ] **Clipboard.** With the clipboard on over there, a text copied on each side pastes on the other, and does not bounce back.
+- [ ] **Busy.** A third computer is told the display is busy while one streams.
+- [ ] **Forget** from the display's list: the other stops being served; pairing works again.
+- [ ] **CPU.** Note the CPU use of the display at its full resolution (decoding is in software).
+
 ## Hardware
 
 Video encoders behave differently, so try the encoder log line at the start of a stream on

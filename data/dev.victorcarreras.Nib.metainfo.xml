@@ -158,6 +158,17 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.9.0" date="2026-12-28">
+      <description>
+        <p>A computer running Nib can now be the display of another one, and the packages are built for ARM64 too.</p>
+        <ul>
+          <li>New "This computer as a display" in the main window, off by default: another computer paired with it can use its screen as an extra one, in a full-screen window. The mouse and the keys, the sound and the plain-text clipboard go back to the computer that shares. It works over Wi-Fi, pairs like a phone does, and needs an H.264 decoder (gstreamer1.0-libav on Ubuntu and Debian).</li>
+          <li>A computer that is a display shows with a computer icon in the other one's list, without camera or microphone options.</li>
+          <li>The .deb and .rpm packages are now also built for ARM64, and the apt repository lists both architectures.</li>
+          <li>The protocol and the secure link moved to a crate of their own, with no change in behaviour.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.1" date="2026-12-28">
       <description>
         <p>The camera now survives a Wi-Fi drop, and the picture no longer reconnects in a loop.</p>
