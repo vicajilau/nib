@@ -97,9 +97,11 @@ impl Publisher {
         gstreamer::init().map_err(|e| failed("GStreamer", &e))?;
         let tail: &str = match &output {
             // What the camera offers is as fixed as a real webcam's modes: one size at one rate,
-            // in the formats programs ask for most. Left open, it would offer every size.
+            // in the format webcams give most. Left open, it would offer every size. It is YUY2
+            // and not I420 because Chrome's camera service crashes on the I420 buffers of a
+            // PipeWire camera, while YUY2 is what it expects from a webcam.
             Output::PipeWire { .. } => &format!(
-                "videoconvert ! video/x-raw,format=(string){{I420,YUY2,NV12}},width={WIDTH},\
+                "videoconvert ! video/x-raw,format=YUY2,width={WIDTH},\
                  height={HEIGHT},framerate={FPS}/1 ! pipewiresink name=sink"
             ),
             #[cfg(test)]
