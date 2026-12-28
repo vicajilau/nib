@@ -18,8 +18,8 @@ Both must stay true when you change the code they describe. In short:
 - `src/daemon/` — the streaming. `mod.rs` orchestrates one device's stream (`NibDaemon`);
   `link/`, `mux/`, `usb_transport/`, `usbmuxd.rs` and `wifi/` carry it to the device;
   `virtual_monitor/`, `eis.rs`, `keyboard.rs` and `screencast/` are the display, the input
-  and the video; `channels/`, `audio.rs`, `mic.rs` and `clipboard/` are the sound, the
-  microphone and the clipboard; `hold.rs`, `reconnect/`, `presence/` and `monitor_layout/`
+  and the video; `channels/`, `audio.rs`, `mic.rs`, `camera/` and `clipboard/` are the
+  sound, the microphone, the camera and the clipboard; `hold.rs`, `reconnect/`, `presence/` and `monitor_layout/`
   keep it going through interruptions.
 - `src/ui/` — GTK4/Libadwaita: the main window and its device list (`status_page/`).
 - `src/i18n/` — the app's translations, one file per language, looked up with `tr(key)`; see

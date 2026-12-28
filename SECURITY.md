@@ -35,9 +35,9 @@ A report is welcome when it breaks one of these:
 - pairing can be completed, or a pairing kept, without both people confirming the code;
 - another program on the same computer reaches the streams on the loopback ports without the
   stream's token;
-- data coming from the network or the device (frames, packets, clipboard, pairing messages)
+- data coming from the network or the device (frames, camera frames, packets, clipboard, pairing messages)
   crashes the program, uses memory without limit or runs code;
-- the clipboard or the microphone is shared when the user has not switched it on;
+- the clipboard, the microphone or the camera is shared when the user has not switched it on;
 - the packages or the apt repository can be tampered with without the signature showing it.
 
 ## What is not

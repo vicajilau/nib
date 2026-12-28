@@ -11,7 +11,7 @@ Every item says what to do and what should happen.
 - [ ] **USB.** Plug the device in, start a stream. Video and touch work.
 - [ ] **Wi-Fi.** Start a stream over Wi-Fi from a device that was paired earlier. Video and touch work.
 - [ ] **Extend and mirror.** Both modes start, and the picture matches the device's own screen.
-- [ ] **Options of each device.** The first start of a device asks for its options, and Cancel starts nothing. Afterwards they are in the button on its row: sound and microphone change at once while streaming, the mode is locked, and two devices keep different options.
+- [ ] **Options of each device.** The first start of a device asks for its options, and Cancel starts nothing. Afterwards they are in the button on its row: sound, microphone and camera change at once while streaming, the mode is locked, and two devices keep different options.
 - [ ] **Stop and start again** three times in a row. No dialog hangs, and the window does not freeze.
 - [ ] **iPhone or iPad on a cable.** With `usbmuxd` running, pair the device over Wi-Fi, plug it in
       and open Nib on it. Its row offers USB as well, and a stream over it shows video and takes touch.
@@ -52,6 +52,20 @@ Every item says what to do and what should happen.
 - [ ] **Sound on the device** plays the computer's sound, and its volume is its own.
 - [ ] **Microphone** records only while it is on, and stopping a stream does not wait for it.
 - [ ] **Typing** from the device's keyboard works, accents and shortcuts included.
+
+## Camera
+
+- [ ] **Off by default.** With the option off the device never asks for the camera and no camera is listed.
+- [ ] **Front and back.** Switch **Tablet as a webcam** on: the camera is listed in Firefox and in
+      Chrome (Chrome with `chrome://flags/#enable-webrtc-pipewire-camera` on), a call shows the picture at
+      1280×720 without bars, and the notification and the "Camera on" tag show on the device.
+- [ ] **Switch the camera** in the options while it films: the picture changes and the call keeps it.
+- [ ] **Rotate the device**: the picture stays upright. **Minimize Nib and lock the screen**: it goes on.
+- [ ] **Pull the cable out** and put it back, and start the stream again: the call shows black
+      meanwhile and the picture comes back by itself.
+- [ ] **Switch it off**, or stop the stream: the notification goes and the camera goes from the list
+      (within a minute after stopping the stream).
+- [ ] **A slow link** (Wi-Fi far from the router): the picture stays in time at a lower quality.
 
 ## Clipboard
 
