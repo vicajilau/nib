@@ -1,0 +1,411 @@
+//! This computer as a display, in the window: the switch that turns it on, the way to pair a
+//! computer with it, the computers that may use it, and the window that shows their screen.
+//!
+//! What listens, pairs and decodes is in `crate::receiver`; this only shows it and asks the user.
+
+use crate::i18n;
+use crate::receiver::video::{decoder_name, Picture};
+use crate::receiver::{Event, Receiver, Screen};
+use crate::settings;
+use gtk4::prelude::*;
+use gtk4::{gdk, glib};
+use libadwaita as adw;
+use libadwaita::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::mpsc::Receiver as Inbox;
+use std::time::Duration;
+
+/// How often what the receiver reports is looked at.
+const POLL: Duration = Duration::from_millis(30);
+/// How long the button to pair stays pressed: the window the receiver opens lasts two minutes.
+const PAIRING_SHOWN: Duration = Duration::from_secs(125);
+
+/// Tells the user something, as a toast: the message and an id that replaces an earlier one.
+pub type Notify = Rc<dyn Fn(&str, &str)>;
+
+/// A receiver that is running, with what it reports.
+struct Running {
+    receiver: Receiver,
+    events: Inbox<Event>,
+    pictures: Inbox<Picture>,
+}
+
+/// The window that shows the screen of the computer that is using this one.
+struct Viewer {
+    window: gtk4::Window,
+    picture: gtk4::Picture,
+}
+
+impl Viewer {
+    fn new(on_close: impl Fn() + 'static) -> Self {
+        let picture = gtk4::Picture::new();
+        picture.set_content_fit(gtk4::ContentFit::Contain);
+        picture.set_can_shrink(true);
+        let window = gtk4::Window::builder()
+            .title(i18n::tr("app_title"))
+            .default_width(1280)
+            .default_height(720)
+            .child(&picture)
+            .build();
+        window.add_css_class("nib-viewer");
+        window.fullscreen();
+        // Black around a picture that does not fill the window, as on a monitor.
+        let style = gtk4::CssProvider::new();
+        style.load_from_string("window.nib-viewer { background: black; }");
+        if let Some(display) = gdk::Display::default() {
+            gtk4::style_context_add_provider_for_display(
+                &display,
+                &style,
+                gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+            );
+        }
+        // Escape and F11 leave and enter full screen; closing the window ends the stream.
+        let keys = gtk4::EventControllerKey::new();
+        let target = window.downgrade();
+        keys.connect_key_pressed(move |_, key, _, _| {
+            let Some(window) = target.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
+            match key {
+                gdk::Key::Escape => window.unfullscreen(),
+                gdk::Key::F11 => window.set_fullscreened(!window.is_fullscreen()),
+                _ => return glib::Propagation::Proceed,
+            }
+            glib::Propagation::Stop
+        });
+        window.add_controller(keys);
+        window.connect_close_request(move |_| {
+            on_close();
+            glib::Propagation::Proceed
+        });
+        window.present();
+        Self { window, picture }
+    }
+
+    fn show(&self, picture: Picture) {
+        let (Ok(width), Ok(height)) = (i32::try_from(picture.width), i32::try_from(picture.height))
+        else {
+            return;
+        };
+        let stride = picture.width as usize * 4;
+        let bytes = glib::Bytes::from_owned(picture.bgra);
+        let texture =
+            gdk::MemoryTexture::new(width, height, gdk::MemoryFormat::B8g8r8a8, &bytes, stride);
+        self.picture.set_paintable(Some(&texture));
+    }
+
+    fn close(&self) {
+        self.window.destroy();
+    }
+}
+
+/// What the window keeps of this: the switch, the pairing, the list, and the receiver while it runs.
+pub struct Receiving {
+    group: adw::PreferencesGroup,
+    switch: adw::SwitchRow,
+    pair_row: adw::ActionRow,
+    pair_button: gtk4::Button,
+    computers: adw::PreferencesGroup,
+    computer_rows: RefCell<Vec<adw::ActionRow>>,
+    running: RefCell<Option<Running>>,
+    viewer: RefCell<Option<Viewer>>,
+    notify: Notify,
+}
+
+impl Receiving {
+    pub fn new(notify: Notify) -> Rc<Self> {
+        let group = adw::PreferencesGroup::new();
+        group.set_title(i18n::tr("receive_group_title"));
+
+        let switch = adw::SwitchRow::new();
+        switch.set_title(i18n::tr("receive_switch_title"));
+        switch.set_subtitle(i18n::tr("receive_switch_subtitle"));
+        group.add(&switch);
+
+        let pair_button = gtk4::Button::with_label(i18n::tr("receive_pair_button"));
+        pair_button.set_valign(gtk4::Align::Center);
+        let pair_row = adw::ActionRow::new();
+        pair_row.set_title(i18n::tr("receive_pair_title"));
+        pair_row.set_subtitle(i18n::tr("receive_pair_subtitle"));
+        pair_row.add_suffix(&pair_button);
+        pair_row.set_visible(false);
+        group.add(&pair_row);
+
+        let computers = adw::PreferencesGroup::new();
+        computers.set_title(i18n::tr("receive_computers_title"));
+        computers.set_visible(false);
+
+        let this = Rc::new(Self {
+            group,
+            switch,
+            pair_row,
+            pair_button,
+            computers,
+            computer_rows: RefCell::default(),
+            running: RefCell::default(),
+            viewer: RefCell::default(),
+            notify,
+        });
+        this.wire();
+        if settings::receiving_enabled() {
+            this.start();
+        }
+        this
+    }
+
+    /// The widgets to put in the page.
+    pub fn widgets(&self) -> [gtk4::Widget; 2] {
+        [self.group.clone().upcast(), self.computers.clone().upcast()]
+    }
+
+    fn wire(self: &Rc<Self>) {
+        let this = Rc::downgrade(self);
+        self.switch.connect_active_notify(move |switch| {
+            let Some(this) = this.upgrade() else { return };
+            let on = switch.is_active();
+            if on == this.running.borrow().is_some() {
+                return;
+            }
+            if on {
+                this.start();
+            } else {
+                settings::set_receiving_enabled(false);
+                this.stop();
+            }
+        });
+
+        let this = Rc::downgrade(self);
+        self.pair_button.connect_clicked(move |_| {
+            let Some(this) = this.upgrade() else { return };
+            if let Some(running) = this.running.borrow().as_ref() {
+                running.receiver.open_pairing_window();
+            }
+            this.pair_button.set_sensitive(false);
+            this.pair_row.set_subtitle(i18n::tr("receive_pair_waiting"));
+            let again = Rc::downgrade(&this);
+            glib::timeout_add_local_once(PAIRING_SHOWN, move || {
+                if let Some(this) = again.upgrade() {
+                    this.pairing_over();
+                }
+            });
+        });
+
+        let this = Rc::downgrade(self);
+        glib::timeout_add_local(POLL, move || {
+            let Some(this) = this.upgrade() else {
+                return glib::ControlFlow::Break;
+            };
+            this.poll();
+            glib::ControlFlow::Continue
+        });
+    }
+
+    /// Turns receiving on: a switch that cannot be honoured goes back off with a reason.
+    fn start(self: &Rc<Self>) {
+        if decoder_name().is_none() {
+            self.fail("receive_needs_decoder");
+            return;
+        }
+        let dir = glib::user_data_dir().join("nib").join("wifi");
+        match Receiver::start(&dir, glib::host_name().to_string(), screen_size()) {
+            Ok((receiver, events, pictures)) => {
+                *self.running.borrow_mut() = Some(Running {
+                    receiver,
+                    events,
+                    pictures,
+                });
+                settings::set_receiving_enabled(true);
+                self.switch.set_active(true);
+                self.pair_row.set_visible(true);
+                self.refresh_computers();
+            }
+            Err(e) => {
+                tracing::warn!("This computer cannot be a display: {e}");
+                self.fail("receive_unavailable");
+            }
+        }
+    }
+
+    fn fail(&self, message: &str) {
+        self.switch.set_active(false);
+        (self.notify)(i18n::tr(message), "receive-failed");
+    }
+
+    fn stop(&self) {
+        if let Some(running) = self.running.borrow_mut().take() {
+            running.receiver.end_stream();
+        }
+        if let Some(viewer) = self.viewer.borrow_mut().take() {
+            viewer.close();
+        }
+        self.pair_row.set_visible(false);
+        self.computers.set_visible(false);
+        self.pairing_over();
+    }
+
+    fn pairing_over(&self) {
+        self.pair_button.set_sensitive(true);
+        self.pair_row
+            .set_subtitle(i18n::tr("receive_pair_subtitle"));
+    }
+
+    /// Looks at what the receiver has to say: events, and the newest picture.
+    fn poll(self: &Rc<Self>) {
+        let mut events = Vec::new();
+        let mut newest = None;
+        if let Some(running) = self.running.borrow().as_ref() {
+            while let Ok(event) = running.events.try_recv() {
+                events.push(event);
+            }
+            while let Ok(picture) = running.pictures.try_recv() {
+                newest = Some(picture);
+            }
+        }
+        for event in events {
+            self.handle(event);
+        }
+        if let (Some(picture), Some(viewer)) = (newest, self.viewer.borrow().as_ref()) {
+            viewer.show(picture);
+        }
+    }
+
+    fn handle(self: &Rc<Self>, event: Event) {
+        match event {
+            Event::PairingCode { code, decide } => {
+                let group = self.group.clone();
+                glib::spawn_future_local(async move {
+                    let agreed = ask_code(&group, &code).await;
+                    let _ = decide.send(agreed);
+                });
+            }
+            Event::PairingEnded(paired) => {
+                self.pairing_over();
+                let message = if paired.is_some() {
+                    "pair_done"
+                } else {
+                    "pair_failed"
+                };
+                (self.notify)(i18n::tr(message), "receive-pair");
+                self.refresh_computers();
+            }
+            Event::PairedChanged => self.refresh_computers(),
+            Event::Streaming => {
+                let this = Rc::downgrade(self);
+                let viewer = Viewer::new(move || {
+                    if let Some(this) = this.upgrade() {
+                        if let Some(running) = this.running.borrow().as_ref() {
+                            running.receiver.end_stream();
+                        }
+                    }
+                });
+                *self.viewer.borrow_mut() = Some(viewer);
+            }
+            Event::StreamEnded => {
+                if let Some(viewer) = self.viewer.borrow_mut().take() {
+                    viewer.close();
+                }
+            }
+        }
+    }
+
+    /// Lists the computers that may use this one, each with a way to stop trusting it.
+    fn refresh_computers(self: &Rc<Self>) {
+        for row in self.computer_rows.borrow_mut().drain(..) {
+            self.computers.remove(&row);
+        }
+        let trusted = match self.running.borrow().as_ref() {
+            Some(running) => running.receiver.trusted(),
+            None => Vec::new(),
+        };
+        self.computers.set_visible(!trusted.is_empty());
+        for computer in trusted {
+            let row = adw::ActionRow::new();
+            row.set_title(&glib::markup_escape_text(&computer.name));
+            row.set_subtitle(&computer.fingerprint.short());
+            let forget = gtk4::Button::with_label(i18n::tr("forget_device"));
+            forget.set_valign(gtk4::Align::Center);
+            let this = Rc::downgrade(self);
+            let (name, fingerprint) = (computer.name.clone(), computer.fingerprint);
+            forget.connect_clicked(move |button| {
+                let this = this.clone();
+                let name = name.clone();
+                let button = button.clone();
+                glib::spawn_future_local(async move {
+                    if !confirm_forget(&button, &name).await {
+                        return;
+                    }
+                    let Some(this) = this.upgrade() else { return };
+                    if let Some(running) = this.running.borrow().as_ref() {
+                        if let Err(e) = running.receiver.forget(&fingerprint) {
+                            tracing::warn!("Couldn't forget a computer: {e}");
+                        }
+                    }
+                    this.refresh_computers();
+                });
+            });
+            row.add_suffix(&forget);
+            self.computers.add(&row);
+            self.computer_rows.borrow_mut().push(row);
+        }
+    }
+}
+
+/// The size of the screen on offer: the main monitor's, in pixels.
+fn screen_size() -> Screen {
+    let monitor = gdk::Display::default()
+        .and_then(|display| display.monitors().item(0))
+        .and_then(|monitor| monitor.downcast::<gdk::Monitor>().ok());
+    match monitor {
+        Some(monitor) => {
+            let geometry = monitor.geometry();
+            let scale = monitor.scale_factor().max(1);
+            Screen {
+                width: (geometry.width() * scale).max(1) as u32,
+                height: (geometry.height() * scale).max(1) as u32,
+            }
+        }
+        None => Screen {
+            width: 1920,
+            height: 1080,
+        },
+    }
+}
+
+/// Shows the pairing code and returns whether the user says it is the one the other computer shows.
+async fn ask_code(parent: &impl IsA<gtk4::Widget>, code: &str) -> bool {
+    let half = code.len() / 2;
+    let dialog = adw::AlertDialog::new(
+        Some(i18n::tr("receive_code_title")),
+        Some(&format!(
+            "{}\n\n<span size=\"xx-large\" weight=\"bold\">{} {}</span>",
+            i18n::tr("receive_code_body"),
+            &code[..half],
+            &code[half..]
+        )),
+    );
+    dialog.set_body_use_markup(true);
+    dialog.add_responses(&[
+        ("differ", i18n::tr("pair_differ")),
+        ("match", i18n::tr("pair_match")),
+    ]);
+    dialog.set_response_appearance("match", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("differ"));
+    dialog.set_close_response("differ");
+    dialog.choose_future(Some(parent)).await == "match"
+}
+
+async fn confirm_forget(parent: &impl IsA<gtk4::Widget>, name: &str) -> bool {
+    let dialog = adw::AlertDialog::new(
+        Some(&i18n::tr("forget_title").replace("{}", name)),
+        Some(i18n::tr("forget_body")),
+    );
+    dialog.add_responses(&[
+        ("cancel", i18n::tr("forget_cancel")),
+        ("forget", i18n::tr("forget_device")),
+    ]);
+    dialog.set_response_appearance("forget", adw::ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+    dialog.choose_future(Some(parent)).await == "forget"
+}

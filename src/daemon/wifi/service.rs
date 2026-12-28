@@ -67,7 +67,16 @@ fn discovery() -> Option<&'static Discovery> {
 }
 
 fn seen() -> Vec<Found> {
-    discovery().map(Discovery::snapshot).unwrap_or_default()
+    // This computer announces itself too when it is a display, and is not a device to stream to.
+    let own = identity()
+        .ok()
+        .map(|identity| identity.fingerprint().to_hex());
+    discovery()
+        .map(Discovery::snapshot)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|found| !own.as_deref().is_some_and(|own| found.claims(own)))
+        .collect()
 }
 
 /// The devices on the network waiting to be paired that aren't one we already know. A known
