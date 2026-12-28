@@ -32,11 +32,11 @@
   <img src="https://img.shields.io/badge/languages-12-blue" alt="12 languages">
 </p>
 
-**Nib** is an open-source desktop app for **GNOME**. It turns an **Android tablet or phone**, or an iPhone or iPad, into a low-latency external secondary display with multitouch and stylus support.
+**Nib** is an open-source desktop app for **GNOME** that gives your computer an extra screen. It turns an **Android tablet or phone**, an iPhone or iPad, or **a second computer running Nib** into a low-latency external secondary display: over a USB cable or encrypted Wi-Fi, with multitouch and stylus on a tablet and mouse and keyboard on a computer. The same app is both ends, so any computer with Nib can share its screen, and, if you turn it on, be the screen of another one.
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 
-> **Status:** Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, camera, typing from the device). The iOS/iPadOS client works too, over Wi-Fi and over the USB cable once the device is paired (through `usbmuxd`, the service Xcode also uses): video, sound, microphone and pairing have been tried on an iPhone against a real host. It is not in the App Store yet, so it is built from source on a Mac. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
+> **Status:** Using another GNOME computer as the display is new: it works over Wi-Fi (video, mouse and keyboard, sound and the plain-text clipboard), is off by default, and is not in a release yet; for now it is built from source. Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, camera, typing from the device). The iOS/iPadOS client works too, over Wi-Fi and over the USB cable once the device is paired (through `usbmuxd`, the service Xcode also uses): video, sound, microphone and pairing have been tried on an iPhone against a real host. It is not in the App Store yet, so it is built from source on a Mac. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
 
 <p align="center">
   <img src="data/screenshots/main-window.png" width="760" alt="Nib's main window with a connected tablet and its Start Stream button, next to a tablet showing the extended desktop">
