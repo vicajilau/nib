@@ -7,14 +7,11 @@
 //!
 //! Nothing here touches the window. What happens is reported as [`Event`]s, and the pictures come
 //! on a channel, so that whatever shows them decides how.
-// The window that uses this comes in a later step.
-#![allow(dead_code)]
-
 pub mod video;
 
 use nib_core::mux::{DeviceMux, Greeting};
 use nib_core::wifi::device::{DeviceServer, Link, Listener, WINDOW};
-use nib_core::wifi::discovery::{id_of, Advertiser};
+use nib_core::wifi::discovery::Advertiser;
 use nib_core::wifi::identity::{Fingerprint, Identity};
 use nib_core::wifi::trust::{TrustStore, TrustedDevice};
 use std::io::{self, Read};
@@ -60,6 +57,8 @@ struct Inner {
     screen: Screen,
     name: String,
     streaming: Arc<AtomicBool>,
+    /// The link of the computer that is streaming, to end it from here.
+    current: Mutex<Option<Arc<Link>>>,
     advertiser: Mutex<Option<Advertiser>>,
 }
 
@@ -103,6 +102,7 @@ impl Listener for Inner {
 
     fn stream(&self, link: Arc<Link>, _computer: Fingerprint) -> Result<(), Arc<Link>> {
         self.streaming.store(true, Ordering::SeqCst);
+        *self.current.lock().unwrap_or_else(|e| e.into_inner()) = Some(link.clone());
         let _ = self.events.send(Event::Streaming);
         let session = Session {
             link,
@@ -221,6 +221,8 @@ pub struct Receiver {
     server: DeviceServer,
     inner: Arc<Inner>,
     trust: Arc<Mutex<TrustStore>>,
+    /// Which computer this is, as the tests ask for it.
+    #[cfg_attr(not(test), allow(dead_code))]
     fingerprint: Fingerprint,
 }
 
@@ -243,6 +245,7 @@ impl Receiver {
             screen,
             name: name.clone(),
             streaming: Arc::default(),
+            current: Mutex::new(None),
             advertiser: Mutex::new(None),
         });
         let server = DeviceServer::start(&identity, trust.clone(), name, inner.clone())?;
@@ -262,13 +265,9 @@ impl Receiver {
     }
 
     /// The port computers connect to.
+    #[cfg(test)]
     pub fn port(&self) -> u16 {
         self.server.port()
-    }
-
-    /// What names this computer to the ones that trust it, and what the other end checks.
-    pub fn id(&self) -> String {
-        id_of(&self.fingerprint)
     }
 
     /// Lets one new computer pair during the next two minutes, and says so on the network.
@@ -282,11 +281,7 @@ impl Receiver {
         });
     }
 
-    pub fn close_pairing_window(&self) {
-        self.server.close_pairing_window();
-        self.inner.announce(false);
-    }
-
+    #[cfg(test)]
     pub fn pairing_window_is_open(&self) -> bool {
         self.server.pairing_window_is_open()
     }
@@ -298,6 +293,19 @@ impl Receiver {
             .unwrap_or_else(|e| e.into_inner())
             .devices()
             .to_vec()
+    }
+
+    /// Ends the stream of the computer that is using this one, if any.
+    pub fn end_stream(&self) {
+        let link = self
+            .inner
+            .current
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        if let Some(link) = link {
+            link.close();
+        }
     }
 
     /// Stops trusting a computer.

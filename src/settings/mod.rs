@@ -25,11 +25,37 @@ const RECONNECT_KEY: &str = "reconnect";
 /// cable. It lets the list show a cable entry and a Wi-Fi entry as one device.
 const MEDIUM_GROUP: &str = "preferred-connection";
 const DEVICES_GROUP: &str = "device-ids";
+const RECEIVING_GROUP: &str = "receiving";
+const RECEIVING_KEY: &str = "enabled";
 /// How the user arranged the screens while each device was the extra screen.
 const ARRANGEMENT_GROUP: &str = "screen-arrangement";
 
 fn path() -> PathBuf {
     glib::user_config_dir().join("nib").join("settings.ini")
+}
+
+/// Whether this computer lets the ones it is paired with use its screen as an extra one. Off
+/// until the user turns it on.
+pub fn receiving_enabled() -> bool {
+    receiving_enabled_in(&path())
+}
+
+pub fn set_receiving_enabled(enabled: bool) {
+    if let Err(e) = set_receiving_enabled_in(&path(), enabled) {
+        tracing::warn!("Couldn't remember whether this computer is a display: {e}");
+    }
+}
+
+fn receiving_enabled_in(path: &Path) -> bool {
+    existing(path)
+        .boolean(RECEIVING_GROUP, RECEIVING_KEY)
+        .unwrap_or(false)
+}
+
+fn set_receiving_enabled_in(path: &Path, enabled: bool) -> Result<(), Box<dyn std::error::Error>> {
+    let file = existing(path);
+    file.set_boolean(RECEIVING_GROUP, RECEIVING_KEY, enabled);
+    write(path, &file)
 }
 
 /// The options saved for a device, by its group id, or nothing if it was never set up.
@@ -276,6 +302,18 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nib-{name}-{}", std::process::id()));
         let path = dir.join("settings.ini");
         (dir, path)
+    }
+
+    #[test]
+    fn a_computer_is_not_a_display_until_the_user_says_so() {
+        let (dir, path) = temp("receiving");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(!receiving_enabled_in(&path));
+        set_receiving_enabled_in(&path, true).unwrap();
+        assert!(receiving_enabled_in(&path));
+        set_receiving_enabled_in(&path, false).unwrap();
+        assert!(!receiving_enabled_in(&path));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

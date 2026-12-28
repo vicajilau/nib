@@ -110,4 +110,31 @@ mod tests {
         assert_eq!(found.name.as_deref(), Some("My PC"));
         assert!(found.claims(&fingerprint.to_hex()));
     }
+
+    /// Needs multicast on the network, so it is not run with the others: `cargo test -- --ignored`.
+    #[test]
+    #[ignore]
+    fn a_computer_that_announces_itself_is_found_by_one_that_looks() {
+        use crate::wifi::discovery::Discovery;
+        use std::time::{Duration, Instant};
+        let fingerprint = Fingerprint([0x5a; 32]);
+        let discovery = Discovery::start().unwrap();
+        let mut advertiser = Advertiser::start(4242, &fingerprint).unwrap();
+        let wait = |wanted: &dyn Fn(&Found) -> bool| {
+            let until = Instant::now() + Duration::from_secs(10);
+            while Instant::now() < until {
+                if let Some(found) = discovery.snapshot().into_iter().find(|f| wanted(f)) {
+                    return Some(found);
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            None
+        };
+        let found = wait(&|f| f.claims(&fingerprint.to_hex())).expect("it was found");
+        assert_eq!(found.addr.port(), 4242);
+        assert!(!found.pairing);
+        advertiser.announce(Some("My PC")).unwrap();
+        let found = wait(&|f| f.claims(&fingerprint.to_hex()) && f.pairing).expect("pairing seen");
+        assert_eq!(found.name.as_deref(), Some("My PC"));
+    }
 }

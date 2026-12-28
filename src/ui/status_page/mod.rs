@@ -84,6 +84,8 @@ mod imp {
         /// The way of reaching each device the user chose this run, by group id; what was chosen
         /// in earlier runs is read from the settings.
         pub chosen_medium: Rc<RefCell<HashMap<String, String>>>,
+        /// This computer as a display, which the page keeps alive.
+        pub receiving: RefCell<Option<Rc<crate::ui::receiving::Receiving>>>,
     }
 
     #[glib::object_subclass]
@@ -166,6 +168,16 @@ impl ConnectionStatusPage {
         let button_box = gtk4::Box::new(gtk4::Orientation::Vertical, 16);
         button_box.append(&imp.devices_group);
         button_box.append(&imp.offline_group);
+        let page = self.downgrade();
+        let receiving = crate::ui::receiving::Receiving::new(Rc::new(move |message, id| {
+            if let Some(page) = page.upgrade() {
+                page.notify_user(message, id);
+            }
+        }));
+        for widget in receiving.widgets() {
+            button_box.append(&widget);
+        }
+        *imp.receiving.borrow_mut() = Some(receiving);
         button_box.append(&gestures_group);
 
         imp.status_page.set_child(Some(&button_box));
