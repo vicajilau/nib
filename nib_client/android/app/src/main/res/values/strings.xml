@@ -3,4 +3,6 @@
     <string name="camera_channel_name">Camera</string>
     <string name="camera_notification_title">Nib is using the camera</string>
     <string name="camera_notification_text">This device is a webcam for the computer</string>
+    <string name="camera_waiting_title">Nib is waiting for the computer</string>
+    <string name="camera_waiting_text">The camera goes on again if the link comes back</string>
 </resources>

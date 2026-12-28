@@ -3,4 +3,6 @@
     <string name="camera_channel_name">摄像头</string>
     <string name="camera_notification_title">Nib 正在使用摄像头</string>
     <string name="camera_notification_text">此设备正在用作电脑的网络摄像头</string>
+    <string name="camera_waiting_title">Nib 正在等待电脑</string>
+    <string name="camera_waiting_text">如果连接恢复，摄像头会再次开启</string>
 </resources>

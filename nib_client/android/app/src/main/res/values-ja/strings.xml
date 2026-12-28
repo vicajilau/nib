@@ -3,4 +3,6 @@
     <string name="camera_channel_name">カメラ</string>
     <string name="camera_notification_title">Nibがカメラを使用中</string>
     <string name="camera_notification_text">このデバイスはコンピューターのウェブカメラになっています</string>
+    <string name="camera_waiting_title">Nibはコンピューターを待っています</string>
+    <string name="camera_waiting_text">接続が戻るとカメラが再び動作します</string>
 </resources>

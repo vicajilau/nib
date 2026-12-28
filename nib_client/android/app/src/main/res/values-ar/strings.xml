@@ -3,4 +3,6 @@
     <string name="camera_channel_name">الكاميرا</string>
     <string name="camera_notification_title">Nib يستخدم الكاميرا</string>
     <string name="camera_notification_text">هذا الجهاز يعمل ككاميرا ويب للكمبيوتر</string>
+    <string name="camera_waiting_title">Nib ينتظر الكمبيوتر</string>
+    <string name="camera_waiting_text">ستعمل الكاميرا من جديد إذا عاد الاتصال</string>
 </resources>
