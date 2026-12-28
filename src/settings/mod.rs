@@ -1,6 +1,7 @@
 //! The few choices Nib remembers between runs, kept in a key file in the user's config
 //! directory.
 
+use crate::daemon::camera::Facing;
 use crate::daemon::monitor_layout::{Arrangement, Placement};
 use crate::daemon::virtual_monitor::DisplayMode;
 use gtk4::glib;
@@ -16,6 +17,8 @@ const OPTIONS_GROUP_PREFIX: &str = "device:";
 const MODE_KEY: &str = "display-mode";
 const SPEAKER_KEY: &str = "speaker";
 const MICROPHONE_KEY: &str = "microphone";
+const CAMERA_KEY: &str = "camera";
+const CAMERA_FACING_KEY: &str = "camera-facing";
 const CLIPBOARD_KEY: &str = "clipboard";
 const RECONNECT_KEY: &str = "reconnect";
 /// Which device id each USB serial turned out to be, learned when a stream is opened over the
@@ -65,6 +68,8 @@ fn load_options_from(path: &Path, device: &str) -> Option<DeviceOptions> {
         microphone: file
             .boolean(&group, MICROPHONE_KEY)
             .unwrap_or(base.microphone),
+        camera: file.boolean(&group, CAMERA_KEY).unwrap_or(base.camera),
+        camera_facing: facing_in(&file, &group),
         clipboard: file
             .boolean(&group, CLIPBOARD_KEY)
             .unwrap_or(base.clipboard),
@@ -84,6 +89,8 @@ fn save_options_to(
     file.set_string(&group, MODE_KEY, mode_name(options.mode));
     file.set_boolean(&group, SPEAKER_KEY, options.speaker);
     file.set_boolean(&group, MICROPHONE_KEY, options.microphone);
+    file.set_boolean(&group, CAMERA_KEY, options.camera);
+    file.set_string(&group, CAMERA_FACING_KEY, options.camera_facing.name());
     file.set_boolean(&group, CLIPBOARD_KEY, options.clipboard);
     file.set_boolean(&group, RECONNECT_KEY, options.reconnect);
     write(path, &file)
@@ -98,6 +105,9 @@ fn starting_options_from(path: &Path) -> DeviceOptions {
         microphone: file
             .boolean(GROUP, MICROPHONE_KEY)
             .unwrap_or(base.microphone),
+        // A camera is never carried over from before: it did not exist.
+        camera: base.camera,
+        camera_facing: base.camera_facing,
         clipboard: file.boolean(GROUP, CLIPBOARD_KEY).unwrap_or(base.clipboard),
         reconnect: file.boolean(GROUP, RECONNECT_KEY).unwrap_or(base.reconnect),
     }
@@ -108,6 +118,14 @@ fn mode_in(file: &glib::KeyFile, group: &str) -> DisplayMode {
         Ok("mirror") => DisplayMode::Mirror,
         _ => DisplayMode::Extend,
     }
+}
+
+/// The camera chosen for a device: the front one unless the file says the back one.
+fn facing_in(file: &glib::KeyFile, group: &str) -> Facing {
+    file.string(group, CAMERA_FACING_KEY)
+        .ok()
+        .and_then(|name| Facing::parse(name.as_str()))
+        .unwrap_or_default()
 }
 
 fn mode_name(mode: DisplayMode) -> &'static str {
@@ -276,6 +294,8 @@ mod tests {
             mode: DisplayMode::Mirror,
             speaker: false,
             microphone: true,
+            camera: true,
+            camera_facing: Facing::Back,
             clipboard: true,
             reconnect: false,
         };
@@ -284,6 +304,32 @@ mod tests {
         save_options_to(&path, "phone", &phone).unwrap();
         assert_eq!(load_options_from(&path, "tablet"), Some(tablet));
         assert_eq!(load_options_from(&path, "phone"), Some(phone));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_camera_is_off_and_the_front_one_unless_chosen_otherwise() {
+        let (dir, path) = temp("options-camera");
+        let defaults = DeviceOptions::default();
+        assert!(!defaults.camera);
+        assert_eq!(defaults.camera_facing, Facing::Front);
+        // The chosen camera is kept while the camera is off.
+        let off = DeviceOptions {
+            camera: false,
+            camera_facing: Facing::Back,
+            ..defaults
+        };
+        save_options_to(&path, "tablet", &off).unwrap();
+        assert_eq!(load_options_from(&path, "tablet"), Some(off));
+        // A file with nothing sensible about it gives the usual.
+        let file = existing(&path);
+        file.set_string("device:odd", CAMERA_FACING_KEY, "sideways");
+        file.set_string("device:odd", MODE_KEY, "extend");
+        write(&path, &file).unwrap();
+        assert_eq!(
+            load_options_from(&path, "odd").unwrap().camera_facing,
+            Facing::Front
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -30,9 +30,11 @@ use congestion::MAX_QUEUED;
 
 /// Largest transfer handed to the link in one go.
 pub const CHUNK: usize = 16 * 1024;
-/// Connections the app may have open at once: video, input and sound, with room for a reconnect. A
-/// device that opens more is misbehaving and would otherwise cost a thread each.
-pub const MAX_CHANNELS: usize = 8;
+/// Connections the app may have open at once: video, input, sound, microphone, camera and
+/// clipboard, with room for the microphone and the camera each trying again while they are off
+/// and for a reconnect. A device that opens more is misbehaving and would otherwise cost a thread
+/// each.
+pub const MAX_CHANNELS: usize = 12;
 
 type Channels = Arc<Mutex<HashMap<u32, TcpStream>>>;
 

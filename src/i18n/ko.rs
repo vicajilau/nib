@@ -95,6 +95,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("first_start_body", "이 기기를 컴퓨터와 어떻게 사용할지 선택하세요. 나중에 해당 행의 옵션 버튼으로 바꿀 수 있습니다."),
     ("speaker_hint", "소리 출력에 추가합니다"),
     ("mic_hint", "켜져 있는 동안에만 녹음합니다"),
+    ("camera_title", "태블릿을 카메라로 사용"),
+    ("camera_hint", "웹캠으로 표시되며 켜져 있는 동안에만 촬영합니다"),
+    ("camera_facing_title", "카메라"),
+    ("camera_front", "전면"),
+    ("camera_back", "후면"),
+    ("camera_failed", "태블릿을 카메라로 설정할 수 없습니다."),
     ("clipboard_hint", "텍스트와 이미지, 다음 시작부터 적용"),
     ("reconnect_hint", "Wi-Fi 연결이 끊기면 다시 시작합니다"),
 ];

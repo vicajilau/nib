@@ -1,3 +1,5 @@
+use crate::daemon::camera::Cameras;
+
 /// What the app reports about its device when the pipe opens.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceHello {
@@ -9,6 +11,9 @@ pub struct DeviceHello {
     /// so the computer can tell that a cable and a Wi-Fi entry are one device. Only for grouping
     /// entries: it is never what makes a device trusted. Absent from older apps.
     pub id: Option<String>,
+    /// The cameras the device has and what each can deliver, from its `camera.front` and
+    /// `camera.back` entries. Empty for an app that does not say, which cannot be a camera.
+    pub cameras: Cameras,
 }
 
 impl DeviceHello {
@@ -32,6 +37,7 @@ impl DeviceHello {
             id: value("id")
                 .filter(|id| id.len() == 16 && id.bytes().all(|b| b.is_ascii_hexdigit()))
                 .map(str::to_ascii_lowercase),
+            cameras: Cameras::from_hello(|key| value(key).map(str::to_string)),
         })
     }
 }

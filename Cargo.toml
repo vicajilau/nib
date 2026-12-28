@@ -58,9 +58,10 @@ over the cable without USB debugging."""
 # plugins it uses by name, which no link-time dependency would pull in.
 # pw-record makes the sound output that lets the device act as a speaker.
 depends = "$auto, gstreamer1.0-plugins-base, gstreamer1.0-plugins-bad, gstreamer1.0-pipewire, pipewire-bin"
-# x264enc is the software encoder, used when there is no hardware one. The portal backend is
-# what shows the screen-sharing prompt.
-recommends = "gstreamer1.0-plugins-ugly, xdg-desktop-portal-gnome, usbmuxd"
+# x264enc is the software encoder, used when there is no hardware one, and libav's decoder is
+# what reads the video of the device's camera. The portal backend is what shows the
+# screen-sharing prompt.
+recommends = "gstreamer1.0-plugins-ugly, gstreamer1.0-libav, xdg-desktop-portal-gnome, usbmuxd"
 maintainer-scripts = "data/debian"
 assets = [
     ["target/release/nib", "usr/bin/", "755"],
@@ -104,8 +105,8 @@ pipewire-utils = "*"
 
 # Fedora's Mesa and GStreamer leave out the H.264 encoders that patents cover: x264enc is in
 # RPM Fusion and a hardware encoder needs its drivers, so OpenH264, which Fedora does ship, is
-# what lets a stream start on a plain Fedora. The portal backend is what shows the
-# screen-sharing prompt.
+# what lets a stream start on a plain Fedora, and it is also what reads the video of the
+# device's camera. The portal backend is what shows the screen-sharing prompt.
 [package.metadata.generate-rpm.recommends]
 gstreamer1-plugin-openh264 = "*"
 gstreamer1-plugins-ugly = "*"

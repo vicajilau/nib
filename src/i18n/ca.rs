@@ -119,6 +119,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("first_start_body", "Tria com funciona aquest dispositiu amb l'ordinador. Ho pots canviar després amb el botó d'opcions de la seva fila."),
     ("speaker_hint", "L'afegeix a les teves sortides de so"),
     ("mic_hint", "Només grava mentre està activat"),
+    ("camera_title", "Tauleta com a càmera"),
+    ("camera_hint", "Apareix com a càmera web; només filma mentre està activat"),
+    ("camera_facing_title", "Càmera"),
+    ("camera_front", "Frontal"),
+    ("camera_back", "Posterior"),
+    ("camera_failed", "No s'ha pogut configurar la tauleta com a càmera."),
     ("clipboard_hint", "Text i imatges; des del proper arrencada"),
     ("reconnect_hint", "Arrenca de nou si cau el seu enllaç Wi-Fi"),
 ];

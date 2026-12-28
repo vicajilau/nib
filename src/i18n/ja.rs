@@ -113,6 +113,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("first_start_body", "このデバイスをコンピューターとどのように使うかを選びます。後で、その行のオプションボタンから変更できます。"),
     ("speaker_hint", "サウンドの出力先に追加します"),
     ("mic_hint", "オンの間だけ録音します"),
+    ("camera_title", "タブレットをカメラとして使用"),
+    ("camera_hint", "ウェブカメラとして表示されます。オンの間だけ撮影します"),
+    ("camera_facing_title", "カメラ"),
+    ("camera_front", "前面"),
+    ("camera_back", "背面"),
+    ("camera_failed", "タブレットをカメラとして設定できませんでした。"),
     ("clipboard_hint", "テキストと画像。次回の開始から有効"),
     ("reconnect_hint", "Wi-Fi接続が切れたら自動で再開します"),
 ];
