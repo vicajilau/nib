@@ -15,9 +15,17 @@ pub struct Advertiser {
     registered: Option<String>,
 }
 
+/// The property that says what kind of device announces itself, and its value for a computer.
+pub const KIND: &str = "kind";
+pub const COMPUTER: &str = "computer";
+
 /// What the announcement says. The name is only given while pairing.
 pub fn properties(id: &str, pairing_as: Option<&str>) -> HashMap<String, String> {
-    let mut properties = HashMap::from([("id".to_string(), id.to_string())]);
+    // What kind of device it is, for the list of whoever finds it.
+    let mut properties = HashMap::from([
+        ("id".to_string(), id.to_string()),
+        (KIND.to_string(), COMPUTER.to_string()),
+    ]);
     if let Some(name) = pairing_as {
         properties.insert("pair".into(), "1".into());
         properties.insert("name".into(), name.to_string());
@@ -84,10 +92,13 @@ mod tests {
     #[test]
     fn the_name_is_only_announced_while_pairing() {
         let quiet = properties("0123456789abcdef", None);
-        assert_eq!(quiet.len(), 1);
+        assert!(!quiet.contains_key("name") && !quiet.contains_key("pair"));
         assert_eq!(quiet["id"], "0123456789abcdef");
         let pairing = properties("0123456789abcdef", Some("My PC"));
         assert_eq!(pairing["pair"], "1");
+        // A computer says so, whether it is pairing or not.
+        assert_eq!(quiet[KIND], COMPUTER);
+        assert_eq!(pairing[KIND], COMPUTER);
         assert_eq!(pairing["name"], "My PC");
     }
 

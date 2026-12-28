@@ -37,6 +37,7 @@ impl Discovery {
                         ServiceEvent::ServiceResolved(service) => {
                             let addresses =
                                 service.get_addresses_v4().into_iter().collect::<Vec<_>>();
+                            let kind = service.get_property_val_str(advertiser::KIND);
                             let parsed = Found::parse(
                                 service.get_fullname(),
                                 service.get_port(),
@@ -44,7 +45,11 @@ impl Discovery {
                                 service.get_property_val_str("id"),
                                 service.get_property_val_str("pair"),
                                 service.get_property_val_str("name"),
-                            );
+                            )
+                            .map(|found| Found {
+                                computer: kind == Some(advertiser::COMPUTER),
+                                ..found
+                            });
                             let mut table = lock(&table);
                             match parsed {
                                 Some(found) => {

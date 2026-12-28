@@ -77,6 +77,11 @@ pub fn is_available(serial: &str) -> bool {
     !wifi_service::is_paired_key(serial) || wifi_service::details(serial).1
 }
 
+/// Whether the entry is a computer that is used as a display, not a phone or a tablet.
+pub fn is_computer(serial: &str) -> bool {
+    wifi_service::is_computer(serial)
+}
+
 /// Whether a listed entry is waiting to be paired rather than ready to stream to: a new device,
 /// or a paired one that opened its pairing window again.
 pub fn is_pairing_candidate(serial: &str) -> bool {

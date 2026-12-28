@@ -12,6 +12,8 @@ pub struct Found {
     pub pairing: bool,
     /// The name it gives itself, only announced while pairing.
     pub name: Option<String>,
+    /// Whether it is a computer that can be a display, not a phone or a tablet.
+    pub computer: bool,
     pub addr: SocketAddr,
 }
 
@@ -57,6 +59,7 @@ impl Found {
             id: id.to_ascii_lowercase(),
             pairing: pair == Some("1"),
             name,
+            computer: false,
             addr: SocketAddr::from((*address, port)),
         })
     }

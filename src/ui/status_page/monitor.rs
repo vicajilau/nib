@@ -252,6 +252,7 @@ impl ConnectionStatusPage {
                 serial: serial.clone(),
                 name,
                 is_tablet,
+                is_computer: crate::daemon::is_computer(serial),
                 is_streaming,
                 available: crate::daemon::is_available(serial),
                 pairing: crate::daemon::is_pairing_candidate(serial),

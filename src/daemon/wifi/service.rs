@@ -247,6 +247,21 @@ pub fn details(key: &str) -> (String, bool) {
     (name, address_of(&fingerprint).is_some())
 }
 
+/// Whether the entry is a computer that is a display, which it says on the network: so only while
+/// it is there to say it.
+pub fn is_computer(key: &str) -> bool {
+    if let Some(fullname) = key.strip_prefix(PAIR_PREFIX) {
+        return seen()
+            .into_iter()
+            .any(|f| f.fullname == fullname && f.computer);
+    }
+    let Some(fingerprint) = fingerprint_of(key) else {
+        return false;
+    };
+    let hex = fingerprint.to_hex();
+    seen().into_iter().any(|f| f.claims(&hex) && f.computer)
+}
+
 fn address_of(fingerprint: &Fingerprint) -> Option<std::net::SocketAddr> {
     let hex = fingerprint.to_hex();
     seen().into_iter().find(|f| f.claims(&hex)).map(|f| f.addr)
@@ -354,6 +369,7 @@ mod tests {
             id: id.to_string(),
             pairing,
             name: None,
+            computer: false,
             addr: SocketAddr::from(([192, 168, 1, 2], 4000)),
         }
     }

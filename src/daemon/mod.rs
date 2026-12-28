@@ -31,7 +31,7 @@ pub use nib_core::{auth, mux, sync};
 
 use channels::Channels;
 pub use devices::{
-    device_details, forget_device, is_available, is_paired_wifi, is_pairing_candidate,
+    device_details, forget_device, is_available, is_computer, is_paired_wifi, is_pairing_candidate,
     list_device_groups, list_devices, pair_device, Connection,
 };
 pub use error::DaemonError;

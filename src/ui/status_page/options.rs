@@ -61,10 +61,12 @@ fn switch_row(
 
 /// The form of a device's options, and the options it holds, which change as the user changes
 /// them, each with a line saying what it does. `mode_locked` is for a device that is streaming,
-/// whose mode can't change meanwhile.
+/// whose mode can't change meanwhile. A `computer` that is a display has no microphone or camera
+/// to be used, so those are not offered.
 fn options_form(
     initial: DeviceOptions,
     mode_locked: bool,
+    computer: bool,
     changed: impl Fn(DeviceOptions, DeviceOptions) + 'static,
 ) -> (adw::PreferencesGroup, Rc<Cell<DeviceOptions>>) {
     let state = Rc::new(Cell::new(initial));
@@ -102,7 +104,7 @@ fn options_form(
         &changed,
         |options, on| options.speaker = on,
     ));
-    group.add(&switch_row(
+    let microphone = switch_row(
         i18n::tr("mic_title"),
         i18n::tr("mic_hint"),
         "audio-input-microphone-symbolic",
@@ -110,7 +112,10 @@ fn options_form(
         &state,
         &changed,
         |options, on| options.microphone = on,
-    ));
+    );
+    if !computer {
+        group.add(&microphone);
+    }
     let camera = switch_row(
         i18n::tr("camera_title"),
         i18n::tr("camera_hint"),
@@ -120,7 +125,9 @@ fn options_form(
         &changed,
         |options, on| options.camera = on,
     );
-    group.add(&camera);
+    if !computer {
+        group.add(&camera);
+    }
     let facing = adw::ComboRow::new();
     facing.set_title(i18n::tr("camera_facing_title"));
     facing.add_prefix(&gtk4::Image::from_icon_name("camera-photo-symbolic"));
@@ -147,7 +154,9 @@ fn options_form(
             options.camera_facing = chosen
         });
     });
-    group.add(&facing);
+    if !computer {
+        group.add(&facing);
+    }
     group.add(&switch_row(
         i18n::tr("clipboard_title"),
         i18n::tr("clipboard_hint"),
@@ -217,6 +226,7 @@ impl ConnectionStatusPage {
         let (form, _) = options_form(
             self.options_for(&info.serial),
             info.is_streaming,
+            info.is_computer,
             move |old, new| page.options_changed(&group, old, new),
         );
         form.set_width_request(420);
@@ -306,7 +316,12 @@ impl ConnectionStatusPage {
             .flat_map(|v| v.members.iter())
             .find(|m| m.serial == serial)
             .map_or_else(|| serial.to_string(), |m| m.name.clone());
-        let (form, chosen) = options_form(settings::starting_options(), false, |_, _| {});
+        let (form, chosen) = options_form(
+            settings::starting_options(),
+            false,
+            crate::daemon::is_computer(serial),
+            |_, _| {},
+        );
         if !self.ask_to_start(&name, &form).await {
             return None;
         }

@@ -101,6 +101,7 @@ mod tests {
             serial: serial.into(),
             name: serial.into(),
             is_tablet: true,
+            is_computer: false,
             is_streaming: false,
             available: true,
             pairing: false,
