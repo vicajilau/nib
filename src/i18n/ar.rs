@@ -96,5 +96,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_back", "الخلفية"),
     ("camera_failed", "تعذّر إعداد الجهاز اللوحي ككاميرا."),
     ("clipboard_hint", "نص وصور؛ من التشغيل التالي"),
-    ("reconnect_hint", "يبدأ من جديد إذا انقطع اتصال Wi-Fi"),
+    ("reconnect_hint", "يبدأ من جديد إذا انقطع اتصال Wi-Fi أو الكابل"),
 ];

@@ -81,5 +81,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_back", "Traseira"),
     ("camera_failed", "Não foi possível configurar o tablet como câmera."),
     ("clipboard_hint", "Texto e imagens; a partir do próximo arranque"),
-    ("reconnect_hint", "Arranca de novo se a ligação Wi-Fi cair"),
+    ("reconnect_hint", "Arranca de novo se a ligação Wi-Fi ou por cabo cair"),
 ];

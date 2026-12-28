@@ -96,5 +96,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_back", "后置"),
     ("camera_failed", "无法将平板电脑设置为摄像头。"),
     ("clipboard_hint", "文本和图片；下次启动时生效"),
-    ("reconnect_hint", "Wi-Fi 连接断开时自动重新开始"),
+    ("reconnect_hint", "Wi-Fi 或线缆连接断开时自动重新开始"),
 ];

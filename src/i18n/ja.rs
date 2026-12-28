@@ -120,5 +120,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_back", "背面"),
     ("camera_failed", "タブレットをカメラとして設定できませんでした。"),
     ("clipboard_hint", "テキストと画像。次回の開始から有効"),
-    ("reconnect_hint", "Wi-Fi接続が切れたら自動で再開します"),
+    ("reconnect_hint", "Wi-Fiまたはケーブルの接続が切れたら自動で再開します"),
 ];

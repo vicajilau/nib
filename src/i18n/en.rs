@@ -114,5 +114,5 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_back", "Back"),
     ("camera_failed", "The tablet couldn't be set up as a camera."),
     ("clipboard_hint", "Text and images; applies from the next start"),
-    ("reconnect_hint", "Starts again if its Wi-Fi link drops"),
+    ("reconnect_hint", "Starts again if its Wi-Fi or cable link drops"),
 ];

@@ -139,8 +139,9 @@ by queueing:
   so windows stay where they are ([`hold.rs`](../src/daemon/hold.rs)).
 - **A stream that ends without the user stopping it** is judged by
   [`reconnect/`](../src/daemon/reconnect): the computer's lock or sleep
-  ([`away.rs`](../src/daemon/away.rs)) and, if the user allowed it, a dropped Wi-Fi link are
-  started again; anything else is only reported.
+  ([`away.rs`](../src/daemon/away.rs)) and, if the user allowed it, a dropped Wi-Fi link or a cable
+  pulled out are started again (a cable's stream is made again from scratch, not held like a
+  Wi-Fi one); anything else is only reported.
 - **The screens' arrangement** is remembered and put back, because Mutter forgets it for a
   screen it makes for a screen cast ([`monitor_layout/`](../src/daemon/monitor_layout)).
 

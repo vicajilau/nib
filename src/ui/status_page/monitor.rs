@@ -189,7 +189,7 @@ impl ConnectionStatusPage {
                 is_streaming: d.is_streaming,
                 held: d.held_for().is_some(),
                 session_alive: d.is_session_alive(),
-                lost_wifi_link: d.lost_wifi_link(),
+                lost_link: d.lost_link(),
             })
             .collect()
     }

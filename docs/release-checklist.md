@@ -18,7 +18,9 @@ Every item says what to do and what should happen.
       Unplug it and the stream goes back to waiting for the device.
 - [ ] **Start and stop answer at once.** The button shows a spinner and "Starting…" or "Stopping…" from the click, and the window never freezes.
 - [ ] **A device that is switched off** is listed under "Paired, not on the network", with its options button (which holds Forget) and nothing to start; at launch nothing is called absent for the first few seconds.
-- [ ] **Unplug the cable** while streaming. The stream stops and the row goes back to normal.
+- [ ] **Unplug the cable** while streaming. The stream stops and the row goes back to normal. With
+      "Reconnect by itself" off it stays stopped; with it on (the default) the stream starts again
+      by itself when the cable is plugged back in.
 
 ## Leaving and coming back
 
