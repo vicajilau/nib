@@ -8,6 +8,7 @@
 //! Nothing here touches the window. What happens is reported as [`Event`]s, and the pictures come
 //! on a channel, so that whatever shows them decides how.
 pub mod input;
+pub mod sound;
 pub mod video;
 
 use input::{Input, INPUT_PORT, PACKET_LEN};
@@ -16,6 +17,7 @@ use nib_core::wifi::device::{DeviceServer, Link, Listener, WINDOW};
 use nib_core::wifi::discovery::Advertiser;
 use nib_core::wifi::identity::{Fingerprint, Identity};
 use nib_core::wifi::trust::{TrustStore, TrustedDevice};
+use sound::{Player, SOUND_PORT};
 use std::io::Write;
 use std::io::{self, Read};
 use std::path::Path;
@@ -165,6 +167,7 @@ impl Session {
         thread::scope(|scope| {
             let mux = &mux;
             scope.spawn(move || Self::send_input(mux, &queue));
+            scope.spawn(move || Self::play_sound(mux));
             match Decoder::new() {
                 Ok(decoder) => self.show_video(mux, &decoder),
                 Err(e) => {
@@ -198,6 +201,37 @@ impl Session {
                     channel = None;
                 }
             }
+        }
+    }
+
+    /// Plays the sound the computer sends, asking for it again if it stops: the computer serves
+    /// it only while the user has sound switched on there. Without a way to play, it is skipped.
+    fn play_sound(mux: &DeviceMux) {
+        let mut player = match Player::new() {
+            Ok(player) => player,
+            Err(e) => {
+                tracing::warn!("This computer cannot play the sound: {e}");
+                return;
+            }
+        };
+        let mut samples = vec![0u8; 16 * 1024];
+        while mux.is_alive() {
+            if let Ok(mut channel) = mux.open(SOUND_PORT) {
+                channel.set_read_timeout(Some(Duration::from_secs(2)));
+                loop {
+                    match channel.read(&mut samples) {
+                        Ok(0) => break,
+                        Ok(n) => {
+                            if player.push(&samples[..n]).is_err() {
+                                return;
+                            }
+                        }
+                        Err(e) if e.kind() == io::ErrorKind::TimedOut => {}
+                        Err(_) => break,
+                    }
+                }
+            }
+            thread::sleep(RETRY);
         }
     }
 
