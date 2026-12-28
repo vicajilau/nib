@@ -465,19 +465,6 @@ mod tests {
         );
     }
 
-    /// The memory the program holds right now, in kilobytes.
-    fn resident_kb() -> u64 {
-        std::fs::read_to_string("/proc/self/status")
-            .ok()
-            .and_then(|status| {
-                status
-                    .lines()
-                    .find_map(|line| line.strip_prefix("VmRSS:"))
-                    .and_then(|rest| rest.split_whitespace().next()?.parse().ok())
-            })
-            .unwrap_or(0)
-    }
-
     #[test]
     fn a_camera_that_nobody_uses_does_not_keep_the_pictures_it_makes() {
         let running = std::env::var_os("XDG_RUNTIME_DIR")
@@ -495,18 +482,23 @@ mod tests {
             description: format!("Nib unused camera {}", std::process::id()),
         })
         .expect("the camera");
-        let before = resident_kb();
         // A new picture every 33 ms, as a device that films sends them: 1.4 MB each, so the
         // 150 of five seconds are 200 MB if they are all kept.
         for n in 0..150u32 {
             publisher.show(vec![(n % 200) as u8; Picture::SIZE]);
             thread::sleep(Duration::from_millis(33));
         }
-        let grown = resident_kb().saturating_sub(before);
+        // What the camera still holds, waiting for something to take it.
+        let held = publisher
+            .pipeline
+            .by_name("out")
+            .and_then(|e| e.downcast::<AppSrc>().ok())
+            .expect("the source")
+            .current_level_bytes();
         assert!(
-            grown < 60 * 1024,
-            "the program grew by {} MB with nobody using the camera",
-            grown / 1024
+            held < 10 * Picture::SIZE as u64,
+            "the camera holds {} MB that nobody takes",
+            held / (1024 * 1024)
         );
     }
 }
