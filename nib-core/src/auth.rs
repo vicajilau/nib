@@ -35,12 +35,12 @@ impl Token {
         Ok(Self(bytes))
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn from_bytes(bytes: [u8; TOKEN_LEN]) -> Self {
         Self(bytes)
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn as_bytes(&self) -> &[u8; TOKEN_LEN] {
         &self.0
     }

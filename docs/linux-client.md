@@ -2,7 +2,7 @@
 
 A plan for letting a computer running Nib be the *display* as well as the source of one, so that
 a GNOME PC can show another computer's extra screen, in the same app that shares its own. It is
-a plan, not a description of what exists: nothing here is built yet.
+a plan, and what it describes is built step by step; step 1 is done, and the shared modules below already live in [`nib-core/`](../nib-core).
 
 ## Why one app
 
@@ -17,14 +17,14 @@ Everything under `src/daemon/` plays **one role**: the computer that dials the d
 shows in three places that a viewer would have to play from the other side.
 
 - **Connecting.** The computer opens the TCP connection and is the TLS *client*
-  ([`wifi/tls.rs`](../src/daemon/wifi/tls.rs) has a client configuration; the only server
+  ([`wifi/tls.rs`](../nib-core/src/wifi/tls.rs) has a client configuration; the only server
   configuration is in the tests). The device listens and advertises `_nib._tcp` over mDNS;
-  the computer only browses ([`wifi/discovery/`](../src/daemon/wifi/discovery)).
-- **The multiplexer.** [`mux/`](../src/daemon/mux/mod.rs) reads a device's Hello and Open
+  the computer only browses ([`wifi/discovery/`](../nib-core/src/wifi/discovery)).
+- **The multiplexer.** [`mux/`](../nib-core/src/mux/mod.rs) reads a device's Hello and Open
   frames and dials local ports. It never writes a Hello or an Open, and a channel's direction is
   fixed by who dials. A viewer must do the opposite: send the Hello, send an Open for each
   connection to a port of its own, and serve the channels.
-- **Pairing.** [`wifi/pairing.rs`](../src/daemon/wifi/pairing.rs) is the computer's half of the
+- **Pairing.** [`wifi/pairing.rs`](../nib-core/src/wifi/pairing.rs) is the computer's half of the
   exchange (`pc_exchange`, `exchange_confirmation`). The device's half exists only in Kotlin and
   Swift, and the "pairing window" that lets a device accept a pairing is app code on those sides.
 
@@ -44,7 +44,7 @@ binary.
 | `wifi/link` (`tls_link`, `wire`) | a TLS stream two threads can use; today only the client connection |
 | `wifi/pairing` | the computer's half; the device's half is to be written |
 | `wifi/discovery` | browsing; advertising is to be added |
-| `clipboard/protocol` | messages both ends already speak |
+| `clipboard/protocol` | messages both ends already speak (not moved yet) |
 
 **Source only: needs GNOME, PipeWire and the portals.** A computer that only *views* never
 loads these.
@@ -93,7 +93,7 @@ will grow a way to turn the receiving end on.
 
 Each is a pull request that leaves the program working.
 
-1. **Make the shared part stand alone.** Move the protocol and transport modules above into a
+1. **Make the shared part stand alone** (done). Move the protocol and transport modules above into a
    crate of their own, with no GTK, GNOME or PipeWire in it, and the host depends on it.
    Behaviour does not change. This is worth doing even if nothing else follows: the protocol
    would be tested without the desktop.

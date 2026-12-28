@@ -130,7 +130,7 @@ impl Cameras {
         }
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn new(front: Vec<Mode>, back: Vec<Mode>) -> Self {
         Self { front, back }
     }
@@ -146,7 +146,7 @@ impl Cameras {
         !self.modes(facing).is_empty()
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn is_empty(&self) -> bool {
         self.front.is_empty() && self.back.is_empty()
     }
@@ -252,7 +252,7 @@ const FROM_ROTATION: u8 = 3;
 impl FromDevice {
     /// What the device sends. The computer never sends these; the encoding is for the tests,
     /// where something plays the part of a device.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn encode(&self) -> Vec<u8> {
         match self {
             FromDevice::Started(mode) => message(FROM_STARTED, mode.to_string().as_bytes()),

@@ -14,13 +14,13 @@
 
 mod lag;
 mod pipeline;
-mod protocol;
 
 use crate::daemon::auth::{verify_then, Token};
 use crate::daemon::bitrate::Bitrate;
 use crate::daemon::sync::lock;
 use crate::daemon::DaemonError;
 use lag::LagMeter;
+use nib_core::camera_protocol as protocol;
 use pipeline::{Decoding, Output, Publisher};
 use protocol::{Config, Decoder, FromDevice, ToDevice};
 use std::io::{Read, Write};

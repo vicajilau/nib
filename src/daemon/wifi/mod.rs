@@ -3,10 +3,6 @@
 
 pub mod bridge;
 pub mod cable;
-pub mod discovery;
-pub mod identity;
-pub mod link;
-pub mod pairing;
 pub mod service;
-pub mod tls;
-pub mod trust;
+
+pub use nib_core::wifi::{discovery, identity, link, pairing, tls, trust};

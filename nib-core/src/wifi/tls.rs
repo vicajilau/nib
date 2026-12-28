@@ -6,7 +6,7 @@
 //! There is no TLS 1.2, no fallback to plain text, and no look at names or dates.
 
 use super::identity::{Fingerprint, Identity};
-use crate::daemon::sync::lock;
+use crate::sync::lock;
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{ring, verify_tls13_signature, CryptoProvider};
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
@@ -31,7 +31,7 @@ pub enum Expect {
 /// stream that lasts as long as one session and carries a screen has nothing to gain from it, and
 /// the alternative provider drags in a C toolchain at build time.
 #[allow(deprecated)]
-pub(super) fn provider() -> Arc<CryptoProvider> {
+pub fn provider() -> Arc<CryptoProvider> {
     Arc::new(ring::default_provider())
 }
 
@@ -127,8 +127,8 @@ pub fn server_name() -> ServerName<'static> {
     ServerName::try_from("nib").expect("static name is valid")
 }
 
-#[cfg(test)]
-pub(super) mod test_server {
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_server {
     //! A stand-in for the tablet, to exercise the client against a real handshake.
     use super::*;
     use rustls::client::danger::HandshakeSignatureValid as Valid;

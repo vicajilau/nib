@@ -1,0 +1,25 @@
+[package]
+name = "nib-core"
+version = "0.0.0"
+edition = "2021"
+authors = ["Victor C. <34163765+vicajilau@users.noreply.github.com>"]
+description = "The protocol and the secure link of Nib"
+license = "GPL-3.0-or-later"
+publish = false
+
+[features]
+# What the tests of the program that uses this crate need from it.
+test-support = []
+
+[dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rcgen = "0.14"
+sha2 = "0.11"
+mdns-sd = "0.23"
+socket2 = { version = "0.6", features = ["all"] }
+tracing = "0.1"
+thiserror = "2.0"
+tokio = { version = "1.38", features = ["net", "time", "io-util"] }
+
+[dev-dependencies]
+proptest = "1"

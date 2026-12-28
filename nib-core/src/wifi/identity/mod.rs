@@ -75,7 +75,7 @@ impl Identity {
 }
 
 /// Writes `data` to `path` readable by the owner only, replacing any previous file atomically.
-pub(super) fn write_private(path: &Path, data: &[u8]) -> io::Result<()> {
+pub fn write_private(path: &Path, data: &[u8]) -> io::Result<()> {
     use std::io::Write;
     let tmp = path.with_extension("tmp");
     let mut file = fs::OpenOptions::new()

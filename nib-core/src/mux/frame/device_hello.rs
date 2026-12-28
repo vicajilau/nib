@@ -1,4 +1,4 @@
-use crate::daemon::camera::Cameras;
+use crate::camera_protocol::Cameras;
 
 /// What the app reports about its device when the pipe opens.
 #[derive(Debug, Clone, PartialEq, Eq)]

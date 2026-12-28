@@ -2,7 +2,7 @@ use super::take_plaintext;
 use super::Wire;
 use super::HANDSHAKE_TIMEOUT;
 use super::POLL;
-use crate::daemon::sync::lock;
+use crate::sync::lock;
 use rustls::{ClientConnection, ProtocolVersion};
 use std::io::{self, Cursor, Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};

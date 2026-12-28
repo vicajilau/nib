@@ -4,7 +4,7 @@
 //! It is used only to learn where to connect, never to decide whom to trust. Trust comes from
 //! the certificate fingerprint checked in the TLS handshake.
 
-use crate::daemon::sync::lock;
+use crate::sync::lock;
 use mdns_sd::{ServiceDaemon, ServiceEvent};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

@@ -1,5 +1,5 @@
 use super::Congestion;
-use crate::daemon::sync::lock;
+use crate::sync::lock;
 use std::sync::Arc;
 
 /// The congestion of whichever link the stream has now. The video keeps running while the link

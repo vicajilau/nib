@@ -1,4 +1,4 @@
-use crate::daemon::wifi::identity::Fingerprint;
+use crate::wifi::identity::Fingerprint;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrustedDevice {

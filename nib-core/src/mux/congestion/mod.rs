@@ -1,12 +1,12 @@
 //! How far behind the link is: the data waiting for it, and what that makes the connections
 //! feeding it and the video do about it.
 
-use crate::daemon::sync::lock;
+use crate::sync::lock;
 use std::sync::Arc;
 
 mod backlog;
 mod shared_congestion;
-pub(super) use backlog::Backlog;
+pub use backlog::Backlog;
 pub use shared_congestion::SharedCongestion;
 
 /// Most bytes of data waiting for the link before the connections feeding it are made to wait.
@@ -23,7 +23,7 @@ const CONGESTED_AT: usize = MAX_QUEUED / 2;
 pub struct Congestion(Arc<Backlog>);
 
 impl Congestion {
-    pub(super) fn of(backlog: Arc<Backlog>) -> Self {
+    pub fn of(backlog: Arc<Backlog>) -> Self {
         Congestion(backlog)
     }
 

@@ -39,6 +39,7 @@ RULES = [
     ("scripts/ci-changes.py", set()),
     # The host and its package.
     ("src/*", {"rust", "package"}),
+    ("nib-core/*", {"rust", "package"}),
     ("Cargo.toml", {"rust", "package"}),
     ("Cargo.lock", {"rust", "package"}),
     ("build.rs", {"rust", "package"}),
