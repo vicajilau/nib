@@ -4,6 +4,7 @@
 
 pub mod auth;
 pub mod camera_protocol;
+pub mod clipboard;
 pub mod mux;
 pub mod sync;
 #[cfg(any(test, feature = "test-support"))]

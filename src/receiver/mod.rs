@@ -12,6 +12,7 @@ pub mod sound;
 pub mod video;
 
 use input::{Input, INPUT_PORT, PACKET_LEN};
+use nib_core::clipboard::{Clip, SYNCING};
 use nib_core::mux::{DeviceMux, Greeting};
 use nib_core::wifi::device::{DeviceServer, Link, Listener, WINDOW};
 use nib_core::wifi::discovery::Advertiser;
@@ -32,8 +33,14 @@ use video::{Decoder, Picture};
 const VIDEO_PORT: u16 = 6000;
 /// How long to wait before asking for the video again when it could not be had.
 const RETRY: Duration = Duration::from_secs(1);
+/// The port the computer shares its clipboard on.
+const CLIPBOARD_PORT: u16 = 6004;
 /// How much of what the user does can wait to be sent before the oldest is let go.
 const INPUT_QUEUE: usize = 512;
+/// How many copies can wait to be sent.
+const COPY_QUEUE: usize = 4;
+/// How long to wait for the computer to say something before looking at what is to be sent.
+const LISTEN: Duration = Duration::from_millis(200);
 
 /// The size of the screen that is being offered, which the stream will have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,6 +62,8 @@ pub enum Event {
     Streaming,
     /// The computer that was streaming is gone.
     StreamEnded,
+    /// The streaming computer copied something: it is what the clipboard of this one should hold.
+    Copied(Clip),
 }
 
 /// Everything the listener needs, shared with the server's threads.
@@ -68,6 +77,8 @@ struct Inner {
     current: Mutex<Option<Arc<Link>>>,
     /// Where what the user does goes, while a computer is streaming.
     input: Arc<Mutex<Option<SyncSender<[u8; PACKET_LEN]>>>>,
+    /// Where what is copied here goes, while a computer is streaming.
+    copies: Arc<Mutex<Option<SyncSender<Clip>>>>,
     advertiser: Mutex<Option<Advertiser>>,
 }
 
@@ -121,6 +132,7 @@ impl Listener for Inner {
             events: self.events.clone(),
             streaming: self.streaming.clone(),
             input: self.input.clone(),
+            copies: self.copies.clone(),
         };
         thread::spawn(move || session.run());
         Ok(())
@@ -145,6 +157,7 @@ struct Session {
     events: Sender<Event>,
     streaming: Arc<AtomicBool>,
     input: Arc<Mutex<Option<SyncSender<[u8; PACKET_LEN]>>>>,
+    copies: Arc<Mutex<Option<SyncSender<Clip>>>>,
 }
 
 impl Session {
@@ -164,8 +177,12 @@ impl Session {
         );
         let (sender, queue) = mpsc::sync_channel(INPUT_QUEUE);
         *self.input.lock().unwrap_or_else(|e| e.into_inner()) = Some(sender);
+        let (copy_sender, copy_queue) = mpsc::sync_channel(COPY_QUEUE);
+        *self.copies.lock().unwrap_or_else(|e| e.into_inner()) = Some(copy_sender);
         thread::scope(|scope| {
             let mux = &mux;
+            let this = &self;
+            scope.spawn(move || this.share_clipboard(mux, &copy_queue));
             scope.spawn(move || Self::send_input(mux, &queue));
             scope.spawn(move || Self::play_sound(mux));
             match Decoder::new() {
@@ -179,6 +196,7 @@ impl Session {
             }
         });
         *self.input.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *self.copies.lock().unwrap_or_else(|e| e.into_inner()) = None;
         self.link.close();
         drop(mux);
         self.streaming.store(false, Ordering::SeqCst);
@@ -200,6 +218,56 @@ impl Session {
                 if open.write_all(&packet).is_err() {
                     channel = None;
                 }
+            }
+        }
+    }
+
+    /// Shares the clipboard with the computer, if it is sharing its own: what it copies is reported
+    /// as an event, and what is copied here is sent. The computer serves the port only when the user
+    /// has switched this on there, so a refusal is the normal case and is asked again later.
+    fn share_clipboard(&self, mux: &DeviceMux, queue: &Inbox<Clip>) {
+        while mux.is_alive() {
+            if let Ok(mut channel) = mux.open(CLIPBOARD_PORT) {
+                channel.set_read_timeout(Some(LISTEN));
+                if self.exchange_copies(mux, &mut channel, queue).is_err() {
+                    tracing::debug!("The clipboard is no longer shared");
+                }
+            }
+            thread::sleep(RETRY);
+        }
+    }
+
+    fn exchange_copies(
+        &self,
+        mux: &DeviceMux,
+        channel: &mut nib_core::mux::Channel,
+        queue: &Inbox<Clip>,
+    ) -> io::Result<()> {
+        let mut first = [0u8; 1];
+        // The computer says it is sharing before anything is sent to it.
+        loop {
+            match channel.read_exact(&mut first) {
+                Ok(()) if first[0] == SYNCING => break,
+                Ok(()) => return Err(io::ErrorKind::InvalidData.into()),
+                Err(e) if e.kind() == io::ErrorKind::TimedOut && mux.is_alive() => {}
+                Err(e) => return Err(e),
+            }
+        }
+        loop {
+            while let Ok(clip) = queue.try_recv() {
+                clip.write(channel)?;
+            }
+            match channel.read(&mut first) {
+                Ok(0) => return Ok(()),
+                Ok(_) => {
+                    // A copy has started: the rest of it is not waited for as a quiet link is.
+                    channel.set_read_timeout(Some(Duration::from_secs(10)));
+                    let clip = Clip::read(&mut (&first[..]).chain(&mut *channel));
+                    channel.set_read_timeout(Some(LISTEN));
+                    let _ = self.events.send(Event::Copied(clip?));
+                }
+                Err(e) if e.kind() == io::ErrorKind::TimedOut => {}
+                Err(e) => return Err(e),
             }
         }
     }
@@ -316,6 +384,7 @@ impl Receiver {
             streaming: Arc::default(),
             current: Mutex::new(None),
             input: Arc::default(),
+            copies: Arc::default(),
             advertiser: Mutex::new(None),
         });
         let server = DeviceServer::start(&identity, trust.clone(), name, inner.clone())?;
@@ -379,6 +448,20 @@ impl Receiver {
             .as_ref()
         {
             let _ = queue.try_send(packet);
+        }
+    }
+
+    /// Sends what was copied here to the computer that is streaming. When nothing is streaming, or
+    /// the computer is not sharing its clipboard, it is let go.
+    pub fn copied(&self, clip: Clip) {
+        if let Some(queue) = self
+            .inner
+            .copies
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            let _ = queue.try_send(clip);
         }
     }
 
@@ -512,7 +595,9 @@ mod tests {
         // shown.
         let video = TcpListener::bind("127.0.0.1:0").unwrap();
         let input = TcpListener::bind("127.0.0.1:0").unwrap();
+        let board = TcpListener::bind("127.0.0.1:0").unwrap();
         let ports = HashMap::from([
+            (6004, board.local_addr().unwrap().port()),
             (6000, video.local_addr().unwrap().port()),
             (6001, input.local_addr().unwrap().port()),
         ]);
@@ -544,6 +629,27 @@ mod tests {
         let mut packet = [0u8; PACKET_LEN];
         std::io::Read::read_exact(&mut taken, &mut packet).unwrap();
         assert_eq!(packet, Input::Press { x: 0.5, y: 0.25 }.packet().unwrap());
+
+        // The clipboard goes both ways once the computer says it is sharing.
+        let (mut shared, _) = board.accept().unwrap();
+        let mut presented = [0u8; TOKEN_LEN];
+        std::io::Read::read_exact(&mut shared, &mut presented).unwrap();
+        let text = |words: &str| Clip {
+            items: vec![nib_core::clipboard::Item {
+                mime: nib_core::clipboard::TEXT.to_string(),
+                data: words.as_bytes().to_vec(),
+            }],
+        };
+        shared.write_all(&[SYNCING]).unwrap();
+        text("from the computer").write(&mut shared).unwrap();
+        loop {
+            if let Event::Copied(clip) = next(&events) {
+                assert_eq!(clip, text("from the computer"));
+                break;
+            }
+        }
+        receiver.copied(text("from here"));
+        assert_eq!(Clip::read(&mut shared).unwrap(), text("from here"));
 
         // A second computer is told the display is busy; when the first goes, it is free again.
         assert!(WifiBridge::connect(

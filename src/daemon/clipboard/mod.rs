@@ -13,7 +13,7 @@
 //! single byte, [`SYNCING`], and the app only starts watching its clipboard once it has seen it.
 
 mod bridge;
-mod protocol;
+use nib_core::clipboard as protocol;
 mod server;
 
 pub use bridge::{request_for, Bridge, PasteNotice};
