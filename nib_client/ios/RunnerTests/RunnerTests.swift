@@ -246,6 +246,24 @@ final class WifiServerTests: XCTestCase {
     func onPairedChanged() {}
   }
 
+  /// The port a listener of `server` is on, once it is ready. A loaded runner can take long to get
+  /// one ready, and one that failed is only tried again when the server is asked to start, as the
+  /// app does when it comes to the front, so the server is asked again every second.
+  private func listeningPort(of server: WifiServer, cable: Bool) throws -> UInt16 {
+    let deadline = Date().addingTimeInterval(40)
+    var lastTry = Date()
+    while Date() < deadline {
+      if let port = cable ? server.cableListeningPort : server.port, port != 0 { return port }
+      if Date().timeIntervalSince(lastTry) >= 1 {
+        try? server.start()
+        lastTry = Date()
+      }
+      Thread.sleep(forTimeInterval: 0.1)
+    }
+    XCTFail("the \(cable ? "USB cable" : "Wi-Fi") listener was not ready after 40 seconds")
+    throw XCTestError(.failureWhileWaiting)
+  }
+
   /// Connects as a computer and sends one purpose byte, and returns the answer.
   /// A listener that was just started may not be ready yet, and a loaded runner can be slow to
   /// finish a handshake, so a connection that doesn't get through is tried again for a while.
@@ -283,12 +301,7 @@ final class WifiServerTests: XCTestCase {
     let server = WifiServer(describe: { "" }, listener: Quiet(), trusted: trusted)
     try server.start()
     defer { server.stop() }
-    var port: UInt16?
-    for _ in 0..<100 where port == nil {
-      port = server.port
-      if port == nil || port == 0 { port = nil; Thread.sleep(forTimeInterval: 0.1) }
-    }
-    let target = try XCTUnwrap(port)
+    let target = try listeningPort(of: server, cable: false)
 
     XCTAssertEqual(try ask(port: target, purpose: 4), 0, "an unknown computer is refused")
     trusted.add(WifiIdentity.hex(try WifiIdentity.fingerprint()), name: "Self")
@@ -305,12 +318,7 @@ final class WifiServerTests: XCTestCase {
     // The cable listener is only reached from the device's own loopback interface, which is
     // where this test connects from, as `usbmuxd` does. The real port is already taken by the
     // app that hosts the tests, so this one asks for any free port.
-    var port: UInt16?
-    for _ in 0..<100 where port == nil {
-      port = server.cableListeningPort
-      if port == nil || port == 0 { port = nil; Thread.sleep(forTimeInterval: 0.1) }
-    }
-    let target = try XCTUnwrap(port)
+    let target = try listeningPort(of: server, cable: true)
 
     XCTAssertEqual(try ask(port: target, purpose: 4), 0, "an unknown computer is refused")
     trusted.add(WifiIdentity.hex(try WifiIdentity.fingerprint()), name: "Self")
