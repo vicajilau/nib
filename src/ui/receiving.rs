@@ -180,6 +180,10 @@ pub struct Receiving {
     computer_rows: RefCell<Vec<adw::ActionRow>>,
     running: RefCell<Option<Running>>,
     viewer: RefCell<Option<Viewer>>,
+    /// The text the other computer copied last, so that putting it here is not copied back.
+    shared_text: RefCell<Option<String>>,
+    /// What follows this computer's clipboard while a computer streams.
+    clipboard_watch: RefCell<Option<glib::SignalHandlerId>>,
     notify: Notify,
 }
 
@@ -215,6 +219,8 @@ impl Receiving {
             computer_rows: RefCell::default(),
             running: RefCell::default(),
             viewer: RefCell::default(),
+            shared_text: RefCell::default(),
+            clipboard_watch: RefCell::default(),
             notify,
         });
         this.wire();
@@ -340,6 +346,40 @@ impl Receiving {
         }
     }
 
+    /// Sends the text that is copied here to the computer that streams, which shares it or not as
+    /// its user chose. Text only: it is what both ends always have in common.
+    fn watch_clipboard(self: &Rc<Self>) {
+        let Some(display) = gdk::Display::default() else {
+            return;
+        };
+        let this = Rc::downgrade(self);
+        let id = display.clipboard().connect_changed(move |clipboard| {
+            let (this, clipboard) = (this.clone(), clipboard.clone());
+            glib::spawn_future_local(async move {
+                let Ok(Some(text)) = clipboard.read_text_future().await else {
+                    return;
+                };
+                let Some(this) = this.upgrade() else {
+                    return;
+                };
+                if this.shared_text.borrow().as_deref() == Some(text.as_str()) {
+                    return;
+                }
+                let clip = nib_core::clipboard::Clip {
+                    items: vec![nib_core::clipboard::Item {
+                        mime: nib_core::clipboard::TEXT.to_string(),
+                        data: text.as_str().as_bytes().to_vec(),
+                    }],
+                };
+                let running = this.running.borrow();
+                if let Some(running) = running.as_ref() {
+                    running.receiver.copied(clip);
+                }
+            });
+        });
+        *self.clipboard_watch.borrow_mut() = Some(id);
+    }
+
     fn handle(self: &Rc<Self>, event: Event) {
         match event {
             Event::PairingCode { code, decide } => {
@@ -360,7 +400,17 @@ impl Receiving {
                 self.refresh_computers();
             }
             Event::PairedChanged => self.refresh_computers(),
+            Event::Copied(clip) => {
+                let text = clip
+                    .data_of(nib_core::clipboard::TEXT)
+                    .and_then(|data| std::str::from_utf8(data).ok());
+                if let (Some(text), Some(display)) = (text, gdk::Display::default()) {
+                    *self.shared_text.borrow_mut() = Some(text.to_string());
+                    display.clipboard().set_text(text);
+                }
+            }
             Event::Streaming => {
+                self.watch_clipboard();
                 let this = Rc::downgrade(self);
                 let sender = Rc::downgrade(self);
                 let viewer = Viewer::new(
@@ -382,6 +432,12 @@ impl Receiving {
                 *self.viewer.borrow_mut() = Some(viewer);
             }
             Event::StreamEnded => {
+                if let (Some(id), Some(display)) = (
+                    self.clipboard_watch.borrow_mut().take(),
+                    gdk::Display::default(),
+                ) {
+                    display.clipboard().disconnect(id);
+                }
                 if let Some(viewer) = self.viewer.borrow_mut().take() {
                     viewer.close();
                 }

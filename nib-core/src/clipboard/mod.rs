@@ -26,11 +26,11 @@ const ALLOWED: [&str; 3] = [TEXT, HTML, PNG];
 /// What a portal offers text as, in order of preference.
 /// Offered along with a copy that came from a device, which no content has: it tells the other
 /// bridges that the copy is already being passed on, so they don't read it back from the portal.
-pub(super) const RELAYED: &str = "application/x-nib-clipboard";
+pub const RELAYED: &str = "application/x-nib-clipboard";
 
 /// Whether `data` is what its kind says it is. Text and HTML must be UTF-8 and a PNG must start
 /// like one: what comes from the device is not trusted to be anything in particular.
-pub(super) fn is_valid(mime: &str, data: &[u8]) -> bool {
+pub fn is_valid(mime: &str, data: &[u8]) -> bool {
     match mime {
         TEXT | HTML => std::str::from_utf8(data).is_ok(),
         PNG => data.starts_with(b"\x89PNG\r\n\x1a\n"),
@@ -42,7 +42,7 @@ pub(super) fn is_valid(mime: &str, data: &[u8]) -> bool {
 mod tests {
     #[test]
     fn the_shared_vectors_read_as_their_items_and_write_back_the_same_bytes() {
-        use crate::daemon::test_vectors::{of, unhex};
+        use crate::test_vectors::{of, unhex};
         for v in of("clipboard-ok") {
             let wire = unhex(v[0]);
             let items = v[1]
@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn the_shared_vectors_that_must_be_refused_are() {
-        use crate::daemon::test_vectors::{of, unhex};
+        use crate::test_vectors::{of, unhex};
         for v in of("clipboard-bad") {
             assert!(Clip::read(&mut unhex(v[0]).as_slice()).is_err(), "{}", v[1]);
         }
