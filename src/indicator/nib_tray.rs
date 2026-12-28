@@ -99,7 +99,7 @@ impl ksni::Tray for NibTray {
                     label: stream_label,
                     enabled: true,
                     icon_name: item_icon.into(),
-                    activate: Box::new(move |_| {
+                    activate: Box::new(move |_, _| {
                         let serial = serial_clone.clone();
                         let cb = toggle_cb.clone();
                         cb(serial);
@@ -116,7 +116,7 @@ impl ksni::Tray for NibTray {
             label: i18n::tr("tray_show").into(),
             enabled: true,
             icon_name: "window-pop-out-symbolic".into(),
-            activate: Box::new(move |_| {
+            activate: Box::new(move |_, _| {
                 show_cb();
             }),
             ..Default::default()
@@ -127,7 +127,7 @@ impl ksni::Tray for NibTray {
             label: i18n::tr("tray_quit").into(),
             enabled: true,
             icon_name: "application-exit-symbolic".into(),
-            activate: Box::new(move |_| {
+            activate: Box::new(move |_, _| {
                 q_cb();
             }),
             ..Default::default()
