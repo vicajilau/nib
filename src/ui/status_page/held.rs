@@ -110,7 +110,7 @@ impl ConnectionStatusPage {
             let _guard = TOKIO_RT.enter();
             let daemon = daemons.borrow_mut().remove(&serial);
             if let Some(mut daemon) = daemon {
-                daemon.stop_stream().await;
+                daemon.stop_stream_expecting_return().await;
                 to_restart.borrow_mut().insert(
                     serial,
                     Closed {

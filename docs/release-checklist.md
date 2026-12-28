@@ -63,8 +63,8 @@ Every item says what to do and what should happen.
 - [ ] **Rotate the device**: the picture stays upright. **Minimize Nib and lock the screen**: it goes on.
 - [ ] **Pull the cable out** and put it back, and start the stream again: the call shows black
       meanwhile and the picture comes back by itself.
-- [ ] **Switch it off**, or stop the stream: the notification goes and the camera goes from the list
-      (within a minute after stopping the stream).
+- [ ] **Switch it off**, or stop the stream yourself: the notification goes and the camera goes from the list
+      at once.
 - [ ] **A slow link** (Wi-Fi far from the router): the picture stays in time at a lower quality.
 
 ## Clipboard
