@@ -104,7 +104,7 @@ Each is a pull request that leaves the program working.
 3. **A TLS server and pairing as the device** (done), tested against the computer side the same way.
 4. **A viewer with video only** (done: the receiver in `src/receiver/` listens, pairs, announces itself and decodes the video, and the main window has the switch, the pairing and the list of computers; the picture is shown in a full-screen window, in software)
 5. **Pointer and keys** (done: the mouse in the viewer is a stylus that hovers and touches, and the keys go as keysyms, over the input channel; no scrolling or right button, which the protocol has no packet for)
-6. **Sound and clipboard.**
+6. **Sound and clipboard.** Sound is done (the raw samples the computer serves on the sound port are played with GStreamer's default output); the clipboard is next, and needs its protocol moved into `nib-core` first.
 7. **Discovery and the list**: advertising, and the receiving computer showing up as a device
    in another's list, with the website and README saying so.
 
