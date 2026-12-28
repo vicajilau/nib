@@ -149,7 +149,18 @@ impl ConnectionStatusPage {
         look_again.add_css_class("flat");
         look_again.set_valign(gtk4::Align::Center);
         look_again.set_tooltip_text(Some(i18n::tr("search_again")));
-        look_again.connect_clicked(|_| crate::daemon::wifi::service::look_again());
+        look_again.connect_clicked(|button| {
+            crate::daemon::wifi::service::look_again();
+            // Shows that it is looking: the answers come back in a moment, and the list may
+            // not change at all when nothing was missing.
+            button.set_sensitive(false);
+            button.set_child(Some(&gtk4::Spinner::builder().spinning(true).build()));
+            let button = button.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_secs(3), move || {
+                button.set_icon_name("view-refresh-symbolic");
+                button.set_sensitive(true);
+            });
+        });
         imp.devices_group.set_header_suffix(Some(&look_again));
         imp.device_rows.borrow_mut().push(searching);
 
