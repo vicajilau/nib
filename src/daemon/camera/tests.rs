@@ -380,12 +380,12 @@ fn the_camera_is_listed_as_a_camera_and_gives_pictures_to_whoever_uses_it() {
         .unwrap();
     let pipeline = gstreamer::Pipeline::new();
     pipeline.add_many([&source, &sink]).unwrap();
-    // A program picks the format it reads; this one reads I420.
+    // A program picks the format it reads; this one reads what the camera offers, YUY2.
     let caps = gstreamer::ElementFactory::make("capsfilter")
         .property(
             "caps",
             gstreamer::Caps::builder("video/x-raw")
-                .field("format", "I420")
+                .field("format", "YUY2")
                 .build(),
         )
         .build()
