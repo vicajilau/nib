@@ -1,0 +1,113 @@
+use super::SERVICE;
+use crate::wifi::identity::Fingerprint;
+use mdns_sd::{ServiceDaemon, ServiceInfo};
+use std::collections::HashMap;
+
+/// How a device announces itself on the local network, as the apps do: enough for a paired
+/// computer to recognise it (the start of its fingerprint) and, only while its pairing window is
+/// open, its name, so that the network does not learn the name otherwise.
+pub struct Advertiser {
+    daemon: ServiceDaemon,
+    port: u16,
+    id: String,
+    instance: String,
+    host: String,
+    registered: Option<String>,
+}
+
+/// What the announcement says. The name is only given while pairing.
+pub fn properties(id: &str, pairing_as: Option<&str>) -> HashMap<String, String> {
+    let mut properties = HashMap::from([("id".to_string(), id.to_string())]);
+    if let Some(name) = pairing_as {
+        properties.insert("pair".into(), "1".into());
+        properties.insert("name".into(), name.to_string());
+    }
+    properties
+}
+
+/// The first 16 hex digits of the fingerprint: what is announced as the device's `id`.
+pub fn id_of(fingerprint: &Fingerprint) -> String {
+    fingerprint.to_hex()[..16].to_string()
+}
+
+impl Advertiser {
+    /// Starts announcing a device that listens on `port`.
+    pub fn start(port: u16, fingerprint: &Fingerprint) -> Result<Self, mdns_sd::Error> {
+        let id = id_of(fingerprint);
+        let mut advertiser = Self {
+            daemon: ServiceDaemon::new()?,
+            port,
+            // Two computers on one network must not share an instance name.
+            instance: format!("Nib-{}", &id[..8]),
+            host: format!("nib-{id}.local."),
+            id,
+            registered: None,
+        };
+        advertiser.announce(None)?;
+        Ok(advertiser)
+    }
+
+    /// Announces the device again: with its name while it is pairing (`Some`), without otherwise.
+    pub fn announce(&mut self, pairing_as: Option<&str>) -> Result<(), mdns_sd::Error> {
+        if let Some(old) = self.registered.take() {
+            let _ = self.daemon.unregister(&old);
+        }
+        let info = ServiceInfo::new(
+            SERVICE,
+            &self.instance,
+            &self.host,
+            "",
+            self.port,
+            properties(&self.id, pairing_as),
+        )?
+        .enable_addr_auto();
+        self.registered = Some(info.get_fullname().to_string());
+        self.daemon.register(info)
+    }
+}
+
+impl Drop for Advertiser {
+    fn drop(&mut self) {
+        if let Some(name) = self.registered.take() {
+            let _ = self.daemon.unregister(&name);
+        }
+        let _ = self.daemon.shutdown();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wifi::discovery::Found;
+    use std::net::Ipv4Addr;
+
+    #[test]
+    fn the_name_is_only_announced_while_pairing() {
+        let quiet = properties("0123456789abcdef", None);
+        assert_eq!(quiet.len(), 1);
+        assert_eq!(quiet["id"], "0123456789abcdef");
+        let pairing = properties("0123456789abcdef", Some("My PC"));
+        assert_eq!(pairing["pair"], "1");
+        assert_eq!(pairing["name"], "My PC");
+    }
+
+    #[test]
+    fn what_is_announced_is_what_a_computer_understands() {
+        let fingerprint = Fingerprint([0xab; 32]);
+        let id = id_of(&fingerprint);
+        assert_eq!(id.len(), 16);
+        let props = properties(&id, Some("My PC"));
+        let found = Found::parse(
+            "Nib._nib._tcp.local.",
+            4000,
+            &[Ipv4Addr::new(192, 168, 1, 9)],
+            props.get("id").map(String::as_str),
+            props.get("pair").map(String::as_str),
+            props.get("name").map(String::as_str),
+        )
+        .unwrap();
+        assert!(found.pairing);
+        assert_eq!(found.name.as_deref(), Some("My PC"));
+        assert!(found.claims(&fingerprint.to_hex()));
+    }
+}
