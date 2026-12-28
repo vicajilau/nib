@@ -3,6 +3,11 @@ name: Website
 # Publishes the website, the apt repository and the dnf repository together. A Pages deployment replaces the whole
 # site, so they cannot be deployed separately without one erasing the other. This runs when the
 # site changes on main, when a release is made (called from release.yml) and on demand.
+#
+# The metainfo is not among the paths on purpose: it changes with the release notes, so merging a
+# release would deploy the same commit a second time when its tag is pushed. The second deployment
+# was reported as done, yet the site kept serving the first one, on three releases in a row.
+# The release deploys it alone, with the new packages.
 on:
   push:
     branches: [main]
@@ -10,7 +15,6 @@ on:
       - 'site/**'
       - 'site-src/**'
       - 'scripts/build-site.py'
-      - 'data/dev.victorcarreras.Nib.metainfo.xml'
       - 'scripts/build-apt-repo.sh'
       - 'scripts/build-rpm-repo.sh'
       - 'scripts/rpm-index.html'
