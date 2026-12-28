@@ -25,7 +25,7 @@ use pipeline::{Decoding, Output, Publisher};
 use protocol::{Config, Decoder, FromDevice, ToDevice};
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -39,6 +39,59 @@ pub const MAX_KBPS: u32 = 4_000;
 /// How soon the device may be asked for a key frame again.
 const KEY_FRAME_EVERY: Duration = Duration::from_secs(1);
 
+/// How long the camera is left in place, showing black, after its stream ended, in case the same
+/// device comes back. A call that is using it then goes on with it instead of losing it: a cable
+/// pulled out and put back, or a stream started again, is not the end of the camera.
+const KEEP_FOR: Duration = Duration::from_secs(60);
+
+/// A camera whose stream ended, waiting for its device to come back.
+struct Kept {
+    key: String,
+    publisher: Arc<Publisher>,
+    /// Tells this wait from a later one for the same camera, so that an old timer does not remove
+    /// a newer wait.
+    generation: u64,
+}
+
+static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
+static GENERATION: AtomicU64 = AtomicU64::new(0);
+
+/// Leaves the camera in place for [`KEEP_FOR`], then removes it unless it was taken back.
+fn keep(key: String, publisher: Arc<Publisher>) {
+    let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
+    *lock(&KEPT) = Some(Kept {
+        key,
+        publisher,
+        generation,
+    });
+    thread::spawn(move || {
+        thread::sleep(KEEP_FOR);
+        let mut kept = lock(&KEPT);
+        if kept.as_ref().is_some_and(|k| k.generation == generation) {
+            *kept = None;
+            tracing::info!("Camera removed: its device did not come back");
+        }
+    });
+}
+
+/// The camera left in place for the device with this key, if there is one.
+fn take_kept(key: &str) -> Option<Arc<Publisher>> {
+    let mut kept = lock(&KEPT);
+    if kept.as_ref().is_some_and(|k| k.key == key) {
+        kept.take().map(|k| k.publisher)
+    } else {
+        None
+    }
+}
+
+/// Removes the camera left in place for the device with this key, if there is one.
+fn forget(key: &str) {
+    let mut kept = lock(&KEPT);
+    if kept.as_ref().is_some_and(|k| k.key == key) {
+        *kept = None;
+    }
+}
+
 /// The name of the camera node for the device with this key.
 pub fn node_name(key: &str) -> String {
     format!("{}-camera", crate::daemon::audio::node_name(key))
@@ -46,6 +99,8 @@ pub fn node_name(key: &str) -> String {
 
 /// What the camera is asked to be, as the user chose it and the device allows.
 struct Setup {
+    /// What the camera is left in place under when the stream ends, if it is to be.
+    key: Option<String>,
     facing: Facing,
     config: Config,
     publisher: Arc<Publisher>,
@@ -133,6 +188,7 @@ impl CameraServer {
         cameras: &Cameras,
     ) -> Result<Facing, DaemonError> {
         self.enable_to(
+            Some(node_name),
             || Output::PipeWire {
                 node_name: node_name.to_string(),
                 description: description.to_string(),
@@ -142,8 +198,11 @@ impl CameraServer {
         )
     }
 
+    /// `key` names the camera for [`keep`]: a camera that has one is left in place when the
+    /// server shuts down, and one that was left in place is taken back instead of made again.
     fn enable_to(
         &mut self,
+        key: Option<&str>,
         output: impl FnOnce() -> Output,
         facing: Facing,
         cameras: &Cameras,
@@ -176,8 +235,12 @@ impl CameraServer {
                  or OpenH264 on Fedora)",
             ));
         }
-        let publisher = Publisher::start(output())?;
+        let publisher = match key.and_then(take_kept) {
+            Some(kept) => kept,
+            None => Publisher::start(output())?,
+        };
         *setup = Some(Setup {
+            key: key.map(str::to_string),
             facing,
             config,
             publisher,
@@ -195,16 +258,33 @@ impl CameraServer {
 
     /// Removes the camera and closes the connection to the app, which then stops filming.
     pub fn disable(&mut self) {
+        self.remove(false);
+    }
+
+    /// Takes the camera away, at once or, if `keep_a_while`, after [`KEEP_FOR`] unless the
+    /// device comes back before.
+    fn remove(&mut self, keep_a_while: bool) {
         self.shared.on.store(false, Ordering::SeqCst);
         self.shared.close_client();
-        if lock(&self.shared.setup).take().is_some() {
-            tracing::info!("Camera removed");
+        let Some(setup) = lock(&self.shared.setup).take() else {
+            return;
+        };
+        match setup.key {
+            Some(key) if keep_a_while => {
+                tracing::info!("Camera left in place for a minute, in case its device comes back");
+                keep(key, setup.publisher);
+            }
+            Some(key) => {
+                forget(&key);
+                tracing::info!("Camera removed");
+            }
+            None => tracing::info!("Camera removed"),
         }
     }
 
-    /// Removes the camera and gives the port back.
+    /// Gives the port back. The camera stays a while for a device that comes back.
     pub fn shutdown(&mut self) {
-        self.disable();
+        self.remove(true);
         self.stop.store(true, Ordering::SeqCst);
         if let Some(accept) = self.accept.take() {
             let _ = accept.join();
