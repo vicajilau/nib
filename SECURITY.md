@@ -43,7 +43,9 @@ A report is welcome when it breaks one of these:
 ## What is not
 
 - Someone who already holds a paired device that is unlocked, or who has control of the
-  computer's user account or of `root`: they can use what the pairing allows.
+  computer's user account or of `root`: they can use what the pairing allows. That includes
+  typing and, from a computer that shows the picture, moving the pointer over the whole desktop
+  (see "What a pairing allows" in [the architecture notes](docs/architecture.md)).
 - A network that stops devices from finding each other, which is not a security issue.
 - Problems in GNOME, the portals, PipeWire, GStreamer or another dependency that Nib only uses.
   Please report them to that project, and tell Nib too if its use of them makes things worse;
