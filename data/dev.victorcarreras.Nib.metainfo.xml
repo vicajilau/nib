@@ -158,6 +158,18 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.9.1" date="2026-12-29">
+      <description>
+        <p>The picture now starts on computers whose hardware encoder is there but cannot open, and the pointer over another computer has a speed setting.</p>
+        <ul>
+          <li>When a hardware video encoder is installed but cannot open, as after a graphics driver update that needs a restart, Nib now uses the next one, and the processor as the last, instead of starting a stream that never shows a picture.</li>
+          <li>When the processor encodes the picture, Nib says so once in a notification: it works, but uses more power and may lag.</li>
+          <li>"Pointer speed" in "This computer as a display" makes the pointer over the other computer from half as fast to three times as fast. It applies the next time that computer's screen opens.</li>
+          <li>The main window opens tall enough to show the new row without scrolling.</li>
+          <li>The description of Nib, in the app's entry, the packages and the website, now says that it works with a tablet, a phone or another computer.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-28">
       <description>
         <p>A computer running Nib can now be the display of another one, and the packages are built for ARM64 too.</p>
