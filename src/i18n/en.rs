@@ -114,6 +114,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_front", "Front"),
     ("camera_back", "Back"),
     ("camera_failed", "The tablet couldn't be set up as a camera."),
+    ("software_encoder", "No hardware video encoder works on this computer, so the processor encodes the picture. It works, but uses more power and may lag."),
     ("clipboard_hint", "Text and images; applies from the next start"),
     ("reconnect_hint", "Starts again if its Wi-Fi or cable link drops"),
     ("receive_group_title", "This computer as a display"),

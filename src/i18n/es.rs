@@ -123,6 +123,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_front", "Frontal"),
     ("camera_back", "Trasera"),
     ("camera_failed", "No se pudo configurar la tablet como cámara."),
+    ("software_encoder", "Ningún codificador de vídeo por hardware funciona en este ordenador, así que lo codifica el procesador. Funciona, pero gasta más y puede ir con retraso."),
     ("clipboard_hint", "Texto e imágenes; desde el próximo arranque"),
     ("reconnect_hint", "Arranca de nuevo si se cae su enlace Wi-Fi o por cable"),
     ("receive_group_title", "Este ordenador como pantalla"),

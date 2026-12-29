@@ -4,6 +4,10 @@
 use super::ScreencastPipeline;
 use crate::daemon::bitrate;
 use gstreamer::prelude::*;
+use std::sync::Mutex;
+
+/// The encoder the last pipeline description chose, for the window to say if it is a software one.
+static LAST_PICK: Mutex<Option<&'static str>> = Mutex::new(None);
 
 impl ScreencastPipeline {
     /// Builds `key=value` property assignments for only the properties `element_name` actually
@@ -26,6 +30,17 @@ impl ScreencastPipeline {
     pub fn preferred_encoder() -> &'static str {
         let _ = gstreamer::init();
         Self::pick().0
+    }
+
+    /// Whether the last stream is encoded by the processor, because no hardware encoder was there
+    /// or none could open. False until a stream has been started.
+    pub fn uses_software_encoder() -> bool {
+        let last = LAST_PICK.lock().map(|last| *last).unwrap_or(None);
+        last.is_some_and(Self::is_software)
+    }
+
+    fn is_software(element: &str) -> bool {
+        matches!(element, "x264enc" | "openh264enc")
     }
 
     /// Whether `encoder` (an element with its properties) can encode a picture on this machine.
@@ -127,14 +142,22 @@ impl ScreencastPipeline {
                 continue;
             }
             tracing::info!("Selected {description}");
+            Self::remember(element);
             return (element, format!("{element} name=enc {props}"));
         }
         tracing::info!("Selected OpenH264 Software Encoder (openh264enc)");
+        Self::remember("openh264enc");
         let props = Self::supported_properties(
             "openh264enc",
             &[("gop-size", "30"), ("bitrate", max_bps.as_str())],
         );
         ("openh264enc", format!("openh264enc name=enc {props}"))
+    }
+
+    fn remember(element: &'static str) {
+        if let Ok(mut last) = LAST_PICK.lock() {
+            *last = Some(element);
+        }
     }
 
     /// Constructs GStreamer pipeline string for PipeWire src -> H.264 enc -> AppSink.
@@ -314,6 +337,14 @@ mod tests {
         assert!(desc.contains("width=2560"));
         assert!(desc.contains("height=1600"));
         assert!(desc.contains("pixel-aspect-ratio=1/1"));
+    }
+
+    #[test]
+    fn only_the_encoders_that_run_on_the_processor_count_as_software() {
+        assert!(ScreencastPipeline::is_software("x264enc"));
+        assert!(ScreencastPipeline::is_software("openh264enc"));
+        assert!(!ScreencastPipeline::is_software("nvh264enc"));
+        assert!(!ScreencastPipeline::is_software("vah264enc"));
     }
 
     #[test]
