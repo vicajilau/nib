@@ -36,7 +36,13 @@
 
 Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **Flutter** companion app on the device side, Nib provides a native, seamless experience adhering to the GNOME Human Interface Guidelines (HIG).
 
-> **Status:** Using another GNOME computer as the display is new: it works over Wi-Fi (video, mouse and keyboard, sound and the plain-text clipboard), is off by default, and is in the packages since 0.9.0. Android is fully functional today (video streaming, multitouch, stylus, sound on the device, microphone, camera, typing from the device). The iOS/iPadOS client works too, over Wi-Fi and over the USB cable once the device is paired (through `usbmuxd`, the service Xcode also uses): video, sound, microphone and pairing have been tried on an iPhone against a real host. It is not in the App Store yet, so it is built from source on a Mac. iOS stops the app's server when it goes to the background; the computer notices and, with "Reconnect by itself" on (the default), starts the stream again when you open the app. See [Building & Running](#building--running).
+> **Status**
+>
+> - **Android**: fully working: video, multitouch, stylus, sound on the device, microphone, camera and typing from the device.
+> - **iPhone and iPad**: working over Wi-Fi and over the USB cable once paired (through `usbmuxd`). Video, sound, microphone and pairing have been tried on an iPhone against a real host. It is not in the App Store yet, so it is built from source on a Mac. iOS stops the app's server when it goes to the background; with "Reconnect by itself" on (the default), the computer starts the stream again when you open the app.
+> - **Another computer as the display**: new in 0.9.0. Works over Wi-Fi (video, mouse and keyboard, sound and the plain-text clipboard) and is off by default.
+>
+> To build the apps yourself, see [Building & Running](#building--running).
 
 <p align="center">
   <img src="data/screenshots/main-window.png" width="760" alt="Nib's main window with a connected tablet and its Start Stream button, next to a tablet showing the extended desktop">
@@ -44,56 +50,7 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 
 ---
 
-## Key Features
-
-- **Low-latency video streaming**: Hardware-accelerated H.264 encoding on the host (VA-API / NVENC, with a software fallback) decoded by the device's own video chip (`MediaCodec` on Android, `VideoToolbox` on iOS).
-- **Saves power when nobody is looking**: when the tablet's screen is turned off or another app is in front for more than five seconds, the computer stops capturing and encoding video, and starts again from the moment the screen is back. Sound, microphone and typing keep working meanwhile.
-- **Keeps going when you lock the computer**: locking the screen or putting the computer to sleep ends the stream, because GNOME closes the screen-sharing session. Nib starts it again by itself once you are back and the device is reachable, without new prompts.
-- **Shared clipboard** (off by default): one clipboard for the computer and every connected device, where the last copy anywhere replaces the rest. Copy on the computer and paste on a device, or the other way round: text, formatted text and PNG images, up to 16 MB. It only works while a stream is running, takes effect the next time you start one, and a notification names the device whenever something it copied is pasted on the computer. Android and iOS only let the app that is in front read the clipboard, so copies made on the device while Nib is not on its screen are not seen.
-- **Asks for permission once**: the screen and keyboard permissions GNOME asks for are remembered, so its two dialogs only appear the first time.
-- **Follows the connection**: when the link falls behind, as Wi-Fi often does, Nib drops whole video frames and lowers the quality instead of lagging further, and raises it again when the link clears.
-- **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions: each device gets its own port pair from a pool (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
-- **No display settings to get right**: the stream is always the size of the device's own screen; you only choose between extending the desktop and mirroring it.
-- **Automatic device classification**: Detects whether a connected device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) from the name and screen size the app reports when the device connects.
-- **Touch & stylus**: the tablet is a real multitouch screen to the desktop, so GNOME's own
-  touch handling applies: tap, drag, long press. Multi-finger gestures depend on the device, since
-  many Android tablets keep three-finger swipes for themselves. The stylus
-  acts as a precise pointer; pressure and tilt are not forwarded.
-- **Sound on the tablet**: the device is added to your sound outputs, so you can send any app's audio to it from Settings → Sound. It is on by default and can be switched off in the device's options. Your default output is never changed.
-- **Tablet as a microphone**: what the device's microphone hears becomes a sound input on the computer, which you can pick in Settings → Sound. It is off by default, the device only records while you have it switched on in its options, and the device's screen shows when it is recording.
-- **Tablet as a webcam**: the device's camera, front or back, becomes a camera on the computer that video calls list next to the real ones. It needs no driver and no root, and it is off by default: the device only films while you have it switched on in its options, and it shows a notification and a "Camera on" tag while it does. The iPhone and iPad cannot be a camera yet.
-- **Typing from the device**: the keyboard on the tablet, or a keyboard attached to it, types on the computer. Keys are sent as characters, not positions, so accents and symbols come out right whatever layout the computer has. An extra keys bar adds Esc, Tab, Ctrl, Alt, Shift, Super, arrows and more for shortcuts, and can be hidden.
-- **Another computer as the display** (off by default): the same app can be the screen of a second GNOME computer. Turn on "This computer as a display" in the main window of the one that will show the picture, press Pair there, and pair from the other computer's list as you would a phone (the same six digits on both). The picture opens in a full-screen window (Esc or F11 to leave it); the mouse and keys go back to the computer that is sharing, and so do the sound and, when it is switched on there, plain-text clipboard. It works over Wi-Fi only, decodes in software (it needs a H.264 decoder, `gstreamer1.0-libav` on Ubuntu and Debian), and the pointer works as a mouse does (it moves by amounts, so the trackpad crosses over to the other screens of the sharing computer, and the right button and scrolling work); F8 switches it to pointing at a place on the picture. In the list of the computer that shares, it shows with a computer icon and without camera or microphone options.
-- **Libadwaita toast notifications** for real-time feedback (portal cancellation, connection events, etc.).
-
----
-
-## Architecture
-
-Nib turns the tablet into a display by capturing a virtual monitor on the computer, sending it to the device as H.264 over one multiplexed link (a USB cable or Wi-Fi), and carrying touch, stylus, keys, sound, the microphone and the clipboard back and forth on the same link.
-
-[docs/architecture.md](docs/architecture.md) explains how it is put together, how a stream starts and how the link recovers, and [docs/protocol.md](docs/protocol.md) is the specification of what is sent over it.
-
-### 1. Host application (Linux)
-
-* **Language:** Rust
-* **UI framework:** GTK4 & Libadwaita (`gtk4-rs`, `libadwaita-rs`)
-* **Display server & portals:** Wayland / Mutter via `org.freedesktop.portal.ScreenCast` and `RemoteDesktop`
-* **Video pipeline:** GStreamer (`gstreamer-rs`) with VA-API / NVENC H.264 encoding
-* **Input injection:** Freedesktop RemoteDesktop portal (`ashpd`) and libei (`reis`) — no raw `uinput` access needed. Touch and stylus go through libei; typing goes through a portal session of its own, because the portal won't take key presses on a session that uses libei
-* **Sound:** PipeWire. A virtual output (`pw-record`) sends what is played into it to the device, and a virtual input (`pw-cat`) is fed with what the device's microphone records. Both show in the sound settings with Nib's icon
-* **Camera:** the device codes what its camera films as H.264; the computer decodes it with GStreamer (`avdec_h264` from `gstreamer1.0-libav`, or OpenH264) and publishes it as a PipeWire `Video/Source` node with the role `Camera` (`pipewiresink`), at a fixed 1280×720 and 30 fps so programs never see the size change
-
-### 2. Client application (`nib_client`)
-
-* **Framework:** Flutter (Dart)
-* **Android:** Kotlin plugin using `MediaCodec` + `SurfaceTexture` — implemented and working
-* **iOS / iPadOS:** Swift code in `nib_client/ios/Runner/Nib/`: `VideoToolbox` + `CVPixelBuffer` into a Flutter texture, over Wi-Fi or the USB cable through `usbmuxd`
-* **Protocol:** the video, input and sound sockets are carried over one multiplexed link: the USB accessory pipe (Android), or a TLS 1.3 connection over Wi-Fi or, for an iPhone or iPad, through the cable with `usbmuxd`
-
----
-
-## Distribution & Packaging
+## Install
 
 Nib is installed from a `.deb` package, which also installs the udev rule the USB cable needs. Packages are built for x86-64 (amd64) and for 64-bit ARM (arm64, aarch64), and apt and dnf pick the one that fits the computer. On Debian and Ubuntu, install it from the signed apt repository, and it will be updated along with the rest of the system:
 
@@ -215,6 +172,30 @@ To tell that a cable and a Wi-Fi entry are the same device, Nib learns it the fi
 
 ---
 
+## Key Features
+
+- **Low-latency video streaming**: Hardware-accelerated H.264 encoding on the host (VA-API / NVENC, with a software fallback) decoded by the device's own video chip (`MediaCodec` on Android, `VideoToolbox` on iOS).
+- **Saves power when nobody is looking**: when the tablet's screen is turned off or another app is in front for more than five seconds, the computer stops capturing and encoding video, and starts again from the moment the screen is back. Sound, microphone and typing keep working meanwhile.
+- **Keeps going when you lock the computer**: locking the screen or putting the computer to sleep ends the stream, because GNOME closes the screen-sharing session. Nib starts it again by itself once you are back and the device is reachable, without new prompts.
+- **Shared clipboard** (off by default): one clipboard for the computer and every connected device, where the last copy anywhere replaces the rest. Copy on the computer and paste on a device, or the other way round: text, formatted text and PNG images, up to 16 MB. It only works while a stream is running, takes effect the next time you start one, and a notification names the device whenever something it copied is pasted on the computer. Android and iOS only let the app that is in front read the clipboard, so copies made on the device while Nib is not on its screen are not seen.
+- **Asks for permission once**: the screen and keyboard permissions GNOME asks for are remembered, so its two dialogs only appear the first time.
+- **Follows the connection**: when the link falls behind, as Wi-Fi often does, Nib drops whole video frames and lowers the quality instead of lagging further, and raises it again when the link clears.
+- **Concurrent multi-device support**: Connect several tablets/phones at once without port collisions: each device gets its own port pair from a pool (`6000 + slot * 2` for video, `6001 + slot * 2` for input).
+- **No display settings to get right**: the stream is always the size of the device's own screen; you only choose between extending the desktop and mirroring it.
+- **Automatic device classification**: Detects whether a connected device is a tablet or a phone (`tablet-symbolic` vs `phone-symbolic`) from the name and screen size the app reports when the device connects.
+- **Touch & stylus**: the tablet is a real multitouch screen to the desktop, so GNOME's own
+  touch handling applies: tap, drag, long press. Multi-finger gestures depend on the device, since
+  many Android tablets keep three-finger swipes for themselves. The stylus
+  acts as a precise pointer; pressure and tilt are not forwarded.
+- **Sound on the tablet**: the device is added to your sound outputs, so you can send any app's audio to it from Settings → Sound. It is on by default and can be switched off in the device's options. Your default output is never changed.
+- **Tablet as a microphone**: what the device's microphone hears becomes a sound input on the computer, which you can pick in Settings → Sound. It is off by default, the device only records while you have it switched on in its options, and the device's screen shows when it is recording.
+- **Tablet as a webcam**: the device's camera, front or back, becomes a camera on the computer that video calls list next to the real ones. It needs no driver and no root, and it is off by default: the device only films while you have it switched on in its options, and it shows a notification and a "Camera on" tag while it does. The iPhone and iPad cannot be a camera yet.
+- **Typing from the device**: the keyboard on the tablet, or a keyboard attached to it, types on the computer. Keys are sent as characters, not positions, so accents and symbols come out right whatever layout the computer has. An extra keys bar adds Esc, Tab, Ctrl, Alt, Shift, Super, arrows and more for shortcuts, and can be hidden.
+- **Another computer as the display** (off by default): the same app can be the screen of a second GNOME computer. Turn on "This computer as a display" in the main window of the one that will show the picture, press Pair there, and pair from the other computer's list as you would a phone (the same six digits on both). The picture opens in a full-screen window (Esc or F11 to leave it); the mouse and keys go back to the computer that is sharing, and so do the sound and, when it is switched on there, plain-text clipboard. It works over Wi-Fi only, decodes in software (it needs a H.264 decoder, `gstreamer1.0-libav` on Ubuntu and Debian), and the pointer works as a mouse does (it moves by amounts, so the trackpad crosses over to the other screens of the sharing computer, and the right button and scrolling work); F8 switches it to pointing at a place on the picture. In the list of the computer that shares, it shows with a computer icon and without camera or microphone options.
+- **Libadwaita toast notifications** for real-time feedback (portal cancellation, connection events, etc.).
+
+---
+
 ## Building & Running
 
 ### Host app (Linux)
@@ -259,6 +240,31 @@ flutter run -d <your device>   # signed with your own Apple ID in Xcode (Runner 
 ```
 
 iOS has no counterpart of Android's USB accessory mode, so the computer reaches the device over Wi-Fi, or over the cable through `usbmuxd` once paired: the app also listens on port 6100 of its own loopback interface, which only that tunnel reaches. iOS does not let the app keep serving once it leaves the screen, so keep it open while you use the display. If you switch away, the stream drops and, with "Reconnect by itself" on in the computer's main window, continues when you come back within a minute, with the windows where they were; after a longer absence they are moved to the main monitor and the stream starts again. The first launch asks for local network access, which the computer needs to find the device, and microphone access is asked for only when you make the device a microphone. The native code lives in `nib_client/ios/Runner/Nib/` and mirrors the Android files one by one. Its tests run with `xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner -destination 'platform=iOS Simulator,name=<a simulator>'`.
+
+---
+
+## Architecture
+
+Nib turns a device into a display by capturing a virtual monitor on the computer, sending it to the device as H.264 over one multiplexed link (a USB cable or Wi-Fi), and carrying touch, stylus, keys, sound, the microphone and the clipboard back and forth on the same link.
+
+[docs/architecture.md](docs/architecture.md) explains how it is put together, how a stream starts and how the link recovers, and [docs/protocol.md](docs/protocol.md) is the specification of what is sent over it.
+
+### 1. Host application (Linux)
+
+* **Language:** Rust
+* **UI framework:** GTK4 & Libadwaita (`gtk4-rs`, `libadwaita-rs`)
+* **Display server & portals:** Wayland / Mutter via `org.freedesktop.portal.ScreenCast` and `RemoteDesktop`
+* **Video pipeline:** GStreamer (`gstreamer-rs`) with VA-API / NVENC H.264 encoding
+* **Input injection:** Freedesktop RemoteDesktop portal (`ashpd`) and libei (`reis`) — no raw `uinput` access needed. Touch and stylus go through libei; typing goes through a portal session of its own, because the portal won't take key presses on a session that uses libei
+* **Sound:** PipeWire. A virtual output (`pw-record`) sends what is played into it to the device, and a virtual input (`pw-cat`) is fed with what the device's microphone records. Both show in the sound settings with Nib's icon
+* **Camera:** the device codes what its camera films as H.264; the computer decodes it with GStreamer (`avdec_h264` from `gstreamer1.0-libav`, or OpenH264) and publishes it as a PipeWire `Video/Source` node with the role `Camera` (`pipewiresink`), at a fixed 1280×720 and 30 fps so programs never see the size change
+
+### 2. Client application (`nib_client`)
+
+* **Framework:** Flutter (Dart)
+* **Android:** Kotlin plugin using `MediaCodec` + `SurfaceTexture` — implemented and working
+* **iOS / iPadOS:** Swift code in `nib_client/ios/Runner/Nib/`: `VideoToolbox` + `CVPixelBuffer` into a Flutter texture, over Wi-Fi or the USB cable through `usbmuxd`
+* **Protocol:** the video, input and sound sockets are carried over one multiplexed link: the USB accessory pipe (Android), or a TLS 1.3 connection over Wi-Fi or, for an iPhone or iPad, through the cable with `usbmuxd`
 
 ---
 
