@@ -1,6 +1,6 @@
 {
- "title": "Nib: useu la tauleta o el mòbil Android com a segona pantalla",
- "description": "Nib converteix una tauleta o un mòbil Android en una segona pantalla de baixa latència per al GNOME, amb multitàctil i llapis. Per cable USB o per Wi-Fi xifrat. Lliure i de codi obert.",
+ "title": "Nib: useu una tauleta, un mòbil o un altre ordinador com a segona pantalla",
+ "description": "Nib converteix una tauleta, un mòbil o un altre ordinador en una segona pantalla de baixa latència per al GNOME, amb multitàctil i llapis. Per cable USB o per Wi-Fi xifrat. Lliure i de codi obert.",
  "og_description": "Una segona pantalla de baixa latència per al GNOME, per cable USB o per Wi-Fi xifrat. Lliure i de codi obert.",
  "hero_alt": "Un monitor amb una tauleta al costat que mostra la resta de l'escriptori",
  "copied": "Copiat",
@@ -11,7 +11,7 @@
  "faq": "Preguntes",
  "github": "GitHub",
  "your_tablet_as_a": "La tauleta, com a segona pantalla",
- "nib_turns_an_android": "Nib converteix una tauleta o un mòbil Android en una pantalla addicional per al GNOME, amb multitàctil i llapis. Connecteu un cable o useu el Wi&#8209;Fi.",
+ "nib_turns_an_android": "Nib converteix una tauleta, un mòbil o un altre ordinador en una pantalla addicional per al GNOME, amb multitàctil i llapis. Connecteu un cable o useu el Wi&#8209;Fi.",
  "install_nib": "Instal·la Nib",
  "view_on_github": "Veure a GitHub",
  "free_and_open_source": "Lliure i de codi obert. Per al GNOME a Linux.",

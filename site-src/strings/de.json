@@ -1,6 +1,6 @@
 {
- "title": "Nib: Verwende dein Android-Tablet oder -Smartphone als zweiten Bildschirm",
- "description": "Nib macht ein Android-Tablet oder -Smartphone zu einem zweiten Bildschirm mit geringer Latenz für GNOME, mit Multitouch und Stift. Per USB-Kabel oder verschlüsseltem WLAN. Frei und quelloffen.",
+ "title": "Nib: Verwende ein Tablet, ein Smartphone oder einen anderen Computer als zweiten Bildschirm",
+ "description": "Nib macht ein Tablet, ein Smartphone oder einen anderen Computer zu einem zweiten Bildschirm mit geringer Latenz für GNOME, mit Multitouch und Stift. Per USB-Kabel oder verschlüsseltem WLAN. Frei und quelloffen.",
  "og_description": "Ein zweiter Bildschirm mit geringer Latenz für GNOME, per USB-Kabel oder verschlüsseltem WLAN. Frei und quelloffen.",
  "hero_alt": "Ein Monitor mit einem Tablet daneben, das den Rest des Desktops zeigt",
  "copied": "Kopiert",
@@ -11,7 +11,7 @@
  "faq": "FAQ",
  "github": "GitHub",
  "your_tablet_as_a": "Dein Tablet als zweiter Bildschirm",
- "nib_turns_an_android": "Nib macht ein Android-Tablet oder -Smartphone zu einem zusätzlichen Bildschirm für GNOME, mit Multitouch und Stift. Per Kabel oder über WLAN.",
+ "nib_turns_an_android": "Nib macht ein Tablet, ein Smartphone oder einen anderen Computer zu einem zusätzlichen Bildschirm für GNOME, mit Multitouch und Stift. Per Kabel oder über WLAN.",
  "install_nib": "Nib installieren",
  "view_on_github": "Auf GitHub ansehen",
  "free_and_open_source": "Frei und quelloffen. Für GNOME unter Linux.",

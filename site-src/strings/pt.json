@@ -1,6 +1,6 @@
 {
- "title": "Nib: use seu tablet ou celular Android como segunda tela",
- "description": "O Nib transforma um tablet ou celular Android em uma segunda tela de baixa latência para o GNOME, com multitoque e caneta. Por cabo USB ou Wi-Fi criptografado. Livre e de código aberto.",
+ "title": "Nib: use um tablet, um celular ou outro computador como segunda tela",
+ "description": "O Nib transforma um tablet, um celular ou outro computador em uma segunda tela de baixa latência para o GNOME, com multitoque e caneta. Por cabo USB ou Wi-Fi criptografado. Livre e de código aberto.",
  "og_description": "Uma segunda tela de baixa latência para o GNOME, por cabo USB ou Wi-Fi criptografado. Livre e de código aberto.",
  "hero_alt": "Um monitor com um tablet ao lado, mostrando o restante da área de trabalho",
  "copied": "Copiado",
@@ -11,7 +11,7 @@
  "faq": "Perguntas",
  "github": "GitHub",
  "your_tablet_as_a": "Seu tablet, como segunda tela",
- "nib_turns_an_android": "O Nib transforma um tablet ou celular Android em uma tela extra para o GNOME, com multitoque e caneta. Ligue um cabo ou use o Wi&#8209;Fi.",
+ "nib_turns_an_android": "O Nib transforma um tablet, um celular ou outro computador em uma tela extra para o GNOME, com multitoque e caneta. Ligue um cabo ou use o Wi&#8209;Fi.",
  "install_nib": "Instalar o Nib",
  "view_on_github": "Ver no GitHub",
  "free_and_open_source": "Livre e de código aberto. Para GNOME no Linux.",

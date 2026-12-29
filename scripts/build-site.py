@@ -219,6 +219,24 @@ def render(template, code, tag, direction, strings, page=""):
     return out
 
 
+def sitemap():
+    """Every page of every language, each saying where its translations are."""
+    pages = []
+    for page in ("", CHANGELOG):
+        for code, _, _, _ in LANGUAGES:
+            alternates = "".join(
+                f'<xhtml:link rel="alternate" hreflang="{tag}" href="{url(other, page)}"/>'
+                for other, tag, _, _ in LANGUAGES
+            )
+            alternates += f'<xhtml:link rel="alternate" hreflang="x-default" href="{url("en", page)}"/>'
+            pages.append(f"<url><loc>{url(code, page)}</loc>{alternates}</url>")
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+        'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(pages) + "\n</urlset>\n"
+    )
+
+
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
@@ -234,6 +252,10 @@ def main():
             (target / "index.html").write_text(
                 render(source, code, tag, direction, strings, page), "utf-8"
             )
+    (out / "sitemap.xml").write_text(sitemap(), "utf-8")
+    (out / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n", "utf-8"
+    )
     print(f"Built {len(LANGUAGES)} languages into {out}")
 
 
