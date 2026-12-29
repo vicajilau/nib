@@ -46,7 +46,7 @@ done
     echo "Date: $(date -Ru)"
     echo "Architectures: $(echo $archs)"
     echo "Components: main"
-    echo "Description: Nib, use your Android tablet or phone as a second display"
+    echo "Description: Nib, use a tablet, a phone or another computer as a second display"
     echo "SHA256:"
     for index in "${indexes[@]}"; do
         printf ' %s %d %s\n' \
