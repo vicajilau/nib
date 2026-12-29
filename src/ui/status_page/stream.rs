@@ -205,6 +205,7 @@ impl ConnectionStatusPage {
                             camera: camera_failed,
                         },
                     );
+                    page.report_software_encoder();
                 }
                 Err(e) => {
                     if let Some(page) = self_weak.upgrade() {
@@ -213,6 +214,16 @@ impl ConnectionStatusPage {
                 }
             }
         });
+    }
+
+    /// Says, once per run of the app, that the processor is encoding the picture.
+    fn report_software_encoder(&self) {
+        static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if crate::daemon::screencast::ScreencastPipeline::uses_software_encoder()
+            && !SAID.swap(true, std::sync::atomic::Ordering::Relaxed)
+        {
+            self.notify_user(i18n::tr("software_encoder"), "software-encoder");
+        }
     }
 
     /// Says which of the extras the stream started without: it goes on, only without them.

@@ -120,6 +120,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_front", "前面"),
     ("camera_back", "背面"),
     ("camera_failed", "タブレットをカメラとして設定できませんでした。"),
+    ("software_encoder", "このパソコンではハードウェアの動画エンコーダーが使えないため、プロセッサーが映像をエンコードします。動作しますが、消費電力が増え、遅れることがあります。"),
     ("clipboard_hint", "テキストと画像。次回の開始から有効"),
     ("reconnect_hint", "Wi-Fiまたはケーブルの接続が切れたら自動で再開します"),
     ("receive_group_title", "このパソコンをディスプレイとして使う"),

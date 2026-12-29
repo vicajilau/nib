@@ -126,6 +126,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_front", "Frontal"),
     ("camera_back", "Posterior"),
     ("camera_failed", "No s'ha pogut configurar la tauleta com a càmera."),
+    ("software_encoder", "Cap codificador de vídeo per maquinari funciona en aquest ordinador, així que el processador codifica la imatge. Funciona, però gasta més recursos i pot anar amb retard."),
     ("clipboard_hint", "Text i imatges; des del proper arrencada"),
     ("reconnect_hint", "Arrenca de nou si cau el seu enllaç Wi-Fi o per cable"),
     ("receive_group_title", "Aquest ordinador com a pantalla"),

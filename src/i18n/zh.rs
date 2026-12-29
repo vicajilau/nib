@@ -96,6 +96,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("camera_front", "前置"),
     ("camera_back", "后置"),
     ("camera_failed", "无法将平板电脑设置为摄像头。"),
+    ("software_encoder", "这台电脑上没有可用的硬件视频编码器，因此由处理器编码画面。可以使用，但更耗电，也可能有延迟。"),
     ("clipboard_hint", "文本和图片；下次启动时生效"),
     ("reconnect_hint", "Wi-Fi 或线缆连接断开时自动重新开始"),
     ("receive_group_title", "将此电脑用作显示器"),
