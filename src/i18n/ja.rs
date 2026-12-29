@@ -128,6 +128,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_switch_subtitle", "オンにするまで無効です。ペアリングしたパソコンだけが使えます。"),
     ("receive_pair_title", "パソコンをペアリング"),
     ("receive_pair_subtitle", "次に、相手のパソコンのNibで、このパソコンの横にある「ペアリング」を押します"),
+    ("pointer_speed_title", "ポインターの速度"),
+    ("pointer_speed_subtitle", "もう一方のパソコン上でポインターが動く速さ。次に画面を開いたときから有効です"),
     ("receive_pair_button", "ペアリング"),
     ("receive_pair_waiting", "相手のパソコンを待っています…この状態は2分間続きます"),
     ("receive_computers_title", "この画面を使えるパソコン"),

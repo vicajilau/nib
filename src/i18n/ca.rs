@@ -134,6 +134,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_switch_subtitle", "Apagat fins que l'activis. Només la poden fer servir els ordinadors que aparellis."),
     ("receive_pair_title", "Aparella un ordinador"),
     ("receive_pair_subtitle", "Després, a Nib de l'altre ordinador, prem Aparella al costat d'aquest"),
+    ("pointer_speed_title", "Velocitat del punter"),
+    ("pointer_speed_subtitle", "Com de ràpid es mou el punter sobre l'altre ordinador; val des de la propera vegada que s'obri la seva pantalla"),
     ("receive_pair_button", "Aparella"),
     ("receive_pair_waiting", "Esperant l'altre ordinador… això es manté obert dos minuts"),
     ("receive_computers_title", "Ordinadors que poden fer servir aquesta pantalla"),

@@ -97,10 +97,11 @@ impl NibWindow {
     }
 
     /// Opens the window tall enough to show everything without scrolling, up to most of the
-    /// screen. Room is left for the device rows, which arrive after the window is built.
+    /// screen. Room is left for what arrives after the window is built: the device rows, and the
+    /// pairing and pointer speed rows that show once this computer is made a display.
     fn fit_height_to_content(&self, content: &gtk4::Box) {
         const WIDTH: i32 = 800;
-        const ROOM_FOR_DEVICES: i32 = 160;
+        const ROOM_FOR_DEVICES: i32 = 280;
         const MIN_HEIGHT: i32 = 600;
         let (_, natural, _, _) = content.measure(gtk4::Orientation::Vertical, WIDTH);
         let screen = gtk4::gdk::Display::default()

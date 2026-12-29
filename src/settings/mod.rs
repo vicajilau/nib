@@ -27,6 +27,9 @@ const MEDIUM_GROUP: &str = "preferred-connection";
 const DEVICES_GROUP: &str = "device-ids";
 const RECEIVING_GROUP: &str = "receiving";
 const RECEIVING_KEY: &str = "enabled";
+const POINTER_SPEED_KEY: &str = "pointer-speed";
+/// The slowest and the fastest the pointer over another computer's screen can be made.
+pub const POINTER_SPEED_RANGE: (f64, f64) = (0.5, 3.0);
 /// How the user arranged the screens while each device was the extra screen.
 const ARRANGEMENT_GROUP: &str = "screen-arrangement";
 
@@ -44,6 +47,34 @@ pub fn set_receiving_enabled(enabled: bool) {
     if let Err(e) = set_receiving_enabled_in(&path(), enabled) {
         tracing::warn!("Couldn't remember whether this computer is a display: {e}");
     }
+}
+
+/// How many times faster than the trackpad or mouse moves the pointer goes over the screen of
+/// another computer; 1 when it was never chosen.
+pub fn pointer_speed() -> f64 {
+    pointer_speed_in(&path())
+}
+
+pub fn set_pointer_speed(speed: f64) {
+    if let Err(e) = set_pointer_speed_in(&path(), speed) {
+        tracing::warn!("Couldn't remember the pointer speed: {e}");
+    }
+}
+
+fn pointer_speed_in(path: &Path) -> f64 {
+    existing(path)
+        .double(RECEIVING_GROUP, POINTER_SPEED_KEY)
+        .ok()
+        .filter(|speed| speed.is_finite())
+        .map_or(1.0, |speed| {
+            speed.clamp(POINTER_SPEED_RANGE.0, POINTER_SPEED_RANGE.1)
+        })
+}
+
+fn set_pointer_speed_in(path: &Path, speed: f64) -> Result<(), Box<dyn std::error::Error>> {
+    let file = existing(path);
+    file.set_double(RECEIVING_GROUP, POINTER_SPEED_KEY, speed);
+    write(path, &file)
 }
 
 fn receiving_enabled_in(path: &Path) -> bool {
@@ -405,6 +436,20 @@ mod tests {
             file.string(DEVICES_GROUP, "c10dd0800e5c").unwrap().as_str(),
             "0123456789abcdef"
         );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_pointer_speed_is_remembered_and_kept_within_reason() {
+        let dir = std::env::temp_dir().join(format!("nib-speed-{}", std::process::id()));
+        let path = dir.join("settings.ini");
+        assert_eq!(pointer_speed_in(&path), 1.0);
+        set_pointer_speed_in(&path, 2.0).unwrap();
+        assert_eq!(pointer_speed_in(&path), 2.0);
+        set_pointer_speed_in(&path, 40.0).unwrap();
+        assert_eq!(pointer_speed_in(&path), 3.0);
+        set_pointer_speed_in(&path, 0.0).unwrap();
+        assert_eq!(pointer_speed_in(&path), 0.5);
         let _ = std::fs::remove_dir_all(dir);
     }
 }
