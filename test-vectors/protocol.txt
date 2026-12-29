@@ -11,6 +11,10 @@
 #                   name: touch_down touch_move touch_up stylus_down stylus_move stylus_up
 #                         key_typed key_down key_up visible hidden
 #                   x and y are floats that a 32-bit float holds exactly; a key's keysym is decimal
+#   mouse           <name>  <button or 0>  <dx, or 1 for down and 0 for up>  <dy>  <the 20-byte packet>
+#                   name: move button_down button_up scroll
+#                   Only the computer that shows another one's screen sends these, so the phone
+#                   and tablet apps do not read this kind. The amounts are in pixels.
 #   clipboard-ok    <the whole message>  <mime>=<data>|<mime>=<data>...   (reads as these items,
 #                   and writing these items gives the same bytes)
 #   clipboard-bad   <the whole message>  <why>   (must be refused)
@@ -34,6 +38,12 @@ input	key_typed	0	16785580	0.0	53100000ac200001000000000000000000000000
 input	key_down	0	65507	0.0	53110000e3ff0000000000000000000000000000
 input	key_up	0	65507	0.0	53120000e3ff0000000000000000000000000000
 input	key_typed	0	65293	0.0	531000000dff0000000000000000000000000000
+mouse	move	0	-3.5	12.0	53070000000060c0000040410000000000000000
+mouse	move	0	0.0	-0.25	5307000000000000000080be0000000000000000
+mouse	button_down	1	1	0.0	5308010001000000000000000000000000000000
+mouse	button_up	3	0	0.0	5308030000000000000000000000000000000000
+mouse	button_down	2	1	0.0	5308020001000000000000000000000000000000
+mouse	scroll	0	0.0	-30.0	53090000000000000000f0c10000000000000000
 clipboard-ok	000000200118746578742f706c61696e3b636861727365743d7574662d38000000026869	text/plain;charset=utf-8=6869
 clipboard-ok	0000002b0118746578742f706c61696e3b636861727365743d7574662d380000000d68656c6c6f2c2077c3b6726c64	text/plain;charset=utf-8=68656c6c6f2c2077c3b6726c64
 clipboard-ok	0000001e0118746578742f706c61696e3b636861727365743d7574662d3800000000	text/plain;charset=utf-8=

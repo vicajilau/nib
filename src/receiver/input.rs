@@ -165,6 +165,29 @@ mod tests {
     }
 
     #[test]
+    fn the_viewer_writes_the_shared_mouse_vectors() {
+        use nib_core::test_vectors::{of, unhex};
+        for v in of("mouse") {
+            let input = match v[0] {
+                "move" => Input::Moved {
+                    dx: v[2].parse().unwrap(),
+                    dy: v[3].parse().unwrap(),
+                },
+                "button_down" | "button_up" => Input::Button {
+                    button: v[1].parse().unwrap(),
+                    down: v[0] == "button_down",
+                },
+                "scroll" => Input::Scrolled {
+                    dx: v[2].parse().unwrap(),
+                    dy: v[3].parse().unwrap(),
+                },
+                other => panic!("unknown mouse vector {other}"),
+            };
+            assert_eq!(input.packet().unwrap().to_vec(), unhex(v[4]), "{}", v[0]);
+        }
+    }
+
+    #[test]
     fn a_mouse_moves_by_amounts_and_presses_buttons() {
         let parse = |input: Input| InputEvent::parse(&input.packet().unwrap());
         assert_eq!(

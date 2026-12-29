@@ -22,6 +22,13 @@ Both must stay true when you change the code they describe. In short:
   sound, the microphone, the camera and the clipboard; `hold.rs`, `reconnect/`, `presence/` and `monitor_layout/`
   keep it going through interruptions.
 - `src/ui/` — GTK4/Libadwaita: the main window and its device list (`status_page/`).
+- `nib-core/` — the protocol and the secure link, with nothing of the desktop in it: the
+  multiplexer, TLS and pairing, finding peers on the network, and the messages of the channels.
+  The host and the receiver both use it.
+- `src/receiver/` — this computer as the display of another one: it receives and decodes the
+  video, and sends back the input, the sound and the clipboard. The viewer window is
+  `src/ui/receiving.rs`, and `src/ui/pointer_lock.rs` holds the pointer over it on Wayland.
+  See `docs/linux-client.md`.
 - `src/i18n/` — the app's translations, one file per language, looked up with `tr(key)`; see
   `src/i18n.rs` for why this exists instead of gettext. A new string goes in all of them.
 - `nib_client/` — the Flutter app (`lib/`) and its native halves, which mirror each other:

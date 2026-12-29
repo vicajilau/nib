@@ -126,6 +126,19 @@ Event types: `0x01` touch down, `0x02` touch move, `0x03` touch up, `0x04` stylu
 down, `0x12` key up, `0x20` visibility. A key that is not a character or one of the listed
 keys is dropped by the computer.
 
+A computer that shows another one's screen (see [linux-client.md](linux-client.md)) also drives its
+pointer as a mouse does, with three more event types:
+
+| Type | Meaning | Fields |
+|---|---|---|
+| `0x07` | the pointer moved | `f32` dx at 4..8 and `f32` dy at 8..12, in pixels of the sender's screen |
+| `0x08` | a mouse button | the button at 2..4 (`1` left, `2` middle, `3` right), the byte at 4 is `1` for down and `0` for up |
+| `0x09` | scrolled | `f32` dx and `f32` dy as for `0x07` |
+
+The amounts are bounded (5000 in either direction) and a packet with one that is not a number is
+dropped, as is a button that is not one of the three. The phone and tablet apps do not send these.
+Their vectors are the `mouse` lines of `test-vectors/protocol.txt`.
+
 ### Sound (6002) and microphone (6003)
 
 Raw 16-bit signed samples at 48 kHz: stereo from the computer to the device (sound), mono from

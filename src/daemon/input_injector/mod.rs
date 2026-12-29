@@ -234,6 +234,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn the_shared_mouse_vectors_parse_to_the_events_they_name() {
+        use crate::daemon::test_vectors::{of, unhex};
+        for v in of("mouse") {
+            let packet: [u8; PACKET_LEN] = unhex(v[4]).try_into().unwrap();
+            let expected = match v[0] {
+                "move" => InputEvent::PointerBy {
+                    dx: v[2].parse().unwrap(),
+                    dy: v[3].parse().unwrap(),
+                },
+                "button_down" | "button_up" => InputEvent::PointerButton {
+                    button: v[1].parse().unwrap(),
+                    down: v[0] == "button_down",
+                },
+                "scroll" => InputEvent::Scroll {
+                    dx: v[2].parse().unwrap(),
+                    dy: v[3].parse().unwrap(),
+                },
+                other => panic!("unknown mouse vector {other}"),
+            };
+            assert_eq!(InputEvent::parse(&packet), Some(expected), "{}", v[0]);
+        }
+    }
+
     use super::*;
     use std::time::Duration;
 
