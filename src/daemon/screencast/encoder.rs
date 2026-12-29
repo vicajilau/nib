@@ -21,20 +21,50 @@ impl ScreencastPipeline {
             .join(" ")
     }
 
-    /// The name of the H.264 encoder that will be used, the same one `detect_encoder_pipeline_string`
+    /// The name of the H.264 encoder that will be used, the one `detect_encoder_pipeline_string`
     /// picks, for reports.
     pub fn preferred_encoder() -> &'static str {
         let _ = gstreamer::init();
-        ["nvh264enc", "vah264enc", "vaapih264enc", "x264enc"]
-            .into_iter()
-            .find(|name| gstreamer::ElementFactory::find(name).is_some())
-            .unwrap_or("openh264enc")
+        Self::pick().0
+    }
+
+    /// Whether `encoder` (an element with its properties) can encode a picture on this machine.
+    ///
+    /// A hardware encoder can be there and still fail to open: the NVIDIA kernel module and its
+    /// libraries of different versions after an update, or more sessions open than the card
+    /// allows. It is only found out when it starts, and the capture would then be dead while the
+    /// device waits for a picture that never comes.
+    pub(super) fn can_encode(encoder: &str) -> bool {
+        let description = format!(
+            "videotestsrc num-buffers=3 ! video/x-raw,width=640,height=360 ! videoconvert ! \
+             {encoder} ! fakesink"
+        );
+        let Ok(pipeline) = gstreamer::parse::launch(&description) else {
+            return false;
+        };
+        let worked = pipeline.set_state(gstreamer::State::Playing).is_ok()
+            && pipeline.bus().is_some_and(|bus| {
+                bus.timed_pop_filtered(
+                    gstreamer::ClockTime::from_seconds(3),
+                    &[gstreamer::MessageType::Eos, gstreamer::MessageType::Error],
+                )
+                .is_some_and(|message| matches!(message.view(), gstreamer::MessageView::Eos(_)))
+            });
+        let _ = pipeline.set_state(gstreamer::State::Null);
+        worked
     }
 
     /// Auto-detects and returns configured H.264 encoder string with zero-latency parameters.
     ///
     /// A hardware encoder is preferred when GStreamer has one; x264 is the software fallback.
     pub(super) fn detect_encoder_pipeline_string() -> String {
+        Self::pick().1
+    }
+
+    /// The encoder to use: its element and the pipeline text for it. A hardware one is used only if
+    /// it can encode; if it cannot, the next is tried and the software one comes last.
+    fn pick() -> (&'static str, String) {
+        let _ = gstreamer::init();
         let max = bitrate::MAX_KBPS.to_string();
         let max_bps = (bitrate::MAX_KBPS * 1000).to_string();
         // In order of preference: the element, what to say about picking it, and the properties
@@ -87,18 +117,24 @@ impl ScreencastPipeline {
             ),
         ];
         for (element, description, properties) in candidates {
-            if gstreamer::ElementFactory::find(element).is_some() {
-                tracing::info!("Selected {description}");
-                let props = Self::supported_properties(element, &properties);
-                return format!("{element} name=enc {props}");
+            if gstreamer::ElementFactory::find(element).is_none() {
+                continue;
             }
+            let props = Self::supported_properties(element, &properties);
+            // The software encoder always opens; the ones on the card may not.
+            if element != "x264enc" && !Self::can_encode(&format!("{element} {props}")) {
+                tracing::warn!("{description} is there but cannot encode, trying the next one");
+                continue;
+            }
+            tracing::info!("Selected {description}");
+            return (element, format!("{element} name=enc {props}"));
         }
         tracing::info!("Selected OpenH264 Software Encoder (openh264enc)");
         let props = Self::supported_properties(
             "openh264enc",
             &[("gop-size", "30"), ("bitrate", max_bps.as_str())],
         );
-        format!("openh264enc name=enc {props}")
+        ("openh264enc", format!("openh264enc name=enc {props}"))
     }
 
     /// Constructs GStreamer pipeline string for PipeWire src -> H.264 enc -> AppSink.
