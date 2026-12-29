@@ -10,7 +10,7 @@
  "connect": "连接",
  "faq": "常见问题",
  "github": "GitHub",
- "your_tablet_as_a": "把平板变成第二块屏幕",
+ "your_tablet_as_a": "把你的平板、手机或电脑当作第二块屏幕",
  "nib_turns_an_android": "Nib 可将平板、手机或另一台电脑变成 GNOME 的扩展屏幕，支持多点触控和手写笔。插上数据线，或使用 Wi&#8209;Fi。",
  "install_nib": "安装 Nib",
  "view_on_github": "在 GitHub 上查看",
@@ -30,7 +30,7 @@
  "private_by_design": "默认私密",
  "wi_fi_is_encrypted": "Wi-Fi 使用 TLS 1.3 加密，并绑定到你配对的设备。数据不经过任何服务器，你的电脑也不会开放任何端口。",
  "get_started_in_three": "三步上手",
- "you_need_a_pc": "你需要一台在 Linux 上运行 GNOME 的电脑，以及一台 Android 平板或手机。 iPhone 或 iPad 也可以（见下方的常见问题）。",
+ "you_need_a_pc": "你需要一台在 Linux 上运行 GNOME 的电脑，以及一台 Android 平板或手机。 iPhone、iPad 或另一台运行 Nib 的电脑也可以（见下方）。",
  "install_nib_on_your": "在电脑上安装 Nib",
  "add_the_repository_once": "只需添加一次软件源。之后 Nib 会随系统的其余部分一起更新。支持 x86-64 和 ARM64 电脑。",
  "copy_button": "复制",
@@ -113,5 +113,14 @@
  "computer_display": "把另一台电脑当作显示器",
  "computer_display_text": "把第二台 GNOME 电脑当作屏幕：在那台电脑的 Nib 中打开“将此电脑用作显示器”，像手机一样配对，它的鼠标、键盘、声音和剪贴板就能在第一台上使用。默认关闭，仅限 Wi-Fi。",
  "computer_display_faq": "另一台电脑可以当作显示器吗？",
- "computer_display_answer": "可以，在两台运行 Nib 的 GNOME 电脑之间，通过 Wi-Fi。在要显示画面的那台电脑的主窗口中打开“将此电脑用作显示器”，然后点按“配对”。接着在另一台电脑的列表中配对，并在两边确认相同的六位数字，然后开始串流。画面会在全屏窗口中打开（按 Esc 或 F11 退出），它的鼠标、键盘、声音和纯文本剪贴板会回到共享屏幕的电脑。视频以软件方式解码，因此需要 H.264 解码器（Ubuntu 和 Debian 上是 gstreamer1.0-libav）。默认关闭。"
+ "computer_display_answer": "可以，在两台运行 Nib 的 GNOME 电脑之间，通过 Wi-Fi。在要显示画面的那台电脑的主窗口中打开“将此电脑用作显示器”，然后点按“配对”。接着在另一台电脑的列表中配对，并在两边确认相同的六位数字，然后开始串流。画面会在全屏窗口中打开（按 Esc 或 F11 退出），它的鼠标、键盘、声音和纯文本剪贴板会回到共享屏幕的电脑。视频以软件方式解码，因此需要 H.264 解码器（Ubuntu 和 Debian 上是 gstreamer1.0-libav）。默认关闭。",
+ "hc_title": "把另一台电脑用作屏幕",
+ "hc_sub": "两台装有 Nib 的 GNOME 电脑，在同一个 Wi-Fi 网络中。无需数据线，无需账号。",
+ "hc_s1_title": "在显示画面的电脑上",
+ "hc_s1": "打开 Nib，开启<strong>允许其他电脑使用此屏幕</strong>。然后点按<strong>配对</strong>：它会保持开启两分钟。",
+ "hc_s2_title": "在另一台共享屏幕的电脑上",
+ "hc_s2": "打开 Nib：第一台电脑会以电脑图标显示在列表中。点按它旁边的<strong>配对</strong>，并确认两个屏幕显示相同的六位数字。",
+ "hc_s3_title": "开始投屏",
+ "hc_s3": "像使用其他设备一样点按<strong>开始投屏</strong>。画面会在第一台电脑上全屏打开：按 Esc 或 F11 退出。",
+ "hc_note": "之后，第一台电脑的触控板或鼠标会像鼠标一样移动另一台电脑的指针（在 Wayland 上；按 F8 可切换为指向画面中的某个位置）。按键、声音以及（如已开启的）文本剪贴板也会一并传过去。视频由软件解码，因此需要 H.264 解码器（gstreamer1.0-libav）。"
 }

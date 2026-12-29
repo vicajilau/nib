@@ -10,7 +10,7 @@
  "connect": "Collega",
  "faq": "FAQ",
  "github": "GitHub",
- "your_tablet_as_a": "Il tuo tablet come secondo schermo",
+ "your_tablet_as_a": "Il tuo tablet, telefono o computer, come secondo schermo",
  "nib_turns_an_android": "Nib trasforma un tablet, un telefono o un altro computer in uno schermo aggiuntivo per GNOME, con multitouch e pennino. Collega un cavo o usa il Wi&#8209;Fi.",
  "install_nib": "Installa Nib",
  "view_on_github": "Vedi su GitHub",
@@ -30,7 +30,7 @@
  "private_by_design": "Privato per progetto",
  "wi_fi_is_encrypted": "Il Wi-Fi è cifrato con TLS 1.3 e legato al dispositivo che hai associato. Nulla passa per un server, e il tuo PC non apre alcuna porta.",
  "get_started_in_three": "Inizia in tre passi",
- "you_need_a_pc": "Ti serve un PC con GNOME su Linux e un tablet o telefono Android. Va bene anche un iPhone o un iPad (vedi le domande più in basso).",
+ "you_need_a_pc": "Ti serve un PC con GNOME su Linux e un tablet o telefono Android. Va bene anche un iPhone, un iPad o un altro computer con Nib (vedi più in basso).",
  "install_nib_on_your": "Installa Nib sul PC",
  "add_the_repository_once": "Aggiungi il repository una volta sola. Poi Nib si aggiorna insieme al resto del sistema. Funziona su computer x86-64 e ARM64.",
  "copy_button": "Copia",
@@ -113,5 +113,14 @@
  "computer_display": "Un altro computer come schermo",
  "computer_display_text": "Usa un secondo computer con GNOME come schermo: attiva «Questo computer come schermo» in Nib su quello, abbinalo come un telefono, e il suo mouse, la tastiera, l'audio e gli appunti funzionano sul primo. Disattivato di default, solo via Wi-Fi.",
  "computer_display_faq": "Un altro computer può fare da schermo?",
- "computer_display_answer": "Sì, tra due computer con GNOME che hanno Nib, via Wi-Fi. Su quello che mostrerà l'immagine, attiva «Questo computer come schermo» nella finestra principale e premi Abbina. Poi abbinalo dall'elenco dell'altro computer, confermando le stesse sei cifre su entrambi, e avvia la trasmissione. L'immagine si apre in una finestra a schermo intero (Esc o F11 per uscire), e il suo mouse, la tastiera, l'audio e gli appunti di solo testo tornano al computer che condivide. Il video è decodificato via software, quindi serve un decodificatore H.264 (gstreamer1.0-libav su Ubuntu e Debian). È disattivato di default."
+ "computer_display_answer": "Sì, tra due computer con GNOME che hanno Nib, via Wi-Fi. Su quello che mostrerà l'immagine, attiva «Questo computer come schermo» nella finestra principale e premi Abbina. Poi abbinalo dall'elenco dell'altro computer, confermando le stesse sei cifre su entrambi, e avvia la trasmissione. L'immagine si apre in una finestra a schermo intero (Esc o F11 per uscire), e il suo mouse, la tastiera, l'audio e gli appunti di solo testo tornano al computer che condivide. Il video è decodificato via software, quindi serve un decodificatore H.264 (gstreamer1.0-libav su Ubuntu e Debian). È disattivato di default.",
+ "hc_title": "Usa un altro computer come schermo",
+ "hc_sub": "Due computer con GNOME e Nib sulla stessa rete Wi-Fi. Senza cavo e senza account.",
+ "hc_s1_title": "Sul computer che mostrerà l'immagine",
+ "hc_s1": "Apri Nib e attiva <strong>Lascia che altri computer usino questo schermo</strong>. Poi premi <strong>Associa</strong>: resta aperto per due minuti.",
+ "hc_s2_title": "Sull'altro computer, quello che condivide lo schermo",
+ "hc_s2": "Apri Nib: il primo computer compare nell'elenco con l'icona di un computer. Premi <strong>Associa</strong> accanto e verifica che i due schermi mostrino le stesse sei cifre.",
+ "hc_s3_title": "Avvia la trasmissione",
+ "hc_s3": "Premi <strong>Avvia trasmissione</strong> come con qualsiasi dispositivo. L'immagine si apre a schermo intero sul primo computer: Esc o F11 per uscirne.",
+ "hc_note": "Il trackpad o il mouse del primo computer muove allora il puntatore dell'altro come farebbe un mouse (su Wayland; F8 passa a indicare un punto dell'immagine). Tasti, audio e, se lo attivi, gli appunti di testo vanno con esso. Il video è decodificato via software, quindi serve un decodificatore H.264 (gstreamer1.0-libav)."
 }

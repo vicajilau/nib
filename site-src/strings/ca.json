@@ -10,7 +10,7 @@
  "connect": "Connecta",
  "faq": "Preguntes",
  "github": "GitHub",
- "your_tablet_as_a": "La tauleta, com a segona pantalla",
+ "your_tablet_as_a": "La tauleta, el mòbil o l'ordinador, com a segona pantalla",
  "nib_turns_an_android": "Nib converteix una tauleta, un mòbil o un altre ordinador en una pantalla addicional per al GNOME, amb multitàctil i llapis. Connecteu un cable o useu el Wi&#8209;Fi.",
  "install_nib": "Instal·la Nib",
  "view_on_github": "Veure a GitHub",
@@ -30,7 +30,7 @@
  "private_by_design": "Privat per disseny",
  "wi_fi_is_encrypted": "El Wi-Fi va xifrat amb TLS 1.3 i lligat al dispositiu que heu aparellat. Res passa per cap servidor i el PC no obre cap port.",
  "get_started_in_three": "Comenceu en tres passos",
- "you_need_a_pc": "Necessiteu un PC amb GNOME a Linux, i una tauleta o un mòbil Android. Un iPhone o un iPad també serveix (mira les preguntes més avall).",
+ "you_need_a_pc": "Necessiteu un PC amb GNOME a Linux, i una tauleta o un mòbil Android. Un iPhone, un iPad o un altre ordinador amb Nib també serveix (mira més avall).",
  "install_nib_on_your": "Instal·leu Nib al PC",
  "add_the_repository_once": "Afegiu el repositori una sola vegada. Després, Nib s'actualitza amb la resta del sistema. Funciona en ordinadors x86-64 i ARM64.",
  "copy_button": "Copia",
@@ -113,5 +113,14 @@
  "computer_display": "Un altre ordinador com a pantalla",
  "computer_display_text": "Fes servir un segon ordinador amb GNOME com a pantalla: activa «Aquest ordinador com a pantalla» a Nib allà, emparella'l com un mòbil, i el seu ratolí, teclat, so i porta-retalls funcionen al primer. Desactivat per defecte, només per Wi-Fi.",
  "computer_display_faq": "Pot un altre ordinador fer de pantalla?",
- "computer_display_answer": "Sí, entre dos ordinadors amb GNOME que tinguin Nib, per Wi-Fi. A l'que ha de mostrar la imatge, activa «Aquest ordinador com a pantalla» a la finestra principal i prem Aparella. Després emparella'l des de la llista de l'altre ordinador, confirmant els mateixos sis dígits als dos, i inicia la transmissió. La imatge s'obre en una finestra a pantalla completa (Esc o F11 per sortir), i el seu ratolí, teclat, so i porta-retalls de text pla tornen a l'ordinador que comparteix. Descodifica el vídeo per programari, així que necessita un descodificador H.264 (gstreamer1.0-libav a Ubuntu i Debian). Està desactivat per defecte."
+ "computer_display_answer": "Sí, entre dos ordinadors amb GNOME que tinguin Nib, per Wi-Fi. A l'que ha de mostrar la imatge, activa «Aquest ordinador com a pantalla» a la finestra principal i prem Aparella. Després emparella'l des de la llista de l'altre ordinador, confirmant els mateixos sis dígits als dos, i inicia la transmissió. La imatge s'obre en una finestra a pantalla completa (Esc o F11 per sortir), i el seu ratolí, teclat, so i porta-retalls de text pla tornen a l'ordinador que comparteix. Descodifica el vídeo per programari, així que necessita un descodificador H.264 (gstreamer1.0-libav a Ubuntu i Debian). Està desactivat per defecte.",
+ "hc_title": "Feu servir un altre ordinador com a pantalla",
+ "hc_sub": "Dos ordinadors amb GNOME i Nib a la mateixa xarxa Wi-Fi. Sense cable i sense compte.",
+ "hc_s1_title": "A l'ordinador que mostrarà la imatge",
+ "hc_s1": "Obriu el Nib i activeu <strong>Deixa que altres ordinadors facin servir aquesta pantalla</strong>. Després premeu <strong>Aparella</strong>: queda obert dos minuts.",
+ "hc_s2_title": "A l'altre ordinador, el que comparteix la pantalla",
+ "hc_s2": "Obriu el Nib: el primer ordinador apareix a la llista amb una icona d'ordinador. Premeu <strong>Aparella</strong> al seu costat i comproveu que les dues pantalles mostren els mateixos sis dígits.",
+ "hc_s3_title": "Inicieu la transmissió",
+ "hc_s3": "Premeu <strong>Inicia la transmissió</strong> com amb qualsevol dispositiu. La imatge s'obre a pantalla completa al primer ordinador: Esc o F11 per sortir-ne.",
+ "hc_note": "El trackpad o el ratolí del primer ordinador mou aleshores el punter de l'altre com ho faria un ratolí (a Wayland; F8 canvia a assenyalar un punt de la imatge). Les tecles, el so i, si l'activeu, el porta-retalls de text hi van amb ell. El vídeo es descodifica per programari, així que cal un descodificador H.264 (gstreamer1.0-libav)."
 }

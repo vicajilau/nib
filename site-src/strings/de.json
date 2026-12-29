@@ -10,7 +10,7 @@
  "connect": "Verbinden",
  "faq": "FAQ",
  "github": "GitHub",
- "your_tablet_as_a": "Dein Tablet als zweiter Bildschirm",
+ "your_tablet_as_a": "Dein Tablet, Smartphone oder Computer als zweiter Bildschirm",
  "nib_turns_an_android": "Nib macht ein Tablet, ein Smartphone oder einen anderen Computer zu einem zusätzlichen Bildschirm für GNOME, mit Multitouch und Stift. Per Kabel oder über WLAN.",
  "install_nib": "Nib installieren",
  "view_on_github": "Auf GitHub ansehen",
@@ -30,7 +30,7 @@
  "private_by_design": "Privat von Grund auf",
  "wi_fi_is_encrypted": "WLAN ist mit TLS 1.3 verschlüsselt und an das gekoppelte Gerät gebunden. Nichts läuft über einen Server, und dein PC öffnet keinen Port.",
  "get_started_in_three": "In drei Schritten loslegen",
- "you_need_a_pc": "Du brauchst einen PC mit GNOME unter Linux und ein Android-Tablet oder -Smartphone. Ein iPhone oder iPad funktioniert ebenfalls (siehe die Fragen weiter unten).",
+ "you_need_a_pc": "Du brauchst einen PC mit GNOME unter Linux und ein Android-Tablet oder -Smartphone. Ein iPhone, ein iPad oder ein zweiter Computer mit Nib funktioniert ebenfalls (siehe unten).",
  "install_nib_on_your": "Nib auf dem PC installieren",
  "add_the_repository_once": "Füge das Repository einmal hinzu. Danach wird Nib zusammen mit dem Rest deines Systems aktualisiert. Es läuft auf Rechnern mit x86-64 und ARM64.",
  "copy_button": "Kopieren",
@@ -113,5 +113,14 @@
  "computer_display": "Ein anderer Computer als Bildschirm",
  "computer_display_text": "Nutzen Sie einen zweiten GNOME-Computer als Bildschirm: Aktivieren Sie dort in Nib „Dieser Computer als Bildschirm“, koppeln Sie ihn wie ein Handy, und seine Maus, Tastatur, sein Ton und seine Zwischenablage wirken auf dem ersten. Standardmäßig aus, nur über WLAN.",
  "computer_display_faq": "Kann ein anderer Computer der Bildschirm sein?",
- "computer_display_answer": "Ja, zwischen zwei GNOME-Computern mit Nib, über WLAN. Aktivieren Sie auf dem, der das Bild zeigt, im Hauptfenster „Dieser Computer als Bildschirm“ und drücken Sie Koppeln. Koppeln Sie ihn dann in der Liste des anderen Computers, bestätigen Sie auf beiden dieselben sechs Ziffern und starten Sie die Übertragung. Das Bild öffnet sich in einem Vollbildfenster (Esc oder F11 zum Verlassen), und seine Maus, Tastatur, sein Ton und die Zwischenablage mit reinem Text gehen zurück an den Computer, der teilt. Das Video wird in Software dekodiert, daher ist ein H.264-Decoder nötig (gstreamer1.0-libav unter Ubuntu und Debian). Es ist standardmäßig ausgeschaltet."
+ "computer_display_answer": "Ja, zwischen zwei GNOME-Computern mit Nib, über WLAN. Aktivieren Sie auf dem, der das Bild zeigt, im Hauptfenster „Dieser Computer als Bildschirm“ und drücken Sie Koppeln. Koppeln Sie ihn dann in der Liste des anderen Computers, bestätigen Sie auf beiden dieselben sechs Ziffern und starten Sie die Übertragung. Das Bild öffnet sich in einem Vollbildfenster (Esc oder F11 zum Verlassen), und seine Maus, Tastatur, sein Ton und die Zwischenablage mit reinem Text gehen zurück an den Computer, der teilt. Das Video wird in Software dekodiert, daher ist ein H.264-Decoder nötig (gstreamer1.0-libav unter Ubuntu und Debian). Es ist standardmäßig ausgeschaltet.",
+ "hc_title": "Einen anderen Computer als Bildschirm nutzen",
+ "hc_sub": "Zwei GNOME-Computer mit Nib im selben WLAN. Ohne Kabel, ohne Konto.",
+ "hc_s1_title": "Auf dem Computer, der das Bild zeigt",
+ "hc_s1": "Öffne Nib und schalte <strong>Anderen Computern erlauben, diesen Bildschirm zu nutzen</strong> ein. Drücke dann <strong>Koppeln</strong>: Das bleibt zwei Minuten offen.",
+ "hc_s2_title": "Auf dem anderen Computer, der seinen Bildschirm teilt",
+ "hc_s2": "Öffne Nib: Der erste Computer steht mit einem Computer-Symbol in der Liste. Drücke daneben <strong>Koppeln</strong> und prüfe, dass beide Bildschirme dieselben sechs Ziffern zeigen.",
+ "hc_s3_title": "Starte die Übertragung",
+ "hc_s3": "Drücke <strong>Übertragung starten</strong> wie bei jedem Gerät. Das Bild öffnet sich auf dem ersten Computer im Vollbild: Mit Esc oder F11 verlässt du es.",
+ "hc_note": "Das Trackpad oder die Maus des ersten Computers bewegt dann den Zeiger des anderen wie eine Maus (unter Wayland; mit F8 wechselst du dazu, eine Stelle im Bild anzuzeigen). Tasten, Ton und, falls eingeschaltet, die Text-Zwischenablage gehen mit. Das Video wird in Software dekodiert, daher braucht es einen H.264-Decoder (gstreamer1.0-libav)."
 }

@@ -10,7 +10,7 @@
  "connect": "Conectar",
  "faq": "Preguntas",
  "github": "GitHub",
- "your_tablet_as_a": "Tu tablet, como segunda pantalla",
+ "your_tablet_as_a": "Tu tablet, móvil u ordenador, como segunda pantalla",
  "nib_turns_an_android": "Nib convierte una tablet, un móvil u otro ordenador en una pantalla extra para GNOME, con multitáctil y lápiz. Conéctala con un cable o por Wi&#8209;Fi.",
  "install_nib": "Instalar Nib",
  "view_on_github": "Ver en GitHub",
@@ -30,7 +30,7 @@
  "private_by_design": "Privada por diseño",
  "wi_fi_is_encrypted": "El Wi-Fi va cifrado con TLS 1.3 y ligado al dispositivo que emparejaste. Nada pasa por un servidor, y tu PC no abre ningún puerto.",
  "get_started_in_three": "Empieza en tres pasos",
- "you_need_a_pc": "Necesitas un PC con GNOME en Linux, y una tablet o un móvil Android. Un iPhone o un iPad también sirve (mira las preguntas más abajo).",
+ "you_need_a_pc": "Necesitas un PC con GNOME en Linux, y una tablet o un móvil Android. Un iPhone, un iPad u otro ordenador con Nib también sirve (mira más abajo).",
  "install_nib_on_your": "Instala Nib en tu PC",
  "add_the_repository_once": "Añade el repositorio una sola vez. Después, Nib se actualiza junto con el resto del sistema. Funciona en equipos x86-64 y ARM64.",
  "copy_button": "Copiar",
@@ -113,5 +113,14 @@
  "computer_display": "Otro ordenador como pantalla",
  "computer_display_text": "Usa un segundo ordenador con GNOME como pantalla: activa «Este ordenador como pantalla» en Nib allí, empareja como si fuera un móvil, y su ratón, teclado, sonido y portapapeles funcionan en el primero. Desactivado por defecto, solo por Wi-Fi.",
  "computer_display_faq": "¿Puede otro ordenador hacer de pantalla?",
- "computer_display_answer": "Sí, entre dos ordenadores con GNOME que tengan Nib, por Wi-Fi. En el que va a mostrar la imagen, activa «Este ordenador como pantalla» en la ventana principal y pulsa Emparejar. Después empareja desde la lista del otro ordenador, confirmando los mismos seis dígitos en ambos, e inicia la transmisión. La imagen se abre en una ventana a pantalla completa (Esc o F11 para salir), y su ratón, teclado, sonido y portapapeles de texto plano vuelven al ordenador que comparte. Decodifica el vídeo por software, así que necesita un decodificador H.264 (gstreamer1.0-libav en Ubuntu y Debian). Está desactivado por defecto."
+ "computer_display_answer": "Sí, entre dos ordenadores con GNOME que tengan Nib, por Wi-Fi. En el que va a mostrar la imagen, activa «Este ordenador como pantalla» en la ventana principal y pulsa Emparejar. Después empareja desde la lista del otro ordenador, confirmando los mismos seis dígitos en ambos, e inicia la transmisión. La imagen se abre en una ventana a pantalla completa (Esc o F11 para salir), y su ratón, teclado, sonido y portapapeles de texto plano vuelven al ordenador que comparte. Decodifica el vídeo por software, así que necesita un decodificador H.264 (gstreamer1.0-libav en Ubuntu y Debian). Está desactivado por defecto.",
+ "hc_title": "Usa otro ordenador como pantalla",
+ "hc_sub": "Dos ordenadores con GNOME y Nib en la misma red Wi-Fi. Sin cable y sin cuenta.",
+ "hc_s1_title": "En el ordenador que mostrará la imagen",
+ "hc_s1": "Abre Nib y activa <strong>Dejar que otros ordenadores usen esta pantalla</strong>. Después pulsa <strong>Emparejar</strong>: se queda abierto dos minutos.",
+ "hc_s2_title": "En el otro ordenador, el que comparte su pantalla",
+ "hc_s2": "Abre Nib: el primer ordenador aparece en la lista con un icono de ordenador. Pulsa <strong>Emparejar</strong> a su lado y comprueba que las dos pantallas muestran los mismos seis dígitos.",
+ "hc_s3_title": "Empieza la transmisión",
+ "hc_s3": "Pulsa <strong>Iniciar transmisión</strong> como con cualquier dispositivo. La imagen se abre a pantalla completa en el primer ordenador: Esc o F11 para salir.",
+ "hc_note": "El trackpad o el ratón del primer ordenador mueve entonces el puntero del otro como lo haría un ratón (en Wayland; F8 cambia a señalar un punto de la imagen). Las teclas, el sonido y, si lo activas, el portapapeles de texto van con él. El vídeo se decodifica por software, así que necesita un decodificador H.264 (gstreamer1.0-libav)."
 }
