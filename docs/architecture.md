@@ -92,6 +92,15 @@ what a device advertises over mDNS is only used to learn where to connect. Pairi
 commit-and-reveal exchange that ends in six digits the user compares on both screens
 ([`wifi/pairing.rs`](../nib-core/src/wifi/pairing.rs)).
 
+**What a pairing allows.** A paired device can send input: touch and stylus on its own screen, the
+keys it types, and, from a computer that shows the picture, the pointer's movement, the buttons and
+the scroll. Touch and stylus stay on the device's screen, but the keys and the mouse do not: a
+paired device can use the computer as if it sat at its keyboard and mouse. Pairing is that trust,
+which is why both people confirm the six digits, and why a device that is lost is forgotten from the
+list. The mouse packets are accepted from any paired device and not only from a computer: telling
+them apart would depend on what the device advertises on the network, which is not trusted (above),
+and the keys already give as much.
+
 **Why a token.** The servers listen on loopback, which every program on the computer can
 reach. Each stream has a random 16-byte token that only the multiplexer knows, sent first on
 every connection it makes; a server drops any connection that doesn't ([`auth.rs`](../nib-core/src/auth.rs)).
