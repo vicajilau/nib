@@ -131,6 +131,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_switch_subtitle", "Disattivato finché non lo attivi. Solo i computer che associ possono usarlo."),
     ("receive_pair_title", "Associa un computer"),
     ("receive_pair_subtitle", "Poi, in Nib sull'altro computer, premi Associa accanto a questo"),
+    ("pointer_speed_title", "Velocità del puntatore"),
+    ("pointer_speed_subtitle", "Quanto veloce si muove il puntatore sull'altro computer; vale dalla prossima apertura del suo schermo"),
     ("receive_pair_button", "Associa"),
     ("receive_pair_waiting", "In attesa dell'altro computer… resta aperto per due minuti"),
     ("receive_computers_title", "Computer che possono usare questo schermo"),

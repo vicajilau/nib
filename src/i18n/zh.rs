@@ -104,6 +104,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_switch_subtitle", "开启前保持关闭。只有已配对的电脑可以使用。"),
     ("receive_pair_title", "配对电脑"),
     ("receive_pair_subtitle", "然后在另一台电脑的 Nib 中，点按此电脑旁边的“配对”"),
+    ("pointer_speed_title", "指针速度"),
+    ("pointer_speed_subtitle", "指针在另一台电脑上移动的快慢；下次打开其屏幕时生效"),
     ("receive_pair_button", "配对"),
     ("receive_pair_waiting", "正在等待另一台电脑…此状态将保持两分钟"),
     ("receive_computers_title", "可以使用此屏幕的电脑"),

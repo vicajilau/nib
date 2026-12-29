@@ -131,6 +131,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_switch_subtitle", "Apagado hasta que lo actives. Solo pueden usarla los ordenadores que emparejes."),
     ("receive_pair_title", "Emparejar un ordenador"),
     ("receive_pair_subtitle", "Después, en Nib del otro ordenador, pulsa Emparejar junto a este"),
+    ("pointer_speed_title", "Velocidad del puntero"),
+    ("pointer_speed_subtitle", "Qué tan rápido se mueve el puntero sobre el otro ordenador; vale desde la próxima vez que se abra su pantalla"),
     ("receive_pair_button", "Emparejar"),
     ("receive_pair_waiting", "Esperando al otro ordenador… esto sigue abierto dos minutos"),
     ("receive_computers_title", "Ordenadores que pueden usar esta pantalla"),

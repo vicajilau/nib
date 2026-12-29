@@ -250,6 +250,7 @@ impl Viewer {
         picture.add_controller(scroll);
         // The mouse's motion is asked of the compositor often: what GDK reads for it does not wake
         // anything here.
+        let speed = settings::pointer_speed();
         let (tracked, moves, mouse) = (window.downgrade(), send, relative.clone());
         let held_lock = lock.clone();
         glib::timeout_add_local(Duration::from_millis(4), move || {
@@ -260,8 +261,8 @@ impl Viewer {
                 let (dx, dy) = lock.moved();
                 if mouse.get() && (dx != 0.0 || dy != 0.0) {
                     moves(Input::Moved {
-                        dx: dx as f32,
-                        dy: dy as f32,
+                        dx: (dx * speed) as f32,
+                        dy: (dy * speed) as f32,
                     });
                 }
             }
@@ -339,6 +340,7 @@ pub struct Receiving {
     switch: adw::SwitchRow,
     pair_row: adw::ActionRow,
     pair_button: gtk4::Button,
+    speed_row: adw::SpinRow,
     computers: adw::PreferencesGroup,
     computer_rows: RefCell<Vec<adw::ActionRow>>,
     running: RefCell<Option<Running>>,
@@ -369,6 +371,15 @@ impl Receiving {
         pair_row.set_visible(false);
         group.add(&pair_row);
 
+        let (slowest, fastest) = settings::POINTER_SPEED_RANGE;
+        let speed_row = adw::SpinRow::with_range(slowest, fastest, 0.1);
+        speed_row.set_digits(1);
+        speed_row.set_value(settings::pointer_speed());
+        speed_row.set_title(i18n::tr("pointer_speed_title"));
+        speed_row.set_subtitle(i18n::tr("pointer_speed_subtitle"));
+        speed_row.set_visible(false);
+        group.add(&speed_row);
+
         let computers = adw::PreferencesGroup::new();
         computers.set_title(i18n::tr("receive_computers_title"));
         computers.set_visible(false);
@@ -378,6 +389,7 @@ impl Receiving {
             switch,
             pair_row,
             pair_button,
+            speed_row,
             computers,
             computer_rows: RefCell::default(),
             running: RefCell::default(),
@@ -413,6 +425,9 @@ impl Receiving {
                 this.stop();
             }
         });
+
+        self.speed_row
+            .connect_value_notify(|row| settings::set_pointer_speed(row.value()));
 
         let this = Rc::downgrade(self);
         self.pair_button.connect_clicked(move |_| {
@@ -457,6 +472,7 @@ impl Receiving {
                 settings::set_receiving_enabled(true);
                 self.switch.set_active(true);
                 self.pair_row.set_visible(true);
+                self.speed_row.set_visible(true);
                 self.refresh_computers();
             }
             Err(e) => {
