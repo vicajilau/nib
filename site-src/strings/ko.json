@@ -1,6 +1,6 @@
 {
- "title": "Nib: Android 태블릿이나 휴대폰을 보조 디스플레이로 사용하세요",
- "description": "Nib는 Android 태블릿이나 휴대폰을 GNOME용 저지연 보조 디스플레이로 바꿔 줍니다. 멀티터치와 펜을 지원하며 USB 케이블 또는 암호화된 Wi-Fi로 연결합니다. 무료 오픈 소스.",
+ "title": "Nib: 태블릿, 휴대폰 또는 다른 컴퓨터를 보조 디스플레이로 사용하세요",
+ "description": "Nib는 태블릿, 휴대폰 또는 다른 컴퓨터를 GNOME용 저지연 보조 디스플레이로 바꿔 줍니다. 멀티터치와 펜을 지원하며 USB 케이블 또는 암호화된 Wi-Fi로 연결합니다. 무료 오픈 소스.",
  "og_description": "GNOME용 저지연 보조 디스플레이. USB 케이블 또는 암호화된 Wi-Fi로 연결합니다. 무료 오픈 소스.",
  "hero_alt": "옆에 놓인 태블릿이 나머지 데스크톱을 보여 주는 모니터",
  "copied": "복사됨",
@@ -11,7 +11,7 @@
  "faq": "FAQ",
  "github": "GitHub",
  "your_tablet_as_a": "태블릿을 보조 디스플레이로",
- "nib_turns_an_android": "Nib는 Android 태블릿이나 휴대폰을 GNOME의 추가 화면으로 바꿔 줍니다. 멀티터치와 펜 지원. 케이블을 꽂거나 Wi&#8209;Fi를 사용하세요.",
+ "nib_turns_an_android": "Nib는 태블릿, 휴대폰 또는 다른 컴퓨터를 GNOME의 추가 화면으로 바꿔 줍니다. 멀티터치와 펜 지원. 케이블을 꽂거나 Wi&#8209;Fi를 사용하세요.",
  "install_nib": "Nib 설치",
  "view_on_github": "GitHub에서 보기",
  "free_and_open_source": "무료 오픈 소스. Linux의 GNOME용.",

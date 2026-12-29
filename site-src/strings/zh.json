@@ -1,6 +1,6 @@
 {
- "title": "Nib：把 Android 平板或手机用作第二块屏幕",
- "description": "Nib 可将 Android 平板或手机变成 GNOME 的低延迟第二块屏幕，支持多点触控和手写笔。通过 USB 数据线或加密的 Wi-Fi 连接。自由开源。",
+ "title": "Nib：把平板、手机或另一台电脑用作第二块屏幕",
+ "description": "Nib 可将平板、手机或另一台电脑变成 GNOME 的低延迟第二块屏幕，支持多点触控和手写笔。通过 USB 数据线或加密的 Wi-Fi 连接。自由开源。",
  "og_description": "GNOME 的低延迟第二块屏幕，通过 USB 数据线或加密的 Wi-Fi 连接。自由开源。",
  "hero_alt": "一台显示器，旁边的平板显示着桌面的其余部分",
  "copied": "已复制",
@@ -11,7 +11,7 @@
  "faq": "常见问题",
  "github": "GitHub",
  "your_tablet_as_a": "把平板变成第二块屏幕",
- "nib_turns_an_android": "Nib 可将 Android 平板或手机变成 GNOME 的扩展屏幕，支持多点触控和手写笔。插上数据线，或使用 Wi&#8209;Fi。",
+ "nib_turns_an_android": "Nib 可将平板、手机或另一台电脑变成 GNOME 的扩展屏幕，支持多点触控和手写笔。插上数据线，或使用 Wi&#8209;Fi。",
  "install_nib": "安装 Nib",
  "view_on_github": "在 GitHub 上查看",
  "free_and_open_source": "自由开源。适用于 Linux 上的 GNOME。",

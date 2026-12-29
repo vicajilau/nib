@@ -1,6 +1,6 @@
 {
- "title": "Nib: use your Android tablet or phone as a second display",
- "description": "Nib turns an Android tablet or phone into a low-latency second display for GNOME, with multitouch and stylus. Over a USB cable or encrypted Wi-Fi. Free and open source.",
+ "title": "Nib: use a tablet, a phone or another computer as a second display",
+ "description": "Nib turns a tablet, a phone or another computer into a low-latency second display for GNOME, with multitouch and stylus. Over a USB cable or encrypted Wi-Fi. Free and open source.",
  "og_description": "A low-latency second display for GNOME, over a USB cable or encrypted Wi-Fi. Free and open source.",
  "hero_alt": "A monitor with a tablet beside it, showing the rest of the desktop",
  "copied": "Copied",
@@ -11,7 +11,7 @@
  "faq": "FAQ",
  "github": "GitHub",
  "your_tablet_as_a": "Your tablet, as a second display",
- "nib_turns_an_android": "Nib turns an Android tablet or phone into an extra screen for GNOME, with multitouch and stylus. Plug in a cable or use Wi&#8209;Fi.",
+ "nib_turns_an_android": "Nib turns a tablet, a phone or another computer into an extra screen for GNOME, with multitouch and stylus. Plug in a cable or use Wi&#8209;Fi.",
  "install_nib": "Install Nib",
  "view_on_github": "View on GitHub",
  "free_and_open_source": "Free and open source. For GNOME on Linux.",

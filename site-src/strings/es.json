@@ -1,6 +1,6 @@
 {
- "title": "Nib: usa tu tablet o móvil Android como segunda pantalla",
- "description": "Nib convierte una tablet o un móvil Android en una segunda pantalla de baja latencia para GNOME, con multitáctil y lápiz. Por cable USB o por Wi-Fi cifrado. Libre y de código abierto.",
+ "title": "Nib: usa una tablet, un móvil u otro ordenador como segunda pantalla",
+ "description": "Nib convierte una tablet, un móvil u otro ordenador en una segunda pantalla de baja latencia para GNOME, con multitáctil y lápiz. Por cable USB o por Wi-Fi cifrado. Libre y de código abierto.",
  "og_description": "Una segunda pantalla de baja latencia para GNOME, por cable USB o por Wi-Fi cifrado. Libre y de código abierto.",
  "hero_alt": "Un monitor con una tablet al lado, que muestra el resto del escritorio",
  "copied": "Copiado",
@@ -11,7 +11,7 @@
  "faq": "Preguntas",
  "github": "GitHub",
  "your_tablet_as_a": "Tu tablet, como segunda pantalla",
- "nib_turns_an_android": "Nib convierte una tablet o un móvil Android en una pantalla extra para GNOME, con multitáctil y lápiz. Conéctala con un cable o por Wi&#8209;Fi.",
+ "nib_turns_an_android": "Nib convierte una tablet, un móvil u otro ordenador en una pantalla extra para GNOME, con multitáctil y lápiz. Conéctala con un cable o por Wi&#8209;Fi.",
  "install_nib": "Instalar Nib",
  "view_on_github": "Ver en GitHub",
  "free_and_open_source": "Libre y de código abierto. Para GNOME en Linux.",
