@@ -307,6 +307,21 @@ mod tests {
     }
 
     #[test]
+    fn an_encoder_that_fails_when_it_starts_is_told_from_one_that_works() {
+        init_gst();
+        if gstreamer::ElementFactory::find("videotestsrc").is_none() {
+            eprintln!("skipped: the test source is missing");
+            return;
+        }
+        // Passes the pictures on, as an encoder that opens does.
+        assert!(ScreencastPipeline::can_encode("identity"));
+        // Fails after the first one, as NVENC does when it cannot open a session.
+        assert!(!ScreencastPipeline::can_encode("identity error-after=1"));
+        // An element that is not there.
+        assert!(!ScreencastPipeline::can_encode("no-such-encoder"));
+    }
+
+    #[test]
     fn the_capture_has_a_valve_to_pause_it_with() {
         init_gst();
         let desc = ScreencastPipeline::new(1920, 1200).build_pipeline_desc(Some(1), None);
