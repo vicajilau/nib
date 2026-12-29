@@ -107,11 +107,16 @@ fn listen_to(shared: &Arc<Shared>, mut stream: TcpStream, incoming: Sender<Clip>
     let Ok(mut reader) = stream.try_clone() else {
         return;
     };
-    if stream.write_all(&[SYNCING]).is_err() {
-        return;
-    }
-    if let Some(previous) = lock(&shared.client).replace(stream) {
-        let _ = previous.shutdown(Shutdown::Both);
+    // Greeted and registered under one hold of the lock: a copy sent in between would either find
+    // no connection and be lost, or reach the app before its greeting.
+    {
+        let mut client = lock(&shared.client);
+        if stream.write_all(&[SYNCING]).is_err() {
+            return;
+        }
+        if let Some(previous) = client.replace(stream) {
+            let _ = previous.shutdown(Shutdown::Both);
+        }
     }
     let shared = shared.clone();
     thread::spawn(move || {
