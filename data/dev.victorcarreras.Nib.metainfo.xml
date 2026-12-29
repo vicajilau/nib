@@ -4,34 +4,34 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Nib</name>
-  <summary>Use your Android tablet or phone as a second display</summary>
-  <summary xml:lang="es">Usa tu tablet o móvil Android como segunda pantalla</summary>
-  <summary xml:lang="ca">Useu la tauleta o el mòbil Android com a segona pantalla</summary>
-  <summary xml:lang="fr">Utilisez votre tablette ou téléphone Android comme second écran</summary>
-  <summary xml:lang="de">Verwende dein Android-Tablet oder -Smartphone als zweiten Bildschirm</summary>
-  <summary xml:lang="pt">Use seu tablet ou celular Android como segunda tela</summary>
-  <summary xml:lang="it">Usa il tuo tablet o telefono Android come secondo schermo</summary>
-  <summary xml:lang="ar">استخدم جهازك اللوحي أو هاتفك Android كشاشة ثانية</summary>
-  <summary xml:lang="zh-Hans">把 Android 平板或手机用作第二块屏幕</summary>
-  <summary xml:lang="ja">Android のタブレットやスマートフォンをサブディスプレイとして使う</summary>
-  <summary xml:lang="ru">Используйте планшет или телефон Android как второй экран</summary>
-  <summary xml:lang="ko">Android 태블릿이나 휴대폰을 보조 디스플레이로 사용하세요</summary>
+  <summary>Use a tablet, a phone or another computer as a second display</summary>
+  <summary xml:lang="es">Usa una tablet, un móvil u otro ordenador como segunda pantalla</summary>
+  <summary xml:lang="ca">Useu una tauleta, un mòbil o un altre ordinador com a segona pantalla</summary>
+  <summary xml:lang="fr">Utilisez une tablette, un téléphone ou un autre ordinateur comme second écran</summary>
+  <summary xml:lang="de">Verwende ein Tablet, ein Smartphone oder einen anderen Computer als zweiten Bildschirm</summary>
+  <summary xml:lang="pt">Use um tablet, um celular ou outro computador como segunda tela</summary>
+  <summary xml:lang="it">Usa un tablet, un telefono o un altro computer come secondo schermo</summary>
+  <summary xml:lang="ar">استخدم جهازًا لوحيًا أو هاتفًا أو حاسوبًا آخر كشاشة ثانية</summary>
+  <summary xml:lang="zh-Hans">把平板、手机或另一台电脑用作第二块屏幕</summary>
+  <summary xml:lang="ja">タブレット、スマートフォン、別のパソコンをサブディスプレイに</summary>
+  <summary xml:lang="ru">Используйте планшет, телефон или другой компьютер как второй экран</summary>
+  <summary xml:lang="ko">태블릿, 휴대폰 또는 다른 컴퓨터를 보조 디스플레이로 사용하세요</summary>
   <description>
     <p>
-      Nib turns your Android tablet or phone into a low-latency external display
+      Nib turns a tablet, a phone or another computer into a low-latency second display
       for GNOME, with multitouch and stylus input, over a USB cable or over Wi-Fi.
     </p>
-    <p xml:lang="es">Nib convierte tu tablet o móvil Android en una pantalla externa de baja latencia para GNOME, con entrada multitáctil y de lápiz, por cable USB o por Wi-Fi.</p>
-    <p xml:lang="ca">Nib converteix la tauleta o el mòbil Android en una pantalla externa de baixa latència per al GNOME, amb entrada multitàctil i de llapis, per cable USB o per Wi-Fi.</p>
-    <p xml:lang="fr">Nib transforme votre tablette ou téléphone Android en écran externe à faible latence pour GNOME, avec saisie multitouch et stylet, par câble USB ou en Wi-Fi.</p>
-    <p xml:lang="de">Nib macht dein Android-Tablet oder -Smartphone zu einem externen Bildschirm mit geringer Latenz für GNOME, mit Multitouch- und Stifteingabe, per USB-Kabel oder WLAN.</p>
-    <p xml:lang="pt">O Nib transforma seu tablet ou celular Android em uma tela externa de baixa latência para o GNOME, com entrada multitoque e de caneta, por cabo USB ou Wi-Fi.</p>
-    <p xml:lang="it">Nib trasforma il tuo tablet o telefono Android in uno schermo esterno a bassa latenza per GNOME, con input multitouch e a pennino, tramite cavo USB o Wi-Fi.</p>
-    <p xml:lang="ar">يحوّل Nib جهازك اللوحي أو هاتفك Android إلى شاشة خارجية منخفضة التأخير لسطح مكتب GNOME، مع دعم اللمس المتعدد والقلم، عبر كابل USB أو Wi-Fi.</p>
-    <p xml:lang="zh-Hans">Nib 可将 Android 平板或手机变成 GNOME 的低延迟外接显示器，支持多点触控和手写笔输入，可通过 USB 数据线或 Wi-Fi 连接。</p>
-    <p xml:lang="ja">Nib は、Android のタブレットやスマートフォンを GNOME 用の低遅延な外部ディスプレイに変えます。マルチタッチとペン入力に対応し、USB ケーブルまたは Wi-Fi で接続できます。</p>
-    <p xml:lang="ru">Nib превращает планшет или телефон Android во внешний дисплей с низкой задержкой для GNOME с мультитач-вводом и поддержкой стилуса — по USB-кабелю или по Wi-Fi.</p>
-    <p xml:lang="ko">Nib는 Android 태블릿이나 휴대폰을 GNOME용 저지연 외부 디스플레이로 바꿔 줍니다. 멀티터치와 펜 입력을 지원하며 USB 케이블 또는 Wi-Fi로 연결합니다.</p>
+    <p xml:lang="es">Nib convierte una tablet, un móvil u otro ordenador en una segunda pantalla de baja latencia para GNOME, con multitáctil y lápiz. Por cable USB o por Wi-Fi cifrado.</p>
+    <p xml:lang="ca">Nib converteix una tauleta, un mòbil o un altre ordinador en una segona pantalla de baixa latència per al GNOME, amb multitàctil i llapis. Per cable USB o per Wi-Fi xifrat.</p>
+    <p xml:lang="fr">Nib transforme une tablette, un téléphone ou un autre ordinateur en second écran à faible latence pour GNOME, avec multitouch et stylet. Par câble USB ou Wi-Fi chiffré.</p>
+    <p xml:lang="de">Nib macht ein Tablet, ein Smartphone oder einen anderen Computer zu einem zweiten Bildschirm mit geringer Latenz für GNOME, mit Multitouch und Stift. Per USB-Kabel oder verschlüsseltem WLAN.</p>
+    <p xml:lang="pt">O Nib transforma um tablet, um celular ou outro computador em uma segunda tela de baixa latência para o GNOME, com multitoque e caneta. Por cabo USB ou Wi-Fi criptografado.</p>
+    <p xml:lang="it">Nib trasforma un tablet, un telefono o un altro computer in un secondo schermo a bassa latenza per GNOME, con multitouch e pennino. Tramite cavo USB o Wi-Fi cifrato.</p>
+    <p xml:lang="ar">يحوّل Nib جهازًا لوحيًا أو هاتفًا أو حاسوبًا آخر إلى شاشة ثانية منخفضة التأخير لـ GNOME، مع اللمس المتعدد والقلم. عبر كابل USB أو Wi-Fi مشفّر.</p>
+    <p xml:lang="zh-Hans">Nib 可将平板、手机或另一台电脑变成 GNOME 的低延迟第二块屏幕，支持多点触控和手写笔。通过 USB 数据线或加密的 Wi-Fi 连接。</p>
+    <p xml:lang="ja">Nib は、タブレット、スマートフォン、または別のパソコンを GNOME 用の低遅延なサブディスプレイに変えます。マルチタッチとペンに対応し、USB ケーブルまたは暗号化された Wi-Fi で接続できます。</p>
+    <p xml:lang="ru">Nib превращает планшет, телефон или другой компьютер во второй экран с низкой задержкой для GNOME, с мультитачем и стилусом. По USB-кабелю или по зашифрованному Wi-Fi.</p>
+    <p xml:lang="ko">Nib는 태블릿, 휴대폰 또는 다른 컴퓨터를 GNOME용 저지연 보조 디스플레이로 바꿔 줍니다. 멀티터치와 펜을 지원하며 USB 케이블 또는 암호화된 Wi-Fi로 연결합니다.</p>
     <p>Features:</p>
     <p xml:lang="es">Características:</p>
     <p xml:lang="ca">Característiques:</p>

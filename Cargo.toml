@@ -3,7 +3,7 @@ name = "nib"
 version = "0.9.0"
 edition = "2021"
 authors = ["Victor C. <34163765+vicajilau@users.noreply.github.com>"]
-description = "Use your Android tablet or phone as a second display"
+description = "Use a tablet, a phone or another computer as a second display"
 license = "GPL-3.0-or-later"
 
 [workspace]
@@ -57,7 +57,7 @@ maintainer = "Victor C. <34163765+vicajilau@users.noreply.github.com>"
 section = "gnome"
 priority = "optional"
 extended-description = """\
-Nib turns an Android tablet or phone into a low-latency external display for GNOME, \
+Nib turns a tablet, a phone or another computer into a low-latency second display for GNOME, \
 with multitouch and stylus input, over a USB cable or over an encrypted Wi-Fi connection. \
 The package installs the udev rule that lets the person at the computer reach a device \
 over the cable without USB debugging."""
@@ -82,7 +82,7 @@ assets = [
 # The .rpm package, built with `cargo generate-rpm` after `cargo build --release` (see
 # .github/workflows/release.yml). It holds the same files as the .deb.
 [package.metadata.generate-rpm]
-summary = "Use an Android tablet or phone as a second display for GNOME"
+summary = "Use a tablet, a phone or another computer as a second display for GNOME"
 # It is built on a Debian-based runner, where there is no rpmbuild to find what the binary
 # links against, so the libraries are named here, by soname as rpmbuild would, and the
 # GStreamer plugins it uses by name, which no link-time dependency would pull in.
