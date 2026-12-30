@@ -122,5 +122,6 @@
  "hc_s2": "Öffne Nib: Der erste Computer steht mit einem Computer-Symbol in der Liste. Drücke daneben <strong>Koppeln</strong> und prüfe, dass beide Bildschirme dieselben sechs Ziffern zeigen.",
  "hc_s3_title": "Starte die Übertragung",
  "hc_s3": "Drücke <strong>Übertragung starten</strong> wie bei jedem Gerät. Das Bild öffnet sich auf dem ersten Computer im Vollbild: Mit Esc oder F11 verlässt du es.",
- "hc_note": "Das Trackpad oder die Maus des ersten Computers bewegt dann den Zeiger des anderen wie eine Maus (unter Wayland; mit F8 wechselst du dazu, eine Stelle im Bild anzuzeigen). Tasten, Ton und, falls eingeschaltet, die Text-Zwischenablage gehen mit. Das Video wird in Software dekodiert, daher braucht es einen H.264-Decoder (gstreamer1.0-libav)."
+ "hc_note": "Das Trackpad oder die Maus des ersten Computers bewegt dann den Zeiger des anderen wie eine Maus (unter Wayland; mit F8 wechselst du dazu, eine Stelle im Bild anzuzeigen). Tasten, Ton und, falls eingeschaltet, die Text-Zwischenablage gehen mit. Das Video wird in Software dekodiert, daher braucht es einen H.264-Decoder (gstreamer1.0-libav).",
+ "computer": "Computer"
 }

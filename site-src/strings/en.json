@@ -122,5 +122,6 @@
  "hc_s2": "Open Nib: the first computer is in the list with a computer icon. Press <strong>Pair</strong> next to it and check that both screens show the same six digits.",
  "hc_s3_title": "Start the stream",
  "hc_s3": "Press <strong>Start Stream</strong> as with any device. The picture opens full screen on the first computer: Esc or F11 leaves it.",
- "hc_note": "The trackpad or mouse of the first computer then moves the other one's pointer as a mouse does (on Wayland; F8 switches to pointing at a place on the picture). Keys, sound and, if you switch it on, the text clipboard go with it. The video is decoded in software, so it needs an H.264 decoder (gstreamer1.0-libav)."
+ "hc_note": "The trackpad or mouse of the first computer then moves the other one's pointer as a mouse does (on Wayland; F8 switches to pointing at a place on the picture). Keys, sound and, if you switch it on, the text clipboard go with it. The video is decoded in software, so it needs an H.264 decoder (gstreamer1.0-libav).",
+ "computer": "Computer"
 }

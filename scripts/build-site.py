@@ -204,6 +204,7 @@ def render(template, code, tag, direction, strings, page=""):
         home=link(code, code, page, ""),
         changelog_href=link(code, code, page, CHANGELOG),
         timeline=timeline(strings) if page else "",
+        latest_version=html.escape(releases()[0][0]),
         **release_values(),
     )
     # Attribute values are escaped; body texts are trusted markup written in the JSON files.

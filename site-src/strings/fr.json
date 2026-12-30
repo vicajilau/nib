@@ -122,5 +122,6 @@
  "hc_s2": "Ouvrez Nib : le premier ordinateur apparaît dans la liste avec une icône d'ordinateur. Appuyez sur <strong>Associer</strong> à côté et vérifiez que les deux écrans affichent les mêmes six chiffres.",
  "hc_s3_title": "Lancez la diffusion",
  "hc_s3": "Appuyez sur <strong>Démarrer la diffusion</strong> comme avec n'importe quel appareil. L'image s'ouvre en plein écran sur le premier ordinateur : Échap ou F11 pour en sortir.",
- "hc_note": "Le trackpad ou la souris du premier ordinateur déplace alors le pointeur de l'autre comme le ferait une souris (sous Wayland ; F8 passe au mode où l'on pointe un endroit de l'image). Les touches, le son et, si vous l'activez, le presse-papiers de texte suivent. La vidéo est décodée par logiciel : il faut donc un décodeur H.264 (gstreamer1.0-libav)."
+ "hc_note": "Le trackpad ou la souris du premier ordinateur déplace alors le pointeur de l'autre comme le ferait une souris (sous Wayland ; F8 passe au mode où l'on pointe un endroit de l'image). Les touches, le son et, si vous l'activez, le presse-papiers de texte suivent. La vidéo est décodée par logiciel : il faut donc un décodeur H.264 (gstreamer1.0-libav).",
+ "computer": "Ordinateur"
 }

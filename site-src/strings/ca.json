@@ -122,5 +122,6 @@
  "hc_s2": "Obriu el Nib: el primer ordinador apareix a la llista amb una icona d'ordinador. Premeu <strong>Aparella</strong> al seu costat i comproveu que les dues pantalles mostren els mateixos sis dígits.",
  "hc_s3_title": "Inicieu la transmissió",
  "hc_s3": "Premeu <strong>Inicia la transmissió</strong> com amb qualsevol dispositiu. La imatge s'obre a pantalla completa al primer ordinador: Esc o F11 per sortir-ne.",
- "hc_note": "El trackpad o el ratolí del primer ordinador mou aleshores el punter de l'altre com ho faria un ratolí (a Wayland; F8 canvia a assenyalar un punt de la imatge). Les tecles, el so i, si l'activeu, el porta-retalls de text hi van amb ell. El vídeo es descodifica per programari, així que cal un descodificador H.264 (gstreamer1.0-libav)."
+ "hc_note": "El trackpad o el ratolí del primer ordinador mou aleshores el punter de l'altre com ho faria un ratolí (a Wayland; F8 canvia a assenyalar un punt de la imatge). Les tecles, el so i, si l'activeu, el porta-retalls de text hi van amb ell. El vídeo es descodifica per programari, així que cal un descodificador H.264 (gstreamer1.0-libav).",
+ "computer": "Ordinador"
 }
