@@ -26,7 +26,7 @@ app from the same release), so updating to the newest one is the way to receive 
 ## What is in scope
 
 How Nib is meant to protect the user is described in the
-[README](README.md#over-wi-fi) and in [the architecture notes](docs/architecture.md)
+[Using Nib](docs/usage.md#pairing-and-what-it-protects) and in [the architecture notes](docs/architecture.md)
 ("Who trusts whom" and "Why a token"), and the exact bytes in [the protocol](docs/protocol.md).
 A report is welcome when it breaks one of these:
 
