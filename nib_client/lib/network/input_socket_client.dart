@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../input/key_sink.dart';
+import 'input_packets.dart';
 
 /// Low-latency TCP socket client for transmitting binary input events from mobile device to host daemon.
 class InputSocketClient implements KeySink {
@@ -32,36 +33,6 @@ class InputSocketClient implements KeySink {
 
   /// Returns `true` if the input TCP socket is connected to the host server.
   bool get isConnected => _isConnected;
-
-  /// Serializes an input event into a 20-byte binary packet payload.
-  ///
-  /// ### Packet Binary Layout (20 Bytes Little-Endian)
-  /// - `[0]`: Magic Byte (`0x53` = 'S')
-  /// - `[1]`: Event Type Identifier Code (`eventType`)
-  /// - `[2..4]`: Finger Slot ID or Flags (`slotOrFlags` uint16)
-  /// - `[4..8]`: Parameter 1 (`param1` float32)
-  /// - `[8..12]`: Parameter 2 (`param2` float32)
-  /// - `[12..16]`: Parameter 3 (`param3` float32)
-  /// - `[16..20]`: Parameter 4 (`param4` float32)
-  static Uint8List buildBinaryPacket({
-    required int eventType,
-    int slotOrFlags = 0,
-    double param1 = 0.0,
-    double param2 = 0.0,
-    double param3 = 0.0,
-    double param4 = 0.0,
-  }) {
-    final buffer = Uint8List(20);
-    final byteData = ByteData.sublistView(buffer);
-    byteData.setUint8(0, 0x53); // Magic Byte 'S'
-    byteData.setUint8(1, eventType);
-    byteData.setUint16(2, slotOrFlags, Endian.little);
-    byteData.setFloat32(4, param1, Endian.little);
-    byteData.setFloat32(8, param2, Endian.little);
-    byteData.setFloat32(12, param3, Endian.little);
-    byteData.setFloat32(16, param4, Endian.little);
-    return buffer;
-  }
 
   /// Establishes an asynchronous TCP connection to the host input server, and keeps it up:
   /// if the connection later drops, it is retried with exponential backoff until [disconnect]
@@ -128,21 +99,9 @@ class InputSocketClient implements KeySink {
     double yNorm,
     int pointerId,
   ) {
-    int eventType;
-    switch (action) {
-      case 'DOWN':
-        eventType = 0x01;
-        break;
-      case 'MOVE':
-        eventType = 0x02;
-        break;
-      case 'UP':
-        eventType = 0x03;
-        break;
-      default:
-        return;
-    }
-    final pkt = buildBinaryPacket(
+    final eventType = InputPackets.touchType(action);
+    if (eventType == null) return;
+    final pkt = InputPackets.build(
       eventType: eventType,
       slotOrFlags: pointerId,
       param1: xNorm,
@@ -160,21 +119,9 @@ class InputSocketClient implements KeySink {
     double tiltX = 0.0,
     double tiltY = 0.0,
   }) {
-    int eventType;
-    switch (action) {
-      case 'DOWN':
-        eventType = 0x04;
-        break;
-      case 'MOVE':
-        eventType = 0x05;
-        break;
-      case 'UP':
-        eventType = 0x06;
-        break;
-      default:
-        return;
-    }
-    final pkt = buildBinaryPacket(
+    final eventType = InputPackets.stylusType(action);
+    if (eventType == null) return;
+    final pkt = InputPackets.build(
       eventType: eventType,
       param1: xNorm,
       param2: yNorm,
@@ -184,37 +131,18 @@ class InputSocketClient implements KeySink {
     _sendPacket(pkt);
   }
 
-  /// Event types of a key being typed (pressed and released again), pressed, and released.
-  static const int keyTyped = 0x10;
-  static const int keyDown = 0x11;
-  static const int keyUp = 0x12;
-
-  /// Serializes a key: the [keysym] of a character or key, and what happened to it. Unlike the
-  /// other packets it holds a whole number, since a float cannot hold a Unicode keysym exactly.
-  static Uint8List buildKeyPacket(int keysym, {int eventType = keyTyped}) {
-    final buffer = Uint8List(20);
-    final byteData = ByteData.sublistView(buffer);
-    byteData.setUint8(0, 0x53); // Magic Byte 'S'
-    byteData.setUint8(1, eventType);
-    byteData.setUint32(4, keysym, Endian.little);
-    return buffer;
-  }
-
   /// Types a key on the computer. An older host ignores it.
   @override
-  void sendKey(int keysym) => _sendPacket(buildKeyPacket(keysym));
+  void sendKey(int keysym) => _sendPacket(InputPackets.key(keysym));
 
   /// Holds a key down on the computer until [sendKeyUp].
   @override
   void sendKeyDown(int keysym) =>
-      _sendPacket(buildKeyPacket(keysym, eventType: keyDown));
+      _sendPacket(InputPackets.key(keysym, eventType: InputPackets.keyDown));
 
   @override
   void sendKeyUp(int keysym) =>
-      _sendPacket(buildKeyPacket(keysym, eventType: keyUp));
-
-  /// Event type of the packet that says whether the screen is in view.
-  static const int visibility = 0x20;
+      _sendPacket(InputPackets.key(keysym, eventType: InputPackets.keyUp));
 
   /// Tells the host whether the screen is in view, so it can stop encoding video that nobody
   /// sees and start again, from a key frame, as soon as it is. Hosts that do not know the
@@ -222,7 +150,10 @@ class InputSocketClient implements KeySink {
   void sendVisibility(bool visible) {
     _visible = visible;
     _sendPacket(
-      buildBinaryPacket(eventType: visibility, slotOrFlags: visible ? 1 : 0),
+      InputPackets.build(
+        eventType: InputPackets.visibility,
+        slotOrFlags: visible ? 1 : 0,
+      ),
     );
   }
 
