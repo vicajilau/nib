@@ -9,6 +9,7 @@ import '../network/media_decoder_engine.dart';
 import '../network/wifi_pairing.dart';
 import '../update/update_checker.dart';
 import 'decoder/active_badge.dart';
+import 'decoder/active_badges.dart';
 import 'decoder/active_label.dart';
 import 'decoder/control_button.dart';
 import 'decoder/controls_handle.dart';
@@ -79,6 +80,11 @@ class _DecoderScreenState extends State<DecoderScreen>
   /// The same for the camera.
   final ActiveLabel _cameraLabel = ActiveLabel();
 
+  /// How long each badge stays in the corner after its thing turns on, before it moves to the edge.
+  static const Duration _badgeInCorner = Duration(seconds: 6);
+  final ActiveLabel _micCorner = ActiveLabel(shownFor: _badgeInCorner);
+  final ActiveLabel _cameraCorner = ActiveLabel(shownFor: _badgeInCorner);
+
   @override
   void initState() {
     super.initState();
@@ -96,6 +102,8 @@ class _DecoderScreenState extends State<DecoderScreen>
     _controls.addListener(_redraw);
     _micLabel.addListener(_redraw);
     _cameraLabel.addListener(_redraw);
+    _micCorner.addListener(_redraw);
+    _cameraCorner.addListener(_redraw);
 
     HardwareKeyboard.instance.addHandler(_hardwareKeys.onKey);
     _typing.loadExtraKeysShown();
@@ -170,6 +178,8 @@ class _DecoderScreenState extends State<DecoderScreen>
     _streaming.value = _decoderEngine.isConnected;
     _micLabel.follow(_decoderEngine.isMicActive);
     _cameraLabel.follow(_decoderEngine.isCameraActive);
+    _micCorner.follow(_decoderEngine.isMicActive);
+    _cameraCorner.follow(_decoderEngine.isCameraActive);
     if (mounted) {
       setState(() {});
     }
@@ -224,6 +234,8 @@ class _DecoderScreenState extends State<DecoderScreen>
     _controls.dispose();
     _micLabel.dispose();
     _cameraLabel.dispose();
+    _micCorner.dispose();
+    _cameraCorner.dispose();
     HardwareKeyboard.instance.removeHandler(_hardwareKeys.onKey);
     _hardwareKeys.releaseAll();
     _typing.dispose();
@@ -311,7 +323,11 @@ class _DecoderScreenState extends State<DecoderScreen>
               child: Center(
                 child: _fading(
                   _controlsShown,
-                  ControlsHandle(onTap: _showControls),
+                  ControlsHandle(
+                    onTap: _showControls,
+                    mic: _decoderEngine.isMicActive,
+                    camera: _decoderEngine.isCameraActive,
+                  ),
                   inverse: true,
                 ),
               ),
@@ -328,7 +344,25 @@ class _DecoderScreenState extends State<DecoderScreen>
                   _controlsShown,
                   Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
+                      // What the device is sending, with its words, while the menu is open.
+                      if (_decoderEngine.isMicActive) ...[
+                        ActiveBadge(
+                          icon: Icons.mic,
+                          label: l10n.micActiveLabel,
+                          open: true,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (_decoderEngine.isCameraActive) ...[
+                        ActiveBadge(
+                          icon: Icons.videocam,
+                          label: l10n.cameraActiveLabel,
+                          open: true,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       ControlButton(
                         tooltip: l10n.keyboardTooltip,
                         icon: Icons.keyboard,
@@ -368,28 +402,20 @@ class _DecoderScreenState extends State<DecoderScreen>
               ),
             ),
 
+          // Sound or picture going to the computer is shown in the corner for a while, and then it
+          // flies into the tab on the edge, which shows it from then on.
           if (_decoderEngine.isMicActive || _decoderEngine.isCameraActive)
-            Positioned(
-              top: 24,
-              right: 24,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 8,
-                children: [
-                  if (_decoderEngine.isMicActive)
-                    ActiveBadge(
-                      icon: Icons.mic,
-                      label: AppLocalizations.of(context)!.micActiveLabel,
-                      open: _micLabel.on,
-                    ),
-                  if (_decoderEngine.isCameraActive)
-                    ActiveBadge(
-                      icon: Icons.videocam,
-                      label: AppLocalizations.of(context)!.cameraActiveLabel,
-                      open: _cameraLabel.on,
-                    ),
-                ],
-              ),
+            ActiveBadges(
+              mic: _decoderEngine.isMicActive,
+              camera: _decoderEngine.isCameraActive,
+              micOpen: _micLabel.on,
+              cameraOpen: _cameraLabel.on,
+              micLabel: l10n.micActiveLabel,
+              cameraLabel: l10n.cameraActiveLabel,
+              docked: !(_micCorner.on || _cameraCorner.on),
+              // The tab is centred above the controls' room, and that is where they go.
+              dockedCenter:
+                  (MediaQuery.sizeOf(context).height - controlsBottom) / 2,
             ),
 
           if (_showTouchGuide)
