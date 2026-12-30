@@ -123,5 +123,11 @@
  "hc_s3_title": "Avvia la trasmissione",
  "hc_s3": "Premi <strong>Avvia trasmissione</strong> come con qualsiasi dispositivo. L'immagine si apre a schermo intero sul primo computer: Esc o F11 per uscirne.",
  "hc_note": "Il trackpad o il mouse del primo computer muove allora il puntatore dell'altro come farebbe un mouse (su Wayland; F8 passa a indicare un punto dell'immagine). Tasti, audio e, se lo attivi, gli appunti di testo vanno con esso. Il video è decodificato via software, quindi serve un decodificatore H.264 (gstreamer1.0-libav).",
- "computer": "Computer"
+ "computer": "Computer",
+ "faq_black": "La trasmissione parte ma l'immagine resta nera.",
+ "faq_black_answer": "Un codificatore video hardware può essere installato e non riuscire comunque ad aprirsi, per esempio dopo un aggiornamento del driver grafico che richiede un riavvio. Nib ora prova da solo il codificatore successivo, fino al processore, e lo segnala con una notifica. Se l'immagine resta nera, riavvia il computer.",
+ "faq_decoder": "Lo schermo dell'altro computer non compare, o Nib chiede un decodificatore.",
+ "faq_decoder_answer": "Mostrare lo schermo di un altro computer decodifica il video sul processore e richiede un decodificatore H.264: su Ubuntu e Debian installa gstreamer1.0-libav. Senza, Nib lascia l'interruttore spento e ne spiega il motivo.",
+ "faq_pointer": "Come recupero il puntatore dall'altro computer?",
+ "faq_pointer_answer": "Premi F8: il puntatore viene rilasciato e indica invece un punto dell'immagine. Esc o F11 esce dallo schermo intero e chiudere la finestra termina la trasmissione."
 }

@@ -123,5 +123,11 @@
  "hc_s3_title": "Inicie a transmissão",
  "hc_s3": "Toque em <strong>Iniciar transmissão</strong> como em qualquer dispositivo. A imagem abre em tela cheia no primeiro computador: Esc ou F11 para sair.",
  "hc_note": "O trackpad ou o mouse do primeiro computador passa a mover o ponteiro do outro como um mouse (no Wayland; F8 muda para apontar um lugar da imagem). As teclas, o som e, se você ativar, a área de transferência de texto vão junto. O vídeo é decodificado por software, então é preciso um decodificador H.264 (gstreamer1.0-libav).",
- "computer": "Computador"
+ "computer": "Computador",
+ "faq_black": "A transmissão começa mas a imagem continua preta.",
+ "faq_black_answer": "Um codificador de vídeo por hardware pode estar instalado e mesmo assim não abrir, por exemplo depois de atualizar o driver gráfico sem reiniciar. O Nib agora experimenta sozinho o codificador seguinte, até ao processador, e avisa numa notificação. Se a imagem continuar preta, reinicie o computador.",
+ "faq_decoder": "O ecrã do outro computador não aparece, ou o Nib pede um descodificador.",
+ "faq_decoder_answer": "Mostrar o ecrã de outro computador descodifica o vídeo no processador, e isso precisa de um descodificador H.264: no Ubuntu e no Debian, instale gstreamer1.0-libav. Sem ele, o Nib deixa o interruptor desligado e diz porquê.",
+ "faq_pointer": "Como recupero o ponteiro do outro computador?",
+ "faq_pointer_answer": "Prima F8: o ponteiro é libertado e passa a apontar para um ponto da imagem. Esc ou F11 sai do ecrã inteiro, e fechar a janela termina a transmissão."
 }

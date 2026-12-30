@@ -123,5 +123,11 @@
  "hc_s3_title": "Lancez la diffusion",
  "hc_s3": "Appuyez sur <strong>Démarrer la diffusion</strong> comme avec n'importe quel appareil. L'image s'ouvre en plein écran sur le premier ordinateur : Échap ou F11 pour en sortir.",
  "hc_note": "Le trackpad ou la souris du premier ordinateur déplace alors le pointeur de l'autre comme le ferait une souris (sous Wayland ; F8 passe au mode où l'on pointe un endroit de l'image). Les touches, le son et, si vous l'activez, le presse-papiers de texte suivent. La vidéo est décodée par logiciel : il faut donc un décodeur H.264 (gstreamer1.0-libav).",
- "computer": "Ordinateur"
+ "computer": "Ordinateur",
+ "faq_black": "La diffusion démarre mais l'image reste noire.",
+ "faq_black_answer": "Un encodeur vidéo matériel peut être installé sans pouvoir s'ouvrir, par exemple après une mise à jour du pilote graphique qui demande un redémarrage. Nib essaie maintenant lui-même l'encodeur suivant, jusqu'au processeur, et le signale dans une notification. Si l'image reste noire, redémarrez l'ordinateur.",
+ "faq_decoder": "L'écran de l'autre ordinateur ne s'affiche pas, ou Nib demande un décodeur.",
+ "faq_decoder_answer": "Afficher l'écran d'un autre ordinateur décode la vidéo sur le processeur, ce qui demande un décodeur H.264 : sur Ubuntu et Debian, installez gstreamer1.0-libav. Sans lui, Nib laisse l'interrupteur désactivé et en donne la raison.",
+ "faq_pointer": "Comment récupérer le pointeur de l'autre ordinateur ?",
+ "faq_pointer_answer": "Appuyez sur F8 : le pointeur est libéré et désigne à la place un endroit de l'image. Échap ou F11 quitte le plein écran, et fermer la fenêtre met fin à la diffusion."
 }

@@ -123,5 +123,11 @@
  "hc_s3_title": "Empieza la transmisión",
  "hc_s3": "Pulsa <strong>Iniciar transmisión</strong> como con cualquier dispositivo. La imagen se abre a pantalla completa en el primer ordenador: Esc o F11 para salir.",
  "hc_note": "El trackpad o el ratón del primer ordenador mueve entonces el puntero del otro como lo haría un ratón (en Wayland; F8 cambia a señalar un punto de la imagen). Las teclas, el sonido y, si lo activas, el portapapeles de texto van con él. El vídeo se decodifica por software, así que necesita un decodificador H.264 (gstreamer1.0-libav).",
- "computer": "Ordenador"
+ "computer": "Ordenador",
+ "faq_black": "La transmisión empieza pero la imagen sigue negra.",
+ "faq_black_answer": "Un codificador de vídeo por hardware puede estar instalado y aun así no abrir, por ejemplo tras actualizar el driver gráfico sin reiniciar. Nib ahora prueba el siguiente codificador por sí mismo, hasta el procesador, y lo avisa en una notificación. Si la imagen sigue negra, reinicia el ordenador.",
+ "faq_decoder": "La pantalla del otro ordenador no se ve, o Nib pide un decodificador.",
+ "faq_decoder_answer": "Mostrar la pantalla de otro ordenador decodifica el vídeo en el procesador, y eso necesita un decodificador H.264: en Ubuntu y Debian, instala gstreamer1.0-libav. Sin él, Nib deja el interruptor apagado y dice por qué.",
+ "faq_pointer": "¿Cómo recupero el puntero del otro ordenador?",
+ "faq_pointer_answer": "Pulsa F8: el puntero se libera y pasa a señalar un punto de la imagen. Esc o F11 salen de pantalla completa, y cerrar la ventana termina la transmisión."
 }
