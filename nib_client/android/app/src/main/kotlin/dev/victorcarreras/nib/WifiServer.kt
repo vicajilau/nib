@@ -12,7 +12,6 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLServerSocket
 import javax.net.ssl.SSLSocket
@@ -53,7 +52,7 @@ class WifiServer(
     private val appContext = context.applicationContext
     private val trusted = TrustedComputers(appContext)
     private val nsd = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
-    private val windowOpen = AtomicBoolean(false)
+    private val window = PairingWindow()
     private val handshakes = HandshakeLimiter(MAX_PENDING)
     private val timers = Executors.newSingleThreadScheduledExecutor()
     private var windowTimer: ScheduledFuture<*>? = null
@@ -108,7 +107,7 @@ class WifiServer(
 
     /** Lets one new computer pair during the next two minutes. */
     fun openPairingWindow() {
-        windowOpen.set(true)
+        window.open()
         windowTimer?.cancel(false)
         windowTimer = timers.schedule({ closePairingWindow() }, 120, TimeUnit.SECONDS)
         refreshAdvertisement()
@@ -116,7 +115,7 @@ class WifiServer(
 
     fun closePairingWindow() {
         windowTimer?.cancel(false)
-        if (windowOpen.getAndSet(false)) refreshAdvertisement()
+        if (window.close()) refreshAdvertisement()
     }
 
     /** Announce this device on the local network, only while the app is in the foreground. */
@@ -139,7 +138,7 @@ class WifiServer(
             // Enough for a paired computer to recognise this device. The name is only shown
             // while the user is pairing, so the network doesn't learn it otherwise.
             setAttribute("id", DeviceDescription.id())
-            if (windowOpen.get()) {
+            if (window.isOpen) {
                 setAttribute("pair", "1")
                 setAttribute("name", DeviceDescription.name())
             }
@@ -197,24 +196,17 @@ class WifiServer(
         }
     }
 
-    /** Tells the computer whether it may go on. Anything but [ACCEPTED] ends the connection. */
+    /** Tells the computer whether it may go on. Anything but [ConnectionPolicy.ACCEPTED] ends the connection. */
     private fun answer(socket: SSLSocket, status: Int): Boolean {
         socket.outputStream.write(status)
         socket.outputStream.flush()
-        if (status != ACCEPTED) runCatching { socket.close() }
-        return status == ACCEPTED
+        if (status != ConnectionPolicy.ACCEPTED) runCatching { socket.close() }
+        return status == ConnectionPolicy.ACCEPTED
     }
 
     private fun stream(socket: SSLSocket, peerHex: String) {
-        if (!trusted.contains(peerHex)) {
-            answer(socket, REFUSED)
-            return
-        }
-        if (linkIsUp()) {
-            answer(socket, BUSY)
-            return
-        }
-        answer(socket, ACCEPTED)
+        val status = ConnectionPolicy.forStream(trusted.contains(peerHex), linkIsUp())
+        if (!answer(socket, status)) return
         socket.soTimeout = 0
         val bridge = LinkBridge(
             input = socket.inputStream,
@@ -231,7 +223,7 @@ class WifiServer(
 
     /** The computer asks whether it is still paired with this device; nothing else happens. */
     private fun probe(socket: SSLSocket, peerHex: String) {
-        answer(socket, if (trusted.contains(peerHex)) ACCEPTED else REFUSED)
+        answer(socket, ConnectionPolicy.forProbe(trusted.contains(peerHex)))
         runCatching { socket.close() }
     }
 
@@ -240,24 +232,23 @@ class WifiServer(
      * handshake already proved who is asking, and nobody else's entry is touched.
      */
     private fun forgetPeer(socket: SSLSocket, peerHex: String) {
-        if (trusted.contains(peerHex)) {
+        val status = ConnectionPolicy.forForget(trusted.contains(peerHex))
+        if (status == ConnectionPolicy.ACCEPTED) {
             trusted.remove(peerHex)
             listener.onPairedChanged()
-            answer(socket, ACCEPTED)
-        } else {
-            answer(socket, REFUSED)
         }
+        answer(socket, status)
         runCatching { socket.close() }
     }
 
     private fun pair(socket: SSLSocket, peer: X509Certificate, peerHex: String, input: DataInputStream) {
         // One attempt per window: whoever gets here first uses it up.
-        if (!windowOpen.compareAndSet(true, false)) {
-            answer(socket, REFUSED)
+        if (!window.use()) {
+            answer(socket, ConnectionPolicy.REFUSED)
             return
         }
         refreshAdvertisement()
-        answer(socket, ACCEPTED)
+        answer(socket, ConnectionPolicy.ACCEPTED)
         var success = false
         try {
             socket.soTimeout = PAIRING_TIMEOUT_MS
@@ -286,9 +277,6 @@ class WifiServer(
         const val PURPOSE_PAIR = 2
         const val PURPOSE_FORGET = 3
         const val PURPOSE_PROBE = 4
-        const val REFUSED = 0
-        const val ACCEPTED = 1
-        const val BUSY = 2
         const val MAX_PENDING = 4
         const val HANDSHAKE_TIMEOUT_MS = 10_000
         const val PAIRING_TIMEOUT_MS = 150_000
