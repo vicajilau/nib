@@ -99,4 +99,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_code_body", "Compare-o com o código no ecrã do outro computador. Emparelhe apenas se forem idênticos."),
     ("receive_needs_decoder", "Este computador precisa de um descodificador H.264 para mostrar o outro ecrã. Instale o gstreamer1.0-libav (ou o plugin OpenH264)."),
     ("receive_unavailable", "Este computador não conseguiu ficar à escuta de outros computadores."),
+    ("a11y_forget", "Esquecer {}"),
+    ("a11y_replace", "Substituir o emparelhamento de {}"),
+    ("a11y_start", "Iniciar a transmissão de {}"),
+    ("a11y_stop", "Parar a transmissão de {}"),
+    ("a11y_pair", "Emparelhar {}"),
+    ("a11y_viewer", "A tela do outro computador"),
+    ("a11y_selected", "{}, selecionado"),
+    ("ports_in_use", "Portas: vídeo {video} / entrada {input}"),
 ];

@@ -92,6 +92,28 @@ mod tests {
     }
 
     #[test]
+    fn spoken_names_keep_their_placeholders() {
+        for (prefix, strings) in LANGUAGES {
+            for key in [
+                "a11y_forget",
+                "a11y_replace",
+                "a11y_start",
+                "a11y_stop",
+                "a11y_pair",
+                "a11y_selected",
+            ] {
+                let text = lookup(strings, key).unwrap();
+                assert_eq!(text.matches("{}").count(), 1, "{prefix}: {key}");
+            }
+            let ports = lookup(strings, "ports_in_use").unwrap();
+            assert!(
+                ports.contains("{video}") && ports.contains("{input}"),
+                "{prefix}"
+            );
+        }
+    }
+
+    #[test]
     fn markup_titles_are_valid_markup() {
         // GTK parses this title as Pango markup, so a bare ampersand would break it.
         for (prefix, strings) in LANGUAGES {

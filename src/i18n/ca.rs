@@ -144,4 +144,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_code_body", "Compara'l amb el codi de la pantalla de l'altre ordinador. Aparella només si són idèntics."),
     ("receive_needs_decoder", "Aquest ordinador necessita un descodificador H.264 per mostrar l'altra pantalla. Instal·la gstreamer1.0-libav (o el connector OpenH264)."),
     ("receive_unavailable", "Aquest ordinador no ha pogut posar-se a escoltar altres ordinadors."),
+    ("a11y_forget", "Oblida {}"),
+    ("a11y_replace", "Substitueix l'aparellament de {}"),
+    ("a11y_start", "Inicia la transmissió de {}"),
+    ("a11y_stop", "Atura la transmissió de {}"),
+    ("a11y_pair", "Aparella {}"),
+    ("a11y_viewer", "La pantalla de l'altre ordinador"),
+    ("a11y_selected", "{}, seleccionat"),
+    ("ports_in_use", "Ports: vídeo {video} / entrada {input}"),
 ];

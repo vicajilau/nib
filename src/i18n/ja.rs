@@ -138,4 +138,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_code_body", "相手のパソコンの画面のコードと比べてください。同じ場合のみペアリングしてください。"),
     ("receive_needs_decoder", "相手の画面を表示するには、このパソコンにH.264デコーダーが必要です。gstreamer1.0-libav（またはOpenH264プラグイン）をインストールしてください。"),
     ("receive_unavailable", "このパソコンは他のパソコンからの接続を待ち受けられませんでした。"),
+    ("a11y_forget", "{}を削除"),
+    ("a11y_replace", "{}のペアリングを置き換え"),
+    ("a11y_start", "{}の配信を開始"),
+    ("a11y_stop", "{}の配信を停止"),
+    ("a11y_pair", "{}をペアリング"),
+    ("a11y_viewer", "相手のパソコンの画面"),
+    ("a11y_selected", "{}、選択中"),
+    ("ports_in_use", "ポート: 映像 {video} / 入力 {input}"),
 ];

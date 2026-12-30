@@ -114,4 +114,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_code_body", "请与另一台电脑屏幕上的代码比对。只有完全一致时才配对。"),
     ("receive_needs_decoder", "此电脑需要 H.264 解码器才能显示另一块屏幕。请安装 gstreamer1.0-libav（或 OpenH264 插件）。"),
     ("receive_unavailable", "此电脑无法开始监听其他电脑。"),
+    ("a11y_forget", "忘记 {}"),
+    ("a11y_replace", "替换 {} 的配对"),
+    ("a11y_start", "开始向 {} 传输"),
+    ("a11y_stop", "停止向 {} 传输"),
+    ("a11y_pair", "配对 {}"),
+    ("a11y_viewer", "另一台电脑的屏幕"),
+    ("a11y_selected", "{}，已选中"),
+    ("ports_in_use", "端口：视频 {video} / 输入 {input}"),
 ];

@@ -10,6 +10,7 @@ use crate::receiver::shared;
 use crate::receiver::video::{decoder_name, Picture};
 use crate::receiver::{Event, Receiver, Screen};
 use crate::settings;
+use crate::ui::accessible;
 use crate::ui::pointer_lock::PointerLock;
 use gtk4::prelude::*;
 use gtk4::{gdk, glib};
@@ -63,6 +64,7 @@ impl Viewer {
         let picture = gtk4::Picture::new();
         picture.set_content_fit(gtk4::ContentFit::Contain);
         picture.set_can_shrink(true);
+        picture.set_alternative_text(Some(i18n::tr("a11y_viewer")));
         let overlay = adw::ToastOverlay::new();
         overlay.set_child(Some(&picture));
         let window = gtk4::Window::builder()
@@ -637,6 +639,10 @@ impl Receiving {
             row.set_subtitle(&computer.fingerprint.short());
             let forget = gtk4::Button::with_label(i18n::tr("forget_device"));
             forget.set_valign(gtk4::Align::Center);
+            accessible::name(
+                &forget,
+                &accessible::with_device(i18n::tr("a11y_forget"), &computer.name),
+            );
             let this = Rc::downgrade(self);
             let (name, fingerprint) = (computer.name.clone(), computer.fingerprint);
             forget.connect_clicked(move |button| {

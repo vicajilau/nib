@@ -132,4 +132,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_code_body", "Compare it with the code on the other computer's screen. Pair only if they are identical."),
     ("receive_needs_decoder", "This computer needs an H.264 decoder to show the other screen. Install gstreamer1.0-libav (or the OpenH264 plugin)."),
     ("receive_unavailable", "This computer could not start listening for other computers."),
+    ("a11y_forget", "Forget {}"),
+    ("a11y_replace", "Replace the pairing of {}"),
+    ("a11y_start", "Start the stream of {}"),
+    ("a11y_stop", "Stop the stream of {}"),
+    ("a11y_pair", "Pair {}"),
+    ("a11y_viewer", "The screen of the other computer"),
+    ("a11y_selected", "{}, selected"),
+    ("ports_in_use", "Ports: video {video} / input {input}"),
 ];
