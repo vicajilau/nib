@@ -1,6 +1,6 @@
 [package]
 name = "nib"
-version = "0.9.1"
+version = "0.9.2"
 edition = "2021"
 authors = ["Victor C. <34163765+vicajilau@users.noreply.github.com>"]
 description = "Use a tablet, a phone or another computer as a second display"
