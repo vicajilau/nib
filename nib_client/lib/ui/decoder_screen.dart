@@ -9,6 +9,7 @@ import '../network/media_decoder_engine.dart';
 import '../network/wifi_pairing.dart';
 import '../update/update_checker.dart';
 import 'decoder/active_badge.dart';
+import 'decoder/active_label.dart';
 import 'decoder/control_button.dart';
 import 'decoder/controls_handle.dart';
 import 'decoder/hardware_keys.dart';
@@ -73,10 +74,10 @@ class _DecoderScreenState extends State<DecoderScreen>
 
   /// The microphone label, open for a few seconds when the microphone turns on and then folded
   /// into the bare icon.
-  final Lingering _micLabel = Lingering();
-  bool _micWasActive = false;
-  final Lingering _cameraLabel = Lingering();
-  bool _cameraWasActive = false;
+  final ActiveLabel _micLabel = ActiveLabel();
+
+  /// The same for the camera.
+  final ActiveLabel _cameraLabel = ActiveLabel();
 
   @override
   void initState() {
@@ -155,30 +156,6 @@ class _DecoderScreenState extends State<DecoderScreen>
     );
   }
 
-  /// Opens the microphone label when the microphone turns on, and folds it after a moment.
-  void _updateMicLabel() {
-    final active = _decoderEngine.isMicActive;
-    if (active == _micWasActive) return;
-    _micWasActive = active;
-    if (active) {
-      _micLabel.raise(const Duration(seconds: 4));
-    } else {
-      _micLabel.clear();
-    }
-  }
-
-  /// Opens the camera label when the camera turns on, and folds it after a moment.
-  void _updateCameraLabel() {
-    final active = _decoderEngine.isCameraActive;
-    if (active == _cameraWasActive) return;
-    _cameraWasActive = active;
-    if (active) {
-      _cameraLabel.raise(const Duration(seconds: 4));
-    } else {
-      _cameraLabel.clear();
-    }
-  }
-
   /// Tells the computer when the screen goes out of view (the screen is turned off, or another
   /// app comes in front) and when it is back, so the computer does not encode video for nobody.
   @override
@@ -191,8 +168,8 @@ class _DecoderScreenState extends State<DecoderScreen>
 
   void _onDecoderStateChanged() {
     _streaming.value = _decoderEngine.isConnected;
-    _updateMicLabel();
-    _updateCameraLabel();
+    _micLabel.follow(_decoderEngine.isMicActive);
+    _cameraLabel.follow(_decoderEngine.isCameraActive);
     if (mounted) {
       setState(() {});
     }
