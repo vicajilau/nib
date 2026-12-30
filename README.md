@@ -130,6 +130,17 @@ A pairing lets the computer use the device as a screen and play its sound there,
 
 What this does not cover: someone who holds a paired device that is unlocked can use it as paired, and a network that isolates its clients from each other (many guest networks) will keep the two from finding each other. In that case use the cable.
 
+### Another computer as the display
+
+Off by default. On the computer that will show the picture:
+
+1. Install Nib, open it, and turn on "Let other computers use this screen". It needs an H.264 decoder, which on Ubuntu and Debian is `gstreamer1.0-libav`, and decodes in software.
+2. Press Pair. It stays open for two minutes.
+
+On the computer that shares its screen, open Nib: the other one is in the list with a computer icon. Press Pair next to it, check that both screens show the same six digits, and press Start Stream as with any device. It works over Wi-Fi only.
+
+The picture opens in a full-screen window (Esc or F11 to leave it). The trackpad or mouse moves the other computer's pointer as a mouse does, across all its screens, with the three buttons and scrolling; F8 switches to pointing at a place on the picture, which a finger on a touch screen always does. Keys, sound and, if it is switched on, the plain-text clipboard go with it. "Pointer speed" in the same group sets how fast the pointer moves. In the list of the computer that shares, it has no camera or microphone options.
+
 ### Options for each device
 
 The display mode (extend or mirror), the sound on the device, the microphone, the camera, the clipboard and reconnecting by itself are chosen for each device, so a tablet and a phone can work differently. The first time you start a device Nib asks about them, with what each one does. Afterwards they are in the options button on the device's row. The sound, the microphone and the camera change at once, even while it streams; the display mode can only be changed with the stream stopped, and the clipboard takes effect the next time you start it.
@@ -191,7 +202,7 @@ To tell that a cable and a Wi-Fi entry are the same device, Nib learns it the fi
 - **Tablet as a microphone**: what the device's microphone hears becomes a sound input on the computer, which you can pick in Settings → Sound. It is off by default, the device only records while you have it switched on in its options, and the device's screen shows when it is recording.
 - **Tablet as a webcam**: the device's camera, front or back, becomes a camera on the computer that video calls list next to the real ones. It needs no driver and no root, and it is off by default: the device only films while you have it switched on in its options, and it shows a notification and a "Camera on" tag while it does. The iPhone and iPad cannot be a camera yet.
 - **Typing from the device**: the keyboard on the tablet, or a keyboard attached to it, types on the computer. Keys are sent as characters, not positions, so accents and symbols come out right whatever layout the computer has. An extra keys bar adds Esc, Tab, Ctrl, Alt, Shift, Super, arrows and more for shortcuts, and can be hidden.
-- **Another computer as the display** (off by default): the same app can be the screen of a second GNOME computer. Turn on "This computer as a display" in the main window of the one that will show the picture, press Pair there, and pair from the other computer's list as you would a phone (the same six digits on both). The picture opens in a full-screen window (Esc or F11 to leave it); the mouse and keys go back to the computer that is sharing, and so do the sound and, when it is switched on there, plain-text clipboard. It works over Wi-Fi only, decodes in software (it needs a H.264 decoder, `gstreamer1.0-libav` on Ubuntu and Debian), and the pointer works as a mouse does (it moves by amounts, so the trackpad crosses over to the other screens of the sharing computer, and the right button and scrolling work); F8 switches it to pointing at a place on the picture. In the list of the computer that shares, it shows with a computer icon and without camera or microphone options.
+- **Another computer as the display** (off by default): the same app can be the screen of a second GNOME computer over Wi-Fi, with its mouse, keys, sound and clipboard. See [Another computer as the display](#another-computer-as-the-display).
 - **Libadwaita toast notifications** for real-time feedback (portal cancellation, connection events, etc.).
 
 ---
