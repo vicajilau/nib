@@ -120,4 +120,12 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_code_body", "다른 컴퓨터 화면의 코드와 비교하세요. 동일한 경우에만 페어링하세요."),
     ("receive_needs_decoder", "다른 화면을 표시하려면 이 컴퓨터에 H.264 디코더가 필요합니다. gstreamer1.0-libav(또는 OpenH264 플러그인)를 설치하세요."),
     ("receive_unavailable", "이 컴퓨터가 다른 컴퓨터의 연결을 기다리지 못했습니다."),
+    ("a11y_forget", "{} 잊기"),
+    ("a11y_replace", "{}의 페어링 교체"),
+    ("a11y_start", "{} 스트림 시작"),
+    ("a11y_stop", "{} 스트림 중지"),
+    ("a11y_pair", "{} 페어링"),
+    ("a11y_viewer", "상대 컴퓨터의 화면"),
+    ("a11y_selected", "{}, 선택됨"),
+    ("ports_in_use", "포트: 영상 {video} / 입력 {input}"),
 ];

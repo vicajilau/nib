@@ -3,6 +3,7 @@
 use super::*;
 
 mod group_view;
+use crate::ui::accessible;
 pub use group_view::GroupView;
 use group_view::{active_index, recommended_index, stale_pairings};
 
@@ -144,7 +145,13 @@ impl ConnectionStatusPage {
             let id = id_label(&info.serial);
             match self.imp().port_slots.borrow_mut().ports_for(&info.serial) {
                 Some((v_port, i_port)) => {
-                    format!("{} • Ports: Video {} / Input {}", id, v_port, i_port)
+                    format!(
+                        "{} • {}",
+                        id,
+                        i18n::tr("ports_in_use")
+                            .replace("{video}", &v_port.to_string())
+                            .replace("{input}", &i_port.to_string())
+                    )
                 }
                 None => format!("{} • {}", id, i18n::tr("no_free_ports")),
             }
@@ -154,6 +161,14 @@ impl ConnectionStatusPage {
     /// The button that pairs, starts or stops the device, whichever it is up to.
     fn action_button(&self, info: &DeviceInfo) -> gtk4::Button {
         let btn = gtk4::Button::new();
+        let action = if info.pairing {
+            "a11y_pair"
+        } else if info.is_streaming {
+            "a11y_stop"
+        } else {
+            "a11y_start"
+        };
+        accessible::name(&btn, &accessible::with_device(i18n::tr(action), &info.name));
         if info.pairing {
             btn.set_label(i18n::tr("pair_device"));
             btn.add_css_class("suggested-action");
@@ -188,6 +203,10 @@ impl ConnectionStatusPage {
         let replace = gtk4::Button::with_label(i18n::tr("replace_pairing"));
         replace.add_css_class("flat");
         replace.set_valign(gtk4::Align::Center);
+        accessible::name(
+            &replace,
+            &accessible::with_device(i18n::tr("a11y_replace"), name),
+        );
         let serial = serial.to_string();
         let name = name.to_string();
         let page = self.clone();
@@ -209,6 +228,10 @@ impl ConnectionStatusPage {
         let forget = gtk4::Button::with_label(i18n::tr("forget_device"));
         forget.add_css_class("flat");
         forget.set_valign(gtk4::Align::Center);
+        accessible::name(
+            &forget,
+            &accessible::with_device(i18n::tr("a11y_forget"), name),
+        );
         let serial = serial.to_string();
         let name = name.to_string();
         let page = self.clone();
@@ -299,6 +322,11 @@ impl ConnectionStatusPage {
         } else {
             i18n::tr(medium.label_key()).to_string()
         };
+        let spoken = if member.serial == info.serial {
+            i18n::tr("a11y_selected").replace("{}", &title)
+        } else {
+            title.clone()
+        };
         let title = gtk4::Label::new(Some(&title));
         title.set_halign(gtk4::Align::Start);
         lines.append(&title);
@@ -312,6 +340,7 @@ impl ConnectionStatusPage {
         note.add_css_class("dim-label");
         lines.append(&note);
         button.set_child(Some(&lines));
+        accessible::name(&button, &spoken);
         button.set_sensitive(member.available && !info.is_streaming);
 
         let page = self.clone();

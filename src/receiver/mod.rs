@@ -9,6 +9,7 @@
 //! on a channel, so that whatever shows them decides how.
 pub mod input;
 pub mod pointer;
+pub mod shared;
 pub mod sound;
 pub mod video;
 
@@ -651,6 +652,23 @@ mod tests {
         }
         receiver.copied(text("from here"));
         assert_eq!(Clip::read(&mut shared).unwrap(), text("from here"));
+
+        // A picture goes the same way, in both directions.
+        let picture_clip = |extra: u8| Clip {
+            items: vec![nib_core::clipboard::Item {
+                mime: nib_core::clipboard::PNG.to_string(),
+                data: [&b"\x89PNG\r\n\x1a\n"[..], &[extra; 64][..]].concat(),
+            }],
+        };
+        picture_clip(1).write(&mut shared).unwrap();
+        loop {
+            if let Event::Copied(clip) = next(&events) {
+                assert_eq!(clip, picture_clip(1));
+                break;
+            }
+        }
+        receiver.copied(picture_clip(2));
+        assert_eq!(Clip::read(&mut shared).unwrap(), picture_clip(2));
 
         // A second computer is told the display is busy; when the first goes, it is free again.
         assert!(WifiBridge::connect(
