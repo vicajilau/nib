@@ -123,5 +123,11 @@
  "hc_s3_title": "Inicieu la transmissió",
  "hc_s3": "Premeu <strong>Inicia la transmissió</strong> com amb qualsevol dispositiu. La imatge s'obre a pantalla completa al primer ordinador: Esc o F11 per sortir-ne.",
  "hc_note": "El trackpad o el ratolí del primer ordinador mou aleshores el punter de l'altre com ho faria un ratolí (a Wayland; F8 canvia a assenyalar un punt de la imatge). Les tecles, el so i, si l'activeu, el porta-retalls de text hi van amb ell. El vídeo es descodifica per programari, així que cal un descodificador H.264 (gstreamer1.0-libav).",
- "computer": "Ordinador"
+ "computer": "Ordinador",
+ "faq_black": "La transmissió comença però la imatge continua negra.",
+ "faq_black_answer": "Un codificador de vídeo per maquinari pot estar instal·lat i tot i així no obrir, per exemple després d'actualitzar el controlador gràfic sense reiniciar. Nib ara prova el següent codificador per si mateix, fins al processador, i ho avisa en una notificació. Si la imatge continua negra, reinicieu l'ordinador.",
+ "faq_decoder": "La pantalla de l'altre ordinador no es veu, o Nib demana un descodificador.",
+ "faq_decoder_answer": "Mostrar la pantalla d'un altre ordinador descodifica el vídeo al processador, i això necessita un descodificador H.264: a Ubuntu i Debian, instal·leu gstreamer1.0-libav. Sense ell, Nib deixa l'interruptor apagat i diu per què.",
+ "faq_pointer": "Com recupero el punter de l'altre ordinador?",
+ "faq_pointer_answer": "Premeu F8: el punter s'allibera i passa a assenyalar un punt de la imatge. Esc o F11 surten de pantalla completa, i tancar la finestra acaba la transmissió."
 }

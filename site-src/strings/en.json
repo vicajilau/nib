@@ -123,5 +123,11 @@
  "hc_s3_title": "Start the stream",
  "hc_s3": "Press <strong>Start Stream</strong> as with any device. The picture opens full screen on the first computer: Esc or F11 leaves it.",
  "hc_note": "The trackpad or mouse of the first computer then moves the other one's pointer as a mouse does (on Wayland; F8 switches to pointing at a place on the picture). Keys, sound and, if you switch it on, the text clipboard go with it. The video is decoded in software, so it needs an H.264 decoder (gstreamer1.0-libav).",
- "computer": "Computer"
+ "computer": "Computer",
+ "faq_black": "The stream starts but the picture stays black.",
+ "faq_black_answer": "A hardware video encoder can be installed and still fail to open, for example after a graphics driver update that needs a restart. Nib now tries the next encoder by itself, down to the processor, and says so in a notification. If the picture is still black, restart the computer.",
+ "faq_decoder": "The other computer's screen does not show, or Nib asks for a decoder.",
+ "faq_decoder_answer": "Showing another computer's screen decodes the video on the processor, which needs an H.264 decoder: on Ubuntu and Debian, install gstreamer1.0-libav. Without it, Nib leaves the switch off and says why.",
+ "faq_pointer": "How do I get the pointer back from the other computer?",
+ "faq_pointer_answer": "Press F8: the pointer is released and points at a place on the picture instead. Esc or F11 leaves full screen, and closing the window ends the stream."
 }
