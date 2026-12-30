@@ -86,7 +86,7 @@
  "i_found_a_bug": "バグを見つけた／機能がほしい",
  "open_an_issue_on": "<a href=\"https://github.com/vicajilau/nib/issues\">GitHub で issue</a> を作成してください。貢献を歓迎します。 メニューの「診断情報」を使うと、原因の特定に役立つ内容をコピーできます。",
  "nib_is_free_software": "Nib は自由なソフトウェア（GPL-3.0-or-later）です。",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">ソース</a> · <a href=\"https://github.com/vicajilau/nib/releases\">リリース</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>",
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">ソース</a> · <a href=\"https://github.com/vicajilau/nib/tree/main/docs\">ドキュメント</a> · <a href=\"https://github.com/vicajilau/nib/releases\">リリース</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Issues</a>",
  "download_apk": "Android アプリをダウンロード",
  "app_updates": "更新を自動で受け取りたいですか？F-Droid（または Droid-ify）で次のリポジトリを追加してください：<code>https://vicajilau.github.io/nib/fdroid/repo</code>。または <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a> でリリースを追跡できます。",
  "sound_both_ways": "双方向のサウンド",
