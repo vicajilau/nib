@@ -154,15 +154,19 @@ jobs:
           path: apks
 
       # A release made by hand for the tag must not stop this: attach the files to it.
+      # SHA256SUMS lists every file, so that a download can be checked with `sha256sum -c`.
       - name: Create the release, or attach the package to the existing one
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          mkdir assets
+          cp debs/*.deb rpms/*.rpm apks/*.apk assets/
+          (cd assets && sha256sum -- *.deb *.rpm *.apk > SHA256SUMS && cat SHA256SUMS)
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" debs/*.deb rpms/*.rpm apks/*.apk --clobber
+            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" debs/*.deb rpms/*.rpm apks/*.apk --title "$GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" assets/* --title "$GITHUB_REF_NAME" --generate-notes
           fi
 
   website:
