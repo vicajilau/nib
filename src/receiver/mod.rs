@@ -8,6 +8,7 @@
 //! Nothing here touches the window. What happens is reported as [`Event`]s, and the pictures come
 //! on a channel, so that whatever shows them decides how.
 pub mod input;
+pub mod pointer;
 pub mod sound;
 pub mod video;
 
