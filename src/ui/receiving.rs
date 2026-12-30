@@ -6,6 +6,7 @@
 use crate::i18n;
 use crate::receiver::input::{keysym_of, Held, Input};
 use crate::receiver::pointer;
+use crate::receiver::shared;
 use crate::receiver::video::{decoder_name, Picture};
 use crate::receiver::{Event, Receiver, Screen};
 use crate::settings;
@@ -497,8 +498,8 @@ impl Receiving {
         }
     }
 
-    /// Sends the text that is copied here to the computer that streams, which shares it or not as
-    /// its user chose. Text only: it is what both ends always have in common.
+    /// Sends what is copied here to the computer that streams, which shares it or not as its user
+    /// chose: the text, or the picture when there is no text (see `receiver::shared`).
     fn watch_clipboard(self: &Rc<Self>) {
         let Some(display) = gdk::Display::default() else {
             return;
@@ -507,20 +508,34 @@ impl Receiving {
         let id = display.clipboard().connect_changed(move |clipboard| {
             let (this, clipboard) = (this.clone(), clipboard.clone());
             glib::spawn_future_local(async move {
-                let Ok(Some(text)) = clipboard.read_text_future().await else {
-                    return;
-                };
+                let text = clipboard
+                    .read_text_future()
+                    .await
+                    .ok()
+                    .flatten()
+                    .map(|text| text.to_string());
                 let Some(this) = this.upgrade() else {
                     return;
                 };
-                if this.shared_text.borrow().as_deref() == Some(text.as_str()) {
+                if text.is_some() && *this.shared_text.borrow() == text {
                     return;
                 }
-                let clip = nib_core::clipboard::Clip {
-                    items: vec![nib_core::clipboard::Item {
-                        mime: nib_core::clipboard::TEXT.to_string(),
-                        data: text.as_str().as_bytes().to_vec(),
-                    }],
+                // A picture that this app put there, from the other computer, is not sent back.
+                let png = if text.is_none()
+                    && !clipboard.is_local()
+                    && clipboard
+                        .formats()
+                        .contains_type(gdk::Texture::static_type())
+                {
+                    match clipboard.read_texture_future().await {
+                        Ok(Some(texture)) => Some(texture.save_to_png_bytes().to_vec()),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                let Some(clip) = shared::outgoing(shared::Held { text, png }) else {
+                    return;
                 };
                 let running = this.running.borrow();
                 if let Some(running) = running.as_ref() {
@@ -552,12 +567,22 @@ impl Receiving {
             }
             Event::PairedChanged => self.refresh_computers(),
             Event::Copied(clip) => {
-                let text = clip
-                    .data_of(nib_core::clipboard::TEXT)
-                    .and_then(|data| std::str::from_utf8(data).ok());
-                if let (Some(text), Some(display)) = (text, gdk::Display::default()) {
-                    *self.shared_text.borrow_mut() = Some(text.to_string());
-                    display.clipboard().set_text(text);
+                let Some(display) = gdk::Display::default() else {
+                    return;
+                };
+                match shared::incoming(&clip) {
+                    Some(shared::Arrived::Text(text)) => {
+                        *self.shared_text.borrow_mut() = Some(text.to_string());
+                        display.clipboard().set_text(text);
+                    }
+                    Some(shared::Arrived::Picture(png)) => {
+                        let bytes = glib::Bytes::from(png);
+                        match gdk::Texture::from_bytes(&bytes) {
+                            Ok(texture) => display.clipboard().set_texture(&texture),
+                            Err(e) => tracing::debug!("A copied picture could not be read: {e}"),
+                        }
+                    }
+                    None => {}
                 }
             }
             Event::Streaming => {
