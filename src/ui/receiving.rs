@@ -5,6 +5,7 @@
 
 use crate::i18n;
 use crate::receiver::input::{keysym_of, Held, Input};
+use crate::receiver::pointer;
 use crate::receiver::video::{decoder_name, Picture};
 use crate::receiver::{Event, Receiver, Screen};
 use crate::settings;
@@ -39,22 +40,6 @@ struct Viewer {
     picture: gtk4::Picture,
     /// The size of the picture that is shown, to know where in it the pointer is.
     shown: Rc<Cell<(u32, u32)>>,
-}
-
-/// Where a point of the widget is in the picture shown in it, as fractions of the picture, which
-/// is as big as fits and centred. Nothing if there is no picture yet.
-fn place(widget: (f64, f64), picture: (u32, u32), at: (f64, f64)) -> Option<(f32, f32)> {
-    let (pw, ph) = (f64::from(picture.0), f64::from(picture.1));
-    if pw == 0.0 || ph == 0.0 || widget.0 <= 0.0 || widget.1 <= 0.0 {
-        return None;
-    }
-    let scale = (widget.0 / pw).min(widget.1 / ph);
-    let (width, height) = (pw * scale, ph * scale);
-    let (left, top) = ((widget.0 - width) / 2.0, (widget.1 - height) / 2.0);
-    Some((
-        ((at.0 - left) / width).clamp(0.0, 1.0) as f32,
-        ((at.1 - top) / height).clamp(0.0, 1.0) as f32,
-    ))
 }
 
 /// A pointer that cannot be seen. The name `none` is not honoured everywhere, so the pointer is
@@ -166,7 +151,7 @@ impl Viewer {
             let (picture, shown) = (picture.clone(), shown.clone());
             move |x: f64, y: f64| {
                 let size = (f64::from(picture.width()), f64::from(picture.height()));
-                place(size, shown.get(), (x, y))
+                pointer::place(size, shown.get(), (x, y))
             }
         };
         let motion = gtk4::EventControllerMotion::new();
@@ -184,34 +169,22 @@ impl Viewer {
         let click = gtk4::GestureClick::builder().button(0).build();
         let (pressed, place_pressed, mouse) = (send.clone(), at.clone(), relative.clone());
         click.connect_pressed(move |gesture, _, x, y| {
-            let button = gesture.current_button();
-            if mouse.get() && !touched(gesture) {
-                if (1..=3).contains(&button) {
-                    pressed(Input::Button {
-                        button: button as u8,
-                        down: true,
-                    });
-                }
-            } else if button == 1 {
-                if let Some((x, y)) = place_pressed(x, y) {
-                    pressed(Input::Press { x, y });
-                }
+            let at = place_pressed(x, y);
+            let finger = touched(gesture);
+            if let Some(input) =
+                pointer::button(mouse.get(), finger, gesture.current_button(), true, at)
+            {
+                pressed(input);
             }
         });
         let (lifted, place_lifted, mouse) = (send.clone(), at.clone(), relative.clone());
         click.connect_released(move |gesture, _, x, y| {
-            let button = gesture.current_button();
-            if mouse.get() && !touched(gesture) {
-                if (1..=3).contains(&button) {
-                    lifted(Input::Button {
-                        button: button as u8,
-                        down: false,
-                    });
-                }
-            } else if button == 1 {
-                if let Some((x, y)) = place_lifted(x, y) {
-                    lifted(Input::Release { x, y });
-                }
+            let at = place_lifted(x, y);
+            let finger = touched(gesture);
+            if let Some(input) =
+                pointer::button(mouse.get(), finger, gesture.current_button(), false, at)
+            {
+                lifted(input);
             }
         });
         picture.add_controller(click);
@@ -232,20 +205,14 @@ impl Viewer {
         let scroll = gtk4::EventControllerScroll::new(gtk4::EventControllerScrollFlags::BOTH_AXES);
         let (scrolled, mouse) = (send.clone(), relative.clone());
         scroll.connect_scroll(move |controller, dx, dy| {
-            if !mouse.get() {
-                return glib::Propagation::Proceed;
+            let wheel = controller.unit() == gdk::ScrollUnit::Wheel;
+            match pointer::scroll(mouse.get(), wheel, dx, dy) {
+                Some(input) => {
+                    scrolled(input);
+                    glib::Propagation::Stop
+                }
+                None => glib::Propagation::Proceed,
             }
-            // A notch of a wheel is one, a trackpad reports pixels.
-            let unit = if controller.unit() == gdk::ScrollUnit::Wheel {
-                15.0
-            } else {
-                1.0
-            };
-            scrolled(Input::Scrolled {
-                dx: (dx * unit) as f32,
-                dy: (dy * unit) as f32,
-            });
-            glib::Propagation::Stop
         });
         picture.add_controller(scroll);
         // The mouse's motion is asked of the compositor often: what GDK reads for it does not wake
@@ -259,11 +226,8 @@ impl Viewer {
             }
             if let Some(lock) = held_lock.borrow_mut().as_mut() {
                 let (dx, dy) = lock.moved();
-                if mouse.get() && (dx != 0.0 || dy != 0.0) {
-                    moves(Input::Moved {
-                        dx: (dx * speed) as f32,
-                        dy: (dy * speed) as f32,
-                    });
+                if let Some(input) = pointer::movement(mouse.get(), dx, dy, speed) {
+                    moves(input);
                 }
             }
             glib::ControlFlow::Continue
@@ -723,21 +687,4 @@ async fn confirm_forget(parent: &impl IsA<gtk4::Widget>, name: &str) -> bool {
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
     dialog.choose_future(Some(parent)).await == "forget"
-}
-
-#[cfg(test)]
-mod tests {
-    use super::place;
-
-    #[test]
-    fn a_point_is_placed_in_the_picture_and_not_in_the_black_around_it() {
-        // A 1600x900 picture in a 1000x1000 widget fills the width and is centred: 562.5 tall.
-        let at = |x, y| place((1000.0, 1000.0), (1600, 900), (x, y)).unwrap();
-        assert_eq!(at(500.0, 500.0), (0.5, 0.5));
-        assert_eq!(at(0.0, 218.75), (0.0, 0.0));
-        assert_eq!(at(1000.0, 781.25), (1.0, 1.0));
-        // In the black bars it is at the edge of the picture.
-        assert_eq!(at(500.0, 0.0), (0.5, 0.0));
-        assert_eq!(place((1000.0, 1000.0), (0, 0), (1.0, 1.0)), None);
-    }
 }
