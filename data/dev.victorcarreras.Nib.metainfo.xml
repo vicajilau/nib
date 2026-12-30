@@ -160,10 +160,11 @@
   <releases>
     <release version="0.9.2" date="2026-12-30">
       <description>
-        <p>The microphone and camera badges on the device no longer get in the way, and every release now comes with its checksums.</p>
+        <p>Pictures now go through the clipboard between two computers, the microphone and camera badges on the device no longer get in the way, and every release comes with its checksums.</p>
         <ul>
           <li>On the device, the microphone and camera badges no longer take the touches that land on them, so a button of the computer's screen under the corner can be pressed. After six seconds they fly into the tab on the right edge, which then shows a small icon for each, and the controls menu lists them with their words.</li>
           <li>The window that shows another computer's screen says its keys when it opens, the first three times: Esc or F11 leaves full screen and F8 changes how the pointer works.</li>
+          <li>The clipboard between the computer that shows another one's screen and the one that shares it now carries pictures as well as text: a picture copied on either is pasted on the other, as long as it has no text with it and the clipboard is switched on on the computer that shares.</li>
           <li>Each release has a SHA256SUMS file, to check a download with sha256sum.</li>
           <li>The website answers three more questions: a black picture after a graphics driver update, a missing H.264 decoder, and how to get the pointer back from the other computer.</li>
         </ul>
