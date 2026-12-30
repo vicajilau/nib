@@ -91,6 +91,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_pair_subtitle", "Depois, no Nib do outro computador, prima Emparelhar junto a este"),
     ("pointer_speed_title", "Velocidade do ponteiro"),
     ("pointer_speed_subtitle", "A rapidez com que o ponteiro se move sobre o outro computador; vale a partir da próxima vez que o seu ecrã abrir"),
+    ("viewer_key_hint", "Esc ou F11 sai do ecrã inteiro · F8 muda o funcionamento do ponteiro"),
     ("receive_pair_button", "Emparelhar"),
     ("receive_pair_waiting", "A aguardar o outro computador… isto fica aberto dois minutos"),
     ("receive_computers_title", "Computadores que podem usar este ecrã"),

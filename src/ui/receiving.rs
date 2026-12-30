@@ -62,11 +62,13 @@ impl Viewer {
         let picture = gtk4::Picture::new();
         picture.set_content_fit(gtk4::ContentFit::Contain);
         picture.set_can_shrink(true);
+        let overlay = adw::ToastOverlay::new();
+        overlay.set_child(Some(&picture));
         let window = gtk4::Window::builder()
             .title(i18n::tr("app_title"))
             .default_width(1280)
             .default_height(720)
-            .child(&picture)
+            .child(&overlay)
             .build();
         window.add_css_class("nib-viewer");
         // The pointer is the other computer's, which its video already draws. A second one of
@@ -75,6 +77,12 @@ impl Viewer {
         window.set_cursor(blank.as_ref());
         picture.set_cursor(blank.as_ref());
         window.fullscreen();
+        // The keys that leave and switch are not on screen, so the first few times they are said.
+        if settings::take_key_hint() {
+            let toast = adw::Toast::new(i18n::tr("viewer_key_hint"));
+            toast.set_timeout(8);
+            overlay.add_toast(toast);
+        }
         // Black around a picture that does not fill the window, as on a monitor.
         let style = gtk4::CssProvider::new();
         style.load_from_string("window.nib-viewer { background: black; }");

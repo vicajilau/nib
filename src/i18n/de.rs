@@ -91,6 +91,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_pair_subtitle", "Drücke danach in Nib auf dem anderen Computer neben diesem auf Koppeln"),
     ("pointer_speed_title", "Zeigergeschwindigkeit"),
     ("pointer_speed_subtitle", "Wie schnell sich der Zeiger über den anderen Computer bewegt; gilt, wenn sein Bildschirm das nächste Mal geöffnet wird"),
+    ("viewer_key_hint", "Esc oder F11 verlässt den Vollbildmodus · F8 ändert die Funktion des Zeigers"),
     ("receive_pair_button", "Koppeln"),
     ("receive_pair_waiting", "Warte auf den anderen Computer … das bleibt zwei Minuten offen"),
     ("receive_computers_title", "Computer, die diesen Bildschirm nutzen können"),

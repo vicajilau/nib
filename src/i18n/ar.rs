@@ -106,6 +106,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_pair_subtitle", "بعد ذلك، في Nib على الكمبيوتر الآخر، اضغط «اقتران» بجانب هذا الجهاز"),
     ("pointer_speed_title", "سرعة المؤشر"),
     ("pointer_speed_subtitle", "سرعة حركة المؤشر على الحاسوب الآخر؛ تسري عند فتح شاشته في المرة التالية"),
+    ("viewer_key_hint", "Esc أو F11 للخروج من ملء الشاشة · F8 لتغيير طريقة عمل المؤشر"),
     ("receive_pair_button", "اقتران"),
     ("receive_pair_waiting", "في انتظار الكمبيوتر الآخر… يبقى هذا مفتوحًا لمدة دقيقتين"),
     ("receive_computers_title", "أجهزة الكمبيوتر التي يمكنها استخدام هذه الشاشة"),

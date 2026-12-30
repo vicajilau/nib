@@ -124,6 +124,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_pair_subtitle", "Then, in Nib on the other computer, press Pair next to this one"),
     ("pointer_speed_title", "Pointer speed"),
     ("pointer_speed_subtitle", "How fast the pointer moves over the other computer; applies from the next time its screen opens"),
+    ("viewer_key_hint", "Esc or F11 leaves full screen · F8 changes how the pointer works"),
     ("receive_pair_button", "Pair"),
     ("receive_pair_waiting", "Waiting for the other computer… this stays open for two minutes"),
     ("receive_computers_title", "Computers that can use this screen"),
