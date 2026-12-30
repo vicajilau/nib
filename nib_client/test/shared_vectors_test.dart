@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nib_client/network/input_socket_client.dart';
+import 'package:nib_client/network/input_packets.dart';
 
 /// The input packets in `test-vectors/protocol.txt`, which the host, the Android client and
 /// the iOS client check too, so that all of them keep reading and writing the same bytes.
@@ -22,9 +22,9 @@ void main() {
     'stylus_up': 0x06,
   };
   const keys = {
-    'key_typed': InputSocketClient.keyTyped,
-    'key_down': InputSocketClient.keyDown,
-    'key_up': InputSocketClient.keyUp,
+    'key_typed': InputPackets.keyTyped,
+    'key_down': InputPackets.keyDown,
+    'key_up': InputPackets.keyUp,
   };
 
   test('the shared file has input vectors', () {
@@ -38,20 +38,17 @@ void main() {
     test('input vector $name ${f[3]}', () {
       final Uint8List packet;
       if (types.containsKey(name)) {
-        packet = InputSocketClient.buildBinaryPacket(
+        packet = InputPackets.build(
           eventType: types[name]!,
           slotOrFlags: slot,
           param1: double.parse(f[3]),
           param2: double.parse(f[4]),
         );
       } else if (keys.containsKey(name)) {
-        packet = InputSocketClient.buildKeyPacket(
-          int.parse(f[3]),
-          eventType: keys[name]!,
-        );
+        packet = InputPackets.key(int.parse(f[3]), eventType: keys[name]!);
       } else {
-        packet = InputSocketClient.buildBinaryPacket(
-          eventType: InputSocketClient.visibility,
+        packet = InputPackets.build(
+          eventType: InputPackets.visibility,
           slotOrFlags: slot,
         );
       }

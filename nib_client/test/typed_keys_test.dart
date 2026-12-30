@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nib_client/input/typed_keys.dart';
-import 'package:nib_client/network/input_socket_client.dart';
+import 'package:nib_client/network/input_packets.dart';
 import 'package:nib_client/input/modifier_change.dart';
 import 'package:nib_client/input/sticky_modifiers.dart';
 
@@ -101,25 +101,19 @@ void main() {
 
   group('the key packet', () {
     test('says whether the key was typed, pressed or released', () {
-      expect(InputSocketClient.buildKeyPacket(keysymControl)[1], 0x10);
+      expect(InputPackets.key(keysymControl)[1], 0x10);
       expect(
-        InputSocketClient.buildKeyPacket(
-          keysymControl,
-          eventType: InputSocketClient.keyDown,
-        )[1],
+        InputPackets.key(keysymControl, eventType: InputPackets.keyDown)[1],
         0x11,
       );
       expect(
-        InputSocketClient.buildKeyPacket(
-          keysymControl,
-          eventType: InputSocketClient.keyUp,
-        )[1],
+        InputPackets.key(keysymControl, eventType: InputPackets.keyUp)[1],
         0x12,
       );
     });
 
     test('holds the keysym as a whole number the host reads back', () {
-      final pkt = InputSocketClient.buildKeyPacket(0x0101f600);
+      final pkt = InputPackets.key(0x0101f600);
       expect(pkt.length, 20);
       expect(pkt[0], 0x53);
       expect(pkt[1], 0x10);
