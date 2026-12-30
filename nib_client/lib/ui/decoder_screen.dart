@@ -85,6 +85,9 @@ class _DecoderScreenState extends State<DecoderScreen>
   final ActiveLabel _micCorner = ActiveLabel(shownFor: _badgeInCorner);
   final ActiveLabel _cameraCorner = ActiveLabel(shownFor: _badgeInCorner);
 
+  /// Whether the badges have left the corner for the tab.
+  bool get _badgesDocked => !(_micCorner.on || _cameraCorner.on);
+
   @override
   void initState() {
     super.initState();
@@ -325,8 +328,10 @@ class _DecoderScreenState extends State<DecoderScreen>
                   _controlsShown,
                   ControlsHandle(
                     onTap: _showControls,
-                    mic: _decoderEngine.isMicActive,
-                    camera: _decoderEngine.isCameraActive,
+                    // The badges are in the corner at first, and the tab shows them once they
+                    // have flown into it, so that they are never in both places.
+                    mic: _decoderEngine.isMicActive && _badgesDocked,
+                    camera: _decoderEngine.isCameraActive && _badgesDocked,
                   ),
                   inverse: true,
                 ),
@@ -412,7 +417,7 @@ class _DecoderScreenState extends State<DecoderScreen>
               cameraOpen: _cameraLabel.on,
               micLabel: l10n.micActiveLabel,
               cameraLabel: l10n.cameraActiveLabel,
-              docked: !(_micCorner.on || _cameraCorner.on),
+              docked: _badgesDocked,
               // The tab is centred above the controls' room, and that is where they go.
               dockedCenter:
                   (MediaQuery.sizeOf(context).height - controlsBottom) / 2,
