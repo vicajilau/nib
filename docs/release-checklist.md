@@ -119,3 +119,4 @@ whichever of these you have, and note which were tried:
       portal remembered.
 - [ ] **The Android app** installs over the previous version without losing its pairings.
 - [ ] **The website's changelog** shows the new release once the site is published.
+- [ ] **The checksums.** After the release workflow, `SHA256SUMS` is on the release page and `sha256sum -c --ignore-missing SHA256SUMS` passes on the downloaded files.
