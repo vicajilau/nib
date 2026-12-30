@@ -40,7 +40,7 @@ Written in **Rust**, **GTK4**, and **Libadwaita** on the desktop side, with a **
 >
 > - **Android**: fully working: video, multitouch, stylus, sound on the device, microphone, camera and typing from the device.
 > - **iPhone and iPad**: working over Wi-Fi and over the USB cable once paired (through `usbmuxd`). Video, sound, microphone and pairing have been tried on an iPhone against a real host. It is not in the App Store yet, so it is built from source on a Mac. iOS stops the app's server when it goes to the background; with "Reconnect by itself" on (the default), the computer starts the stream again when you open the app.
-> - **Another computer as the display**: new in 0.9.0. Works over Wi-Fi (video, mouse and keyboard, sound and the plain-text clipboard) and is off by default.
+> - **Another computer as the display**: new in 0.9.0. Works over Wi-Fi (video, mouse and keyboard, sound and the clipboard, with text and pictures) and is off by default.
 >
 > To build the apps yourself, see [Building & Running](#building--running).
 
@@ -141,7 +141,7 @@ Off by default. On the computer that will show the picture:
 
 On the computer that shares its screen, open Nib: the other one is in the list with a computer icon. Press Pair next to it, check that both screens show the same six digits, and press Start Stream as with any device. It works over Wi-Fi only.
 
-The picture opens in a full-screen window (Esc or F11 to leave it). The trackpad or mouse moves the other computer's pointer as a mouse does, across all its screens, with the three buttons and scrolling; F8 switches to pointing at a place on the picture, which a finger on a touch screen always does. Keys, sound and, if it is switched on, the plain-text clipboard go with it. "Pointer speed" in the same group sets how fast the pointer moves. In the list of the computer that shares, it has no camera or microphone options.
+The picture opens in a full-screen window (Esc or F11 to leave it). The trackpad or mouse moves the other computer's pointer as a mouse does, across all its screens, with the three buttons and scrolling; F8 switches to pointing at a place on the picture, which a finger on a touch screen always does. Keys, sound and, if it is switched on, the clipboard go with it, text and pictures (text wins when a copy has both). "Pointer speed" in the same group sets how fast the pointer moves. In the list of the computer that shares, it has no camera or microphone options.
 
 ### Options for each device
 
