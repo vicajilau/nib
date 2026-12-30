@@ -107,7 +107,7 @@ Each is a pull request that leaves the program working.
    side in the same process.
 3. **A TLS server and pairing as the device** (done), tested against the computer side the same way.
 4. **A viewer with video only** (done: the receiver in `src/receiver/` listens, pairs, announces itself and decodes the video, and the main window has the switch, the pairing and the list of computers; the picture is shown in a full-screen window, in software)
-5. **Pointer and keys** (done: the mouse in the viewer is a stylus that hovers and touches, and the keys go as keysyms, over the input channel; no scrolling or right button, which the protocol has no packet for)
+5. **Pointer and keys** (done: the viewer sends the pointer as a mouse does, by amounts, with the three buttons and scrolling, over the Wayland pointer lock, and F8 switches to pointing at a place on the picture, which a finger always does; the keys go as keysyms; all over the input channel, with the packets 0x07 to 0x09 of `docs/protocol.md`)
 6. **Sound and clipboard.** Sound is done (the raw samples the computer serves on the sound port are played with GStreamer's default output); the clipboard is done too (its protocol moved into `nib-core`; plain text goes both ways while streaming, the other formats stay for later).
 7. **Discovery and the list** (done, with the website and the README: the announcement says it is a computer, the sender's list shows the computer icon and leaves out the camera and microphone): advertising, and the receiving computer showing up as a device
    in another's list, with the website and README saying so.
@@ -120,4 +120,4 @@ computers on the same network, and the video step needs checking on more than on
 - How to draw the video in GTK4 on every supported system (see above).
 - Whether the receiving computer should also accept a cable. It has nothing like Android's
   accessory mode, so for now Wi-Fi only.
-- What a receiving computer does about its own screen locking or going to sleep.
+- What a receiving computer does about its own screen locking or going to sleep: while the viewer's window is open it asks the desktop not to blank, lock or suspend for being idle.
