@@ -122,5 +122,6 @@
  "hc_s2": "Apri Nib: il primo computer compare nell'elenco con l'icona di un computer. Premi <strong>Associa</strong> accanto e verifica che i due schermi mostrino le stesse sei cifre.",
  "hc_s3_title": "Avvia la trasmissione",
  "hc_s3": "Premi <strong>Avvia trasmissione</strong> come con qualsiasi dispositivo. L'immagine si apre a schermo intero sul primo computer: Esc o F11 per uscirne.",
- "hc_note": "Il trackpad o il mouse del primo computer muove allora il puntatore dell'altro come farebbe un mouse (su Wayland; F8 passa a indicare un punto dell'immagine). Tasti, audio e, se lo attivi, gli appunti di testo vanno con esso. Il video è decodificato via software, quindi serve un decodificatore H.264 (gstreamer1.0-libav)."
+ "hc_note": "Il trackpad o il mouse del primo computer muove allora il puntatore dell'altro come farebbe un mouse (su Wayland; F8 passa a indicare un punto dell'immagine). Tasti, audio e, se lo attivi, gli appunti di testo vanno con esso. Il video è decodificato via software, quindi serve un decodificatore H.264 (gstreamer1.0-libav).",
+ "computer": "Computer"
 }

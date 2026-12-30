@@ -122,5 +122,6 @@
  "hc_s2": "Abra o Nib: o primeiro computador aparece na lista com um ícone de computador. Toque em <strong>Emparelhar</strong> ao lado dele e confira se as duas telas mostram os mesmos seis dígitos.",
  "hc_s3_title": "Inicie a transmissão",
  "hc_s3": "Toque em <strong>Iniciar transmissão</strong> como em qualquer dispositivo. A imagem abre em tela cheia no primeiro computador: Esc ou F11 para sair.",
- "hc_note": "O trackpad ou o mouse do primeiro computador passa a mover o ponteiro do outro como um mouse (no Wayland; F8 muda para apontar um lugar da imagem). As teclas, o som e, se você ativar, a área de transferência de texto vão junto. O vídeo é decodificado por software, então é preciso um decodificador H.264 (gstreamer1.0-libav)."
+ "hc_note": "O trackpad ou o mouse do primeiro computador passa a mover o ponteiro do outro como um mouse (no Wayland; F8 muda para apontar um lugar da imagem). As teclas, o som e, se você ativar, a área de transferência de texto vão junto. O vídeo é decodificado por software, então é preciso um decodificador H.264 (gstreamer1.0-libav).",
+ "computer": "Computador"
 }

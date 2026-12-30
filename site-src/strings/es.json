@@ -122,5 +122,6 @@
  "hc_s2": "Abre Nib: el primer ordenador aparece en la lista con un icono de ordenador. Pulsa <strong>Emparejar</strong> a su lado y comprueba que las dos pantallas muestran los mismos seis dígitos.",
  "hc_s3_title": "Empieza la transmisión",
  "hc_s3": "Pulsa <strong>Iniciar transmisión</strong> como con cualquier dispositivo. La imagen se abre a pantalla completa en el primer ordenador: Esc o F11 para salir.",
- "hc_note": "El trackpad o el ratón del primer ordenador mueve entonces el puntero del otro como lo haría un ratón (en Wayland; F8 cambia a señalar un punto de la imagen). Las teclas, el sonido y, si lo activas, el portapapeles de texto van con él. El vídeo se decodifica por software, así que necesita un decodificador H.264 (gstreamer1.0-libav)."
+ "hc_note": "El trackpad o el ratón del primer ordenador mueve entonces el puntero del otro como lo haría un ratón (en Wayland; F8 cambia a señalar un punto de la imagen). Las teclas, el sonido y, si lo activas, el portapapeles de texto van con él. El vídeo se decodifica por software, así que necesita un decodificador H.264 (gstreamer1.0-libav).",
+ "computer": "Ordenador"
 }
