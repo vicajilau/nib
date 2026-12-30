@@ -112,6 +112,7 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("receive_pair_subtitle", "그런 다음 다른 컴퓨터의 Nib에서 이 컴퓨터 옆의 페어링을 누르세요"),
     ("pointer_speed_title", "포인터 속도"),
     ("pointer_speed_subtitle", "다른 컴퓨터에서 포인터가 움직이는 속도. 다음에 그 화면을 열 때부터 적용됩니다"),
+    ("viewer_key_hint", "Esc 또는 F11: 전체 화면 종료 · F8: 포인터 동작 전환"),
     ("receive_pair_button", "페어링"),
     ("receive_pair_waiting", "다른 컴퓨터를 기다리는 중… 2분 동안 열려 있습니다"),
     ("receive_computers_title", "이 화면을 사용할 수 있는 컴퓨터"),

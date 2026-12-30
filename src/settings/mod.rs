@@ -28,6 +28,10 @@ const DEVICES_GROUP: &str = "device-ids";
 const RECEIVING_GROUP: &str = "receiving";
 const RECEIVING_KEY: &str = "enabled";
 const POINTER_SPEED_KEY: &str = "pointer-speed";
+const KEY_HINT_KEY: &str = "key-hint-shown";
+/// How many times the keys of the viewer are said when it opens: enough to be learned, not to
+/// become noise.
+const KEY_HINT_TIMES: u32 = 3;
 /// The slowest and the fastest the pointer over another computer's screen can be made.
 pub const POINTER_SPEED_RANGE: (f64, f64) = (0.5, 3.0);
 /// How the user arranged the screens while each device was the extra screen.
@@ -75,6 +79,33 @@ fn set_pointer_speed_in(path: &Path, speed: f64) -> Result<(), Box<dyn std::erro
     let file = existing(path);
     file.set_double(RECEIVING_GROUP, POINTER_SPEED_KEY, speed);
     write(path, &file)
+}
+
+/// Whether the keys of the viewer window should be said now, as it opens. They are said the first
+/// few times, and counted as said by this call.
+pub fn take_key_hint() -> bool {
+    match take_key_hint_in(&path()) {
+        Ok(say) => say,
+        Err(e) => {
+            tracing::warn!("Couldn't count the times the keys were said: {e}");
+            false
+        }
+    }
+}
+
+fn take_key_hint_in(path: &Path) -> Result<bool, Box<dyn std::error::Error>> {
+    let file = existing(path);
+    let said = file
+        .integer(RECEIVING_GROUP, KEY_HINT_KEY)
+        .ok()
+        .and_then(|times| u32::try_from(times).ok())
+        .unwrap_or(0);
+    if said >= KEY_HINT_TIMES {
+        return Ok(false);
+    }
+    file.set_integer(RECEIVING_GROUP, KEY_HINT_KEY, (said + 1) as i32);
+    write(path, &file)?;
+    Ok(true)
 }
 
 fn receiving_enabled_in(path: &Path) -> bool {
@@ -450,6 +481,18 @@ mod tests {
         assert_eq!(pointer_speed_in(&path), 3.0);
         set_pointer_speed_in(&path, 0.0).unwrap();
         assert_eq!(pointer_speed_in(&path), 0.5);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_keys_of_the_viewer_are_said_the_first_three_times_only() {
+        let dir = std::env::temp_dir().join(format!("nib-hint-{}", std::process::id()));
+        let path = dir.join("settings.ini");
+        for _ in 0..3 {
+            assert!(take_key_hint_in(&path).unwrap());
+        }
+        assert!(!take_key_hint_in(&path).unwrap());
+        assert!(!take_key_hint_in(&path).unwrap());
         let _ = std::fs::remove_dir_all(dir);
     }
 }
