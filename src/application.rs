@@ -48,6 +48,7 @@ mod imp {
         /// Runs once before activation to register global actions and start the tray indicator.
         fn startup(&self) {
             self.parent_startup();
+            crate::daemon::keyboard::set_layout_probe(layouts_have);
             add_source_tree_icons();
             let app = self.obj();
             app.setup_actions();
@@ -57,6 +58,16 @@ mod imp {
 
     impl GtkApplicationImpl for NibApplication {}
     impl AdwApplicationImpl for NibApplication {}
+}
+
+/// Whether the keyboard layouts have a key that types `keysym`, as the window system says.
+fn layouts_have(keysym: u32) -> Option<bool> {
+    let display = gtk4::gdk::Display::default()?;
+    let keys = display.map_keyval(
+        // SAFETY: a key is any number the window system names, which this is.
+        unsafe { glib::translate::FromGlib::from_glib(keysym) },
+    );
+    Some(keys.is_some_and(|keys| !keys.is_empty()))
 }
 
 glib::wrapper! {

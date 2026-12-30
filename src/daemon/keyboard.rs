@@ -148,22 +148,28 @@ pub fn sequence(keysym: u32, available: impl Fn(u32) -> bool) -> Vec<u32> {
     }
 }
 
+/// Asks the window system whether the keyboard layouts have a key that types a keysym: `None`
+/// when it cannot tell. It is given by the window, which is the one that can ask, and is called
+/// from the thread that owns the window system.
+pub type LayoutProbe = fn(u32) -> Option<bool>;
+
+static LAYOUTS: std::sync::OnceLock<LayoutProbe> = std::sync::OnceLock::new();
+
+/// Tells the keyboard how to find out what the layouts of this computer can type. Without it,
+/// everything is taken as typeable.
+pub fn set_layout_probe(probe: LayoutProbe) {
+    let _ = LAYOUTS.set(probe);
+}
+
 /// Whether the keyboard layouts of this computer have a key that types `keysym`. It asks the
-/// window system, which knows the layouts, from the thread that owns it; when it cannot be
-/// found out, it is taken as typeable.
+/// probe from the main thread; when it cannot be found out, it is taken as typeable.
 async fn in_the_layouts(keysym: u32) -> bool {
+    let Some(probe) = LAYOUTS.get().copied() else {
+        return true;
+    };
     let (tell, answer) = tokio::sync::oneshot::channel();
     glib::MainContext::default().invoke(move || {
-        use gtk4::prelude::DisplayExtManual;
-        let found = gtk4::gdk::Display::default().map(|display| {
-            display
-                .map_keyval(
-                    // SAFETY: a key is any number the window system names, which this is.
-                    unsafe { glib::translate::FromGlib::from_glib(keysym) },
-                )
-                .is_some_and(|keys| !keys.is_empty())
-        });
-        let _ = tell.send(found);
+        let _ = tell.send(probe(keysym));
     });
     matches!(
         tokio::time::timeout(Duration::from_millis(500), answer).await,
