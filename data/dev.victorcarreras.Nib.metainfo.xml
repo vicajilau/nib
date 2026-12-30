@@ -169,7 +169,6 @@
           <li>The buttons that are repeated for each device (start, stop, forget, replace) and the window that shows another computer's screen now have names a screen reader can read, and the menu that picks how a device is reached says which choice is current.</li>
           <li>The ports shown under a device are now translated, where before they were in English in every language.</li>
           <li>A dependency was updated to fix RUSTSEC-2026-0740, a message that could cut a program off from the desktop's message bus.</li>
-          <li>The website answers three more questions: a black picture after a graphics driver update, a missing H.264 decoder, and how to get the pointer back from the other computer.</li>
         </ul>
       </description>
     </release>
