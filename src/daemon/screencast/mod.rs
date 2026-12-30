@@ -37,10 +37,10 @@ pub async fn warm_up(node_id: u32, fd: i32, width: u32, height: u32) -> Result<(
     pipeline
         .set_state(gstreamer::State::Playing)
         .map_err(|e| failed(&e))?;
-    gtk4::glib::timeout_future(std::time::Duration::from_secs(1)).await;
+    glib::timeout_future(std::time::Duration::from_secs(1)).await;
     let _ = pipeline.set_state(gstreamer::State::Null);
     // Give the compositor time to remove the monitor before asking for it again.
-    gtk4::glib::timeout_future(std::time::Duration::from_secs(1)).await;
+    glib::timeout_future(std::time::Duration::from_secs(1)).await;
     Ok(())
 }
 

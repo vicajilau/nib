@@ -71,9 +71,6 @@ pub fn explains_a_closed_stream(closed_at: Instant) -> bool {
 /// be called from the GTK main thread; a bus that can't be reached just leaves the state as it
 /// is, so streams that end are never restarted.
 pub fn watch() {
-    use gtk4::gio;
-    use gtk4::glib;
-
     #[allow(deprecated)] // the replacement drops the subscription with its handle
     glib::MainContext::default().spawn_local(async move {
         if let Ok(system) = gio::bus_get_future(gio::BusType::System).await {

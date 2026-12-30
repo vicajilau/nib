@@ -10,9 +10,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
 
 fn path() -> PathBuf {
-    gtk4::glib::user_config_dir()
-        .join("nib")
-        .join("portal-tokens")
+    glib::user_config_dir().join("nib").join("portal-tokens")
 }
 
 fn parse(text: &str) -> BTreeMap<String, String> {
