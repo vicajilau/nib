@@ -6,7 +6,7 @@ This says where things live and why they are shaped the way they are.
 
 ## The idea
 
-Nib turns a tablet or phone into a second display. The computer (a Rust/GTK4 app on GNOME)
+Nib turns a tablet, a phone or another computer into a second display. The computer (a Rust/GTK4 app on GNOME)
 captures a virtual monitor and sends it to the device as H.264; the device (a Flutter app with
 a native Kotlin or Swift half) decodes and shows it, and sends back touch, stylus and keys.
 Sound, the microphone, the camera and the clipboard ride along.
@@ -20,6 +20,25 @@ GTK UI ── NibDaemon ── Link ══════════════ L
  window)    stream)    cable via usbmuxd,   device)                                input, ...
                        or Wi-Fi TLS 1.3
 ```
+
+## What it is built with
+
+### Host application (Linux)
+
+* **Language:** Rust
+* **UI framework:** GTK4 & Libadwaita (`gtk4-rs`, `libadwaita-rs`)
+* **Display server & portals:** Wayland / Mutter via `org.freedesktop.portal.ScreenCast` and `RemoteDesktop`
+* **Video pipeline:** GStreamer (`gstreamer-rs`) with VA-API / NVENC H.264 encoding
+* **Input injection:** Freedesktop RemoteDesktop portal (`ashpd`) and libei (`reis`) — no raw `uinput` access needed. Touch and stylus go through libei; typing goes through a portal session of its own, because the portal won't take key presses on a session that uses libei
+* **Sound:** PipeWire. A virtual output (`pw-record`) sends what is played into it to the device, and a virtual input (`pw-cat`) is fed with what the device's microphone records. Both show in the sound settings with Nib's icon
+* **Camera:** the device codes what its camera films as H.264; the computer decodes it with GStreamer (`avdec_h264` from `gstreamer1.0-libav`, or OpenH264) and publishes it as a PipeWire `Video/Source` node with the role `Camera` (`pipewiresink`), at a fixed 1280×720 and 30 fps so programs never see the size change
+
+### Client application (`nib_client`)
+
+* **Framework:** Flutter (Dart)
+* **Android:** Kotlin plugin using `MediaCodec` + `SurfaceTexture` — implemented and working
+* **iOS / iPadOS:** Swift code in `nib_client/ios/Runner/Nib/`: `VideoToolbox` + `CVPixelBuffer` into a Flutter texture, over Wi-Fi or the USB cable through `usbmuxd`
+* **Protocol:** the video, input and sound sockets are carried over one multiplexed link: the USB accessory pipe (Android), or a TLS 1.3 connection over Wi-Fi or, for an iPhone or iPad, through the cable with `usbmuxd`
 
 ## The pieces
 
