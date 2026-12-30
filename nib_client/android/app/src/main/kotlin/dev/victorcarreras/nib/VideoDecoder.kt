@@ -5,7 +5,6 @@ import android.media.MediaFormat
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
-import java.io.DataInputStream
 import java.io.EOFException
 import java.net.Socket
 import java.net.SocketTimeoutException
@@ -127,25 +126,16 @@ class VideoDecoder(
 
     /** Reads frames from [link] into the decoder until the link or the loop ends. */
     private fun readFrames(link: Socket, mine: Int, surface: Surface, width: Int, height: Int, onFirstFrame: () -> Unit) {
-        val input = DataInputStream(link.getInputStream())
+        val frames = FrameReader(link.getInputStream()) { inView }
         var receivedFirstFrame = false
 
         while (isRunning && run == mine && link.isConnected && !link.isClosed) {
-            // The computer stops sending while the screen is out of view, so a quiet
-            // link then is not a lost one; keep waiting rather than reporting it.
-            val frameLen = try {
-                input.readInt()
-            } catch (e: SocketTimeoutException) {
-                if (!inView) continue
-                throw e
-            }
-            if (frameLen <= 0 || frameLen > MAX_FRAME) {
-                Log.e(TAG, "Invalid frame length: $frameLen")
+            val frameData = frames.next()
+            if (frameData == null) {
+                Log.e(TAG, "Invalid frame length: ${frames.lastLength}")
                 return
             }
-
-            val frameData = ByteArray(frameLen)
-            input.readFully(frameData)
+            val frameLen = frameData.size
 
             if (!receivedFirstFrame) {
                 receivedFirstFrame = true
@@ -240,6 +230,5 @@ class VideoDecoder(
 
     private companion object {
         const val TAG = "FlutterNibDecoder"
-        const val MAX_FRAME = 10 * 1024 * 1024
     }
 }
