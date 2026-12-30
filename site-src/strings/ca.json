@@ -86,7 +86,7 @@
  "i_found_a_bug": "He trobat un error o vull una funció",
  "open_an_issue_on": "Obriu una <a href=\"https://github.com/vicajilau/nib/issues\">incidència a GitHub</a>. Es valoren les contribucions. Feu servir Diagnòstic al menú per copiar el que ens ajuda a trobar-lo.",
  "nib_is_free_software": "Nib és programari lliure, GPL-3.0-or-later.",
- "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Codi font</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versions</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Incidències</a>",
+ "source_releases_issues": "<a href=\"https://github.com/vicajilau/nib\">Codi font</a> · <a href=\"https://github.com/vicajilau/nib/tree/main/docs\">Documentació</a> · <a href=\"https://github.com/vicajilau/nib/releases\">Versions</a> · <a href=\"https://github.com/vicajilau/nib/issues\">Incidències</a>",
  "download_apk": "Baixa l'app per a Android",
  "app_updates": "Voleu actualitzacions sense fer res? A F-Droid (o Droid-ify), afegiu aquest repositori: <code>https://vicajilau.github.io/nib/fdroid/repo</code>. O seguiu les versions amb <a href=\"https://github.com/ImranR98/Obtainium\">Obtainium</a>.",
  "sound_both_ways": "So en els dos sentits",
