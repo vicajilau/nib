@@ -166,6 +166,9 @@
           <li>The window that shows another computer's screen says its keys when it opens, the first three times: Esc or F11 leaves full screen and F8 changes how the pointer works.</li>
           <li>The clipboard between the computer that shows another one's screen and the one that shares it now carries pictures as well as text: a picture copied on either is pasted on the other, as long as it has no text with it and the clipboard is switched on on the computer that shares.</li>
           <li>Each release has a SHA256SUMS file, to check a download with sha256sum.</li>
+          <li>The buttons that are repeated for each device (start, stop, forget, replace) and the window that shows another computer's screen now have names a screen reader can read, and the menu that picks how a device is reached says which choice is current.</li>
+          <li>The ports shown under a device are now translated, where before they were in English in every language.</li>
+          <li>A dependency was updated to fix RUSTSEC-2026-0740, a message that could cut a program off from the desktop's message bus.</li>
           <li>The website answers three more questions: a black picture after a graphics driver update, a missing H.264 decoder, and how to get the pointer back from the other computer.</li>
         </ul>
       </description>
