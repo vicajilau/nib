@@ -126,3 +126,22 @@ document.querySelectorAll('time[datetime]').forEach((time) => {
     });
   });
 })();
+
+// A link to one answer (page-of-questions/#black-picture) opens it, and opening an answer puts
+// its link in the address bar, so that it can be copied.
+(() => {
+  const open = () => {
+    const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (target && target.tagName === 'DETAILS') {
+      target.open = true;
+      target.scrollIntoView();
+    }
+  };
+  open();
+  addEventListener('hashchange', open);
+  // The toggle event does not bubble, but it can be caught on the way down.
+  document.addEventListener('toggle', (event) => {
+    const el = event.target;
+    if (el.tagName === 'DETAILS' && el.id && el.open) history.replaceState(null, '', '#' + el.id);
+  }, true);
+})();
