@@ -470,6 +470,13 @@ details p { margin: .3rem 0; color: var(--muted); }
 /* Changelog: a timeline, the version and date on one side and what changed on the other. */
 nav.main a[aria-current] { color: var(--text); font-weight: 700; }
 .changelog { padding-block: 3rem 4rem; }
+.faq-page { padding-block: 3rem 4rem; }
+.faq-page h1 { margin: 0 0 .6rem; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; letter-spacing: -.02em; }
+.faq-page p.sub { color: var(--muted); margin: 0 0 2rem; max-width: 44rem; }
+details[id] { scroll-margin-top: 5rem; }
+p.more { margin: 1.5rem 0 0; font-weight: 700; }
+p.more a::after { content: " →"; display: inline-block; }
+[dir="rtl"] p.more a::after { content: " ←"; display: inline-block; }
 .changelog h1 {
   font-size: clamp(2rem, 4.5vw, 3rem);
   line-height: 1.15;

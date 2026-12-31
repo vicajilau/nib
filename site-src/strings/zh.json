@@ -129,5 +129,10 @@
  "faq_decoder": "另一台电脑的屏幕不显示，或 Nib 要求解码器。",
  "faq_decoder_answer": "显示另一台电脑的屏幕时，视频由处理器解码，需要 H.264 解码器：在 Ubuntu 和 Debian 上请安装 gstreamer1.0-libav。没有它，Nib 会保持开关关闭并说明原因。",
  "faq_pointer": "怎样从另一台电脑上拿回指针？",
- "faq_pointer_answer": "按 F8：指针被释放，改为指向画面上的某个位置。按 Esc 或 F11 退出全屏，关闭窗口会结束串流。"
+ "faq_pointer_answer": "按 F8：指针被释放，改为指向画面上的某个位置。按 Esc 或 F11 退出全屏，关闭窗口会结束串流。",
+ "faq_more": "更多问题",
+ "faq_page_title": "关于 Nib 的问题",
+ "faq_page_description": "关于 Nib 支持哪些设备、如何连接，以及画面不显示或找不到设备时该怎么办的解答。",
+ "faq_page_heading": "关于 Nib 的问题",
+ "faq_page_sub": "它支持什么、如何连接，以及出问题时该怎么办。"
 }

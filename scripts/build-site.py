@@ -23,6 +23,26 @@ BASE = "https://vicajilau.github.io/nib/"
 METAINFO = ROOT / "data" / "dev.victorcarreras.Nib.metainfo.xml"
 RELEASES_URL = "https://github.com/vicajilau/nib/releases/tag/v"
 CHANGELOG = "changelog/"
+FAQ = "faq/"
+
+# The questions: the id that links to one answer, the strings of the question and of the answer,
+# and whether the home page keeps it (the rest are only on the page of questions).
+FAQ_ITEMS = [
+    ("desktops", "which_desktops_does_it", "nib_is_built_for", True),
+    ("usb-debugging", "do_i_need_to", "no_over_the_cable", True),
+    ("ios", "does_it_work_with", "ios_answer", True),
+    ("computer-as-display", "computer_display_faq", "computer_display_answer", False),
+    ("several-devices", "can_i_use_more", "yes_each_device_gets", False),
+    ("internet", "is_my_screen_sent", "no_the_picture_goes", True),
+    ("cost", "what_does_it_cost", "nothing_nib_is_free", True),
+    ("lock-and-sleep", "what_happens_when_lock", "lock_answer", False),
+    ("not-found-cable", "device_not_found", "device_not_found_answer", False),
+    ("not-found-wifi", "no_wifi_device", "no_wifi_device_answer", False),
+    ("black-picture", "faq_black", "faq_black_answer", False),
+    ("decoder", "faq_decoder", "faq_decoder_answer", False),
+    ("pointer-back", "faq_pointer", "faq_pointer_answer", False),
+    ("report-a-bug", "i_found_a_bug", "open_an_issue_on", False),
+]
 
 # code (folder), html lang tag, writing direction, name shown in the picker
 LANGUAGES = [
@@ -128,6 +148,44 @@ def detection_script(page=""):
     )
 
 
+def faq_items(strings, only_home):
+    """The questions as folding sections. On the page of questions each has an id, so that a link
+    can lead to one answer (see main.js, which opens it)."""
+    out = []
+    for key, question, answer, on_home in FAQ_ITEMS:
+        if only_home and not on_home:
+            continue
+        ident = "" if only_home else f' id="{key}"'
+        out.append(
+            f"        <details{ident}><summary>{strings[question]}</summary>"
+            f"<p>{strings[answer]}</p></details>"
+        )
+    return "\n".join(out)
+
+
+def plain(text):
+    """A text of the translations without its markup, for the data that search engines read."""
+    return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+
+
+def faq_jsonld(strings):
+    """The questions as schema.org FAQPage data."""
+    data = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": plain(strings[question]),
+                "acceptedAnswer": {"@type": "Answer", "text": plain(strings[answer])},
+            }
+            for _, question, answer, _ in FAQ_ITEMS
+        ],
+    }
+    # A "</" inside the data could close the script element early.
+    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+
 def release_values():
     """The download link of the newest Android app, passed in by the Pages workflow.
 
@@ -186,7 +244,7 @@ def timeline(strings):
 ATTRIBUTES = (
     "distro_label",
     "title", "description", "og_description", "hero_alt", "window_alt", "copied", "nav_label",
-    "changelog_title", "changelog_description",
+    "changelog_title", "changelog_description", "faq_page_title", "faq_page_description",
 )
 
 
@@ -203,7 +261,11 @@ def render(template, code, tag, direction, strings, page=""):
         head_script=detection_script(page) if code == "en" else "",
         home=link(code, code, page, ""),
         changelog_href=link(code, code, page, CHANGELOG),
-        timeline=timeline(strings) if page else "",
+        faq_href=link(code, code, page, FAQ),
+        faq_home_items=faq_items(strings, True),
+        faq_items=faq_items(strings, False),
+        faq_jsonld=faq_jsonld(strings) if page == FAQ else "",
+        timeline=timeline(strings) if page == CHANGELOG else "",
         latest_version=html.escape(releases()[0][0]),
         **release_values(),
     )
@@ -223,7 +285,7 @@ def render(template, code, tag, direction, strings, page=""):
 def sitemap():
     """Every page of every language, each saying where its translations are."""
     pages = []
-    for page in ("", CHANGELOG):
+    for page in ("", CHANGELOG, FAQ):
         for code, _, _, _ in LANGUAGES:
             alternates = "".join(
                 f'<xhtml:link rel="alternate" hreflang="{tag}" href="{url(other, page)}"/>'
@@ -244,10 +306,11 @@ def main():
     shutil.copytree(ROOT / "site", out, dirs_exist_ok=True)
     template = (ROOT / "site-src/template.html").read_text("utf-8")
     changelog = (ROOT / "site-src/changelog.html").read_text("utf-8")
+    faq = (ROOT / "site-src/faq.html").read_text("utf-8")
     reference = load("en", None)
     for code, tag, direction, _ in LANGUAGES:
         strings = reference if code == "en" else load(code, reference)
-        for page, source in (("", template), (CHANGELOG, changelog)):
+        for page, source in (("", template), (CHANGELOG, changelog), (FAQ, faq)):
             target = out / folder(code, page)
             target.mkdir(parents=True, exist_ok=True)
             (target / "index.html").write_text(

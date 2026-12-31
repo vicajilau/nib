@@ -129,5 +129,10 @@
  "faq_decoder": "Der Bildschirm des anderen Computers erscheint nicht, oder Nib verlangt einen Decoder.",
  "faq_decoder_answer": "Den Bildschirm eines anderen Computers zu zeigen, dekodiert das Video im Prozessor und braucht einen H.264-Decoder: unter Ubuntu und Debian installieren Sie gstreamer1.0-libav. Ohne ihn lässt Nib den Schalter aus und nennt den Grund.",
  "faq_pointer": "Wie bekomme ich den Zeiger vom anderen Computer zurück?",
- "faq_pointer_answer": "Drücken Sie F8: Der Zeiger wird freigegeben und zeigt stattdessen auf eine Stelle im Bild. Esc oder F11 verlässt den Vollbildmodus, und das Schließen des Fensters beendet die Übertragung."
+ "faq_pointer_answer": "Drücken Sie F8: Der Zeiger wird freigegeben und zeigt stattdessen auf eine Stelle im Bild. Esc oder F11 verlässt den Vollbildmodus, und das Schließen des Fensters beendet die Übertragung.",
+ "faq_more": "Weitere Fragen",
+ "faq_page_title": "Fragen zu Nib",
+ "faq_page_description": "Antworten dazu, womit Nib funktioniert, wie es sich verbindet und was zu tun ist, wenn kein Bild erscheint oder ein Gerät nicht gefunden wird.",
+ "faq_page_heading": "Fragen zu Nib",
+ "faq_page_sub": "Womit es funktioniert, wie es sich verbindet und was zu tun ist, wenn etwas schiefgeht."
 }
