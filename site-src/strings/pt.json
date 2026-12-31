@@ -129,5 +129,10 @@
  "faq_decoder": "O ecrã do outro computador não aparece, ou o Nib pede um descodificador.",
  "faq_decoder_answer": "Mostrar o ecrã de outro computador descodifica o vídeo no processador, e isso precisa de um descodificador H.264: no Ubuntu e no Debian, instale gstreamer1.0-libav. Sem ele, o Nib deixa o interruptor desligado e diz porquê.",
  "faq_pointer": "Como recupero o ponteiro do outro computador?",
- "faq_pointer_answer": "Prima F8: o ponteiro é libertado e passa a apontar para um ponto da imagem. Esc ou F11 sai do ecrã inteiro, e fechar a janela termina a transmissão."
+ "faq_pointer_answer": "Prima F8: o ponteiro é libertado e passa a apontar para um ponto da imagem. Esc ou F11 sai do ecrã inteiro, e fechar a janela termina a transmissão.",
+ "faq_more": "Mais perguntas",
+ "faq_page_title": "Perguntas sobre o Nib",
+ "faq_page_description": "Respostas sobre com o que o Nib funciona, como ele se conecta e o que fazer quando a imagem não aparece ou um dispositivo não é encontrado.",
+ "faq_page_heading": "Perguntas sobre o Nib",
+ "faq_page_sub": "Com o que funciona, como se conecta e o que fazer quando algo dá errado."
 }

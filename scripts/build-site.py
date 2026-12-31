@@ -23,6 +23,7 @@ BASE = "https://vicajilau.github.io/nib/"
 METAINFO = ROOT / "data" / "dev.victorcarreras.Nib.metainfo.xml"
 RELEASES_URL = "https://github.com/vicajilau/nib/releases/tag/v"
 CHANGELOG = "changelog/"
+FAQ = "faq/"
 
 # code (folder), html lang tag, writing direction, name shown in the picker
 LANGUAGES = [
@@ -186,7 +187,7 @@ def timeline(strings):
 ATTRIBUTES = (
     "distro_label",
     "title", "description", "og_description", "hero_alt", "window_alt", "copied", "nav_label",
-    "changelog_title", "changelog_description",
+    "changelog_title", "changelog_description", "faq_page_title", "faq_page_description",
 )
 
 
@@ -203,7 +204,8 @@ def render(template, code, tag, direction, strings, page=""):
         head_script=detection_script(page) if code == "en" else "",
         home=link(code, code, page, ""),
         changelog_href=link(code, code, page, CHANGELOG),
-        timeline=timeline(strings) if page else "",
+        faq_href=link(code, code, page, FAQ),
+        timeline=timeline(strings) if page == CHANGELOG else "",
         latest_version=html.escape(releases()[0][0]),
         **release_values(),
     )
@@ -223,7 +225,7 @@ def render(template, code, tag, direction, strings, page=""):
 def sitemap():
     """Every page of every language, each saying where its translations are."""
     pages = []
-    for page in ("", CHANGELOG):
+    for page in ("", CHANGELOG, FAQ):
         for code, _, _, _ in LANGUAGES:
             alternates = "".join(
                 f'<xhtml:link rel="alternate" hreflang="{tag}" href="{url(other, page)}"/>'
@@ -244,10 +246,11 @@ def main():
     shutil.copytree(ROOT / "site", out, dirs_exist_ok=True)
     template = (ROOT / "site-src/template.html").read_text("utf-8")
     changelog = (ROOT / "site-src/changelog.html").read_text("utf-8")
+    faq = (ROOT / "site-src/faq.html").read_text("utf-8")
     reference = load("en", None)
     for code, tag, direction, _ in LANGUAGES:
         strings = reference if code == "en" else load(code, reference)
-        for page, source in (("", template), (CHANGELOG, changelog)):
+        for page, source in (("", template), (CHANGELOG, changelog), (FAQ, faq)):
             target = out / folder(code, page)
             target.mkdir(parents=True, exist_ok=True)
             (target / "index.html").write_text(

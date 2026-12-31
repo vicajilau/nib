@@ -129,5 +129,10 @@
  "faq_decoder": "La pantalla del otro ordenador no se ve, o Nib pide un decodificador.",
  "faq_decoder_answer": "Mostrar la pantalla de otro ordenador decodifica el vídeo en el procesador, y eso necesita un decodificador H.264: en Ubuntu y Debian, instala gstreamer1.0-libav. Sin él, Nib deja el interruptor apagado y dice por qué.",
  "faq_pointer": "¿Cómo recupero el puntero del otro ordenador?",
- "faq_pointer_answer": "Pulsa F8: el puntero se libera y pasa a señalar un punto de la imagen. Esc o F11 salen de pantalla completa, y cerrar la ventana termina la transmisión."
+ "faq_pointer_answer": "Pulsa F8: el puntero se libera y pasa a señalar un punto de la imagen. Esc o F11 salen de pantalla completa, y cerrar la ventana termina la transmisión.",
+ "faq_more": "Más preguntas",
+ "faq_page_title": "Preguntas sobre Nib",
+ "faq_page_description": "Respuestas sobre con qué funciona Nib, cómo se conecta y qué hacer cuando no se ve la imagen o no se encuentra un dispositivo.",
+ "faq_page_heading": "Preguntas sobre Nib",
+ "faq_page_sub": "Con qué funciona, cómo se conecta y qué hacer cuando algo sale mal."
 }

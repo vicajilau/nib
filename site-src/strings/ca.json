@@ -129,5 +129,10 @@
  "faq_decoder": "La pantalla de l'altre ordinador no es veu, o Nib demana un descodificador.",
  "faq_decoder_answer": "Mostrar la pantalla d'un altre ordinador descodifica el vídeo al processador, i això necessita un descodificador H.264: a Ubuntu i Debian, instal·leu gstreamer1.0-libav. Sense ell, Nib deixa l'interruptor apagat i diu per què.",
  "faq_pointer": "Com recupero el punter de l'altre ordinador?",
- "faq_pointer_answer": "Premeu F8: el punter s'allibera i passa a assenyalar un punt de la imatge. Esc o F11 surten de pantalla completa, i tancar la finestra acaba la transmissió."
+ "faq_pointer_answer": "Premeu F8: el punter s'allibera i passa a assenyalar un punt de la imatge. Esc o F11 surten de pantalla completa, i tancar la finestra acaba la transmissió.",
+ "faq_more": "Més preguntes",
+ "faq_page_title": "Preguntes sobre Nib",
+ "faq_page_description": "Respostes sobre amb què funciona Nib, com es connecta i què fer quan no es veu la imatge o no es troba un dispositiu.",
+ "faq_page_heading": "Preguntes sobre Nib",
+ "faq_page_sub": "Amb què funciona, com es connecta i què fer quan alguna cosa va malament."
 }

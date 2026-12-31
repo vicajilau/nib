@@ -129,5 +129,10 @@
  "faq_decoder": "L'écran de l'autre ordinateur ne s'affiche pas, ou Nib demande un décodeur.",
  "faq_decoder_answer": "Afficher l'écran d'un autre ordinateur décode la vidéo sur le processeur, ce qui demande un décodeur H.264 : sur Ubuntu et Debian, installez gstreamer1.0-libav. Sans lui, Nib laisse l'interrupteur désactivé et en donne la raison.",
  "faq_pointer": "Comment récupérer le pointeur de l'autre ordinateur ?",
- "faq_pointer_answer": "Appuyez sur F8 : le pointeur est libéré et désigne à la place un endroit de l'image. Échap ou F11 quitte le plein écran, et fermer la fenêtre met fin à la diffusion."
+ "faq_pointer_answer": "Appuyez sur F8 : le pointeur est libéré et désigne à la place un endroit de l'image. Échap ou F11 quitte le plein écran, et fermer la fenêtre met fin à la diffusion.",
+ "faq_more": "Plus de questions",
+ "faq_page_title": "Questions sur Nib",
+ "faq_page_description": "Réponses sur ce avec quoi Nib fonctionne, sa connexion et que faire quand l'image ne s'affiche pas ou qu'un appareil est introuvable.",
+ "faq_page_heading": "Questions sur Nib",
+ "faq_page_sub": "Avec quoi il fonctionne, comment il se connecte et que faire quand quelque chose ne va pas."
 }

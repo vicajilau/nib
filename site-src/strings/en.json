@@ -129,5 +129,10 @@
  "faq_decoder": "The other computer's screen does not show, or Nib asks for a decoder.",
  "faq_decoder_answer": "Showing another computer's screen decodes the video on the processor, which needs an H.264 decoder: on Ubuntu and Debian, install gstreamer1.0-libav. Without it, Nib leaves the switch off and says why.",
  "faq_pointer": "How do I get the pointer back from the other computer?",
- "faq_pointer_answer": "Press F8: the pointer is released and points at a place on the picture instead. Esc or F11 leaves full screen, and closing the window ends the stream."
+ "faq_pointer_answer": "Press F8: the pointer is released and points at a place on the picture instead. Esc or F11 leaves full screen, and closing the window ends the stream.",
+ "faq_more": "More questions",
+ "faq_page_title": "Questions about Nib",
+ "faq_page_description": "Answers about what Nib works with, how it connects, and what to do when a picture does not show or a device is not found.",
+ "faq_page_heading": "Questions about Nib",
+ "faq_page_sub": "What it works with, how it connects, and what to do when something goes wrong."
 }

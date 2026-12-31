@@ -129,5 +129,10 @@
  "faq_decoder": "Lo schermo dell'altro computer non compare, o Nib chiede un decodificatore.",
  "faq_decoder_answer": "Mostrare lo schermo di un altro computer decodifica il video sul processore e richiede un decodificatore H.264: su Ubuntu e Debian installa gstreamer1.0-libav. Senza, Nib lascia l'interruttore spento e ne spiega il motivo.",
  "faq_pointer": "Come recupero il puntatore dall'altro computer?",
- "faq_pointer_answer": "Premi F8: il puntatore viene rilasciato e indica invece un punto dell'immagine. Esc o F11 esce dallo schermo intero e chiudere la finestra termina la trasmissione."
+ "faq_pointer_answer": "Premi F8: il puntatore viene rilasciato e indica invece un punto dell'immagine. Esc o F11 esce dallo schermo intero e chiudere la finestra termina la trasmissione.",
+ "faq_more": "Altre domande",
+ "faq_page_title": "Domande su Nib",
+ "faq_page_description": "Risposte su con cosa funziona Nib, come si collega e cosa fare quando l'immagine non appare o un dispositivo non viene trovato.",
+ "faq_page_heading": "Domande su Nib",
+ "faq_page_sub": "Con cosa funziona, come si collega e cosa fare quando qualcosa va storto."
 }
