@@ -257,7 +257,7 @@ section > .wrap > h2 {
 section > .wrap > p.sub { color: var(--muted); margin: 0 0 2rem; max-width: 44rem; }
 section.alt { background: var(--surface-2); }
 
-.grid { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.grid { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
 .grid.bento { grid-template-columns: repeat(6, 1fr); }
 .grid.bento > .card { grid-column: span 2; }
 .grid.bento > .card.wide { grid-column: span 4; }
@@ -294,7 +294,7 @@ section.alt { background: var(--surface-2); }
   animation: run 1s linear infinite;
 }
 @keyframes run { to { background-position: 16px 0; } }
-.grid.two { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); }
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -441,7 +441,7 @@ p code, li code {
 .air path:nth-child(1) { animation-delay: .5s; }
 @keyframes wave { 0%, 100% { opacity: .15; } 40% { opacity: 1; } }
 
-.compare { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.compare { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 .compare ul { margin: .5rem 0 0; padding-inline-start: 1.2rem; color: var(--muted); }
 .tag {
   display: inline-block;
