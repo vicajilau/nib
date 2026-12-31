@@ -52,7 +52,7 @@ android {
 
 dependencies {
     // The provider that hands the images copied on the computer to the app that pastes them.
-    implementation("androidx.core:core:1.13.1")
+    implementation("androidx.core:core:1.20.0")
     testImplementation("junit:junit:4.13.2")
 }
 
