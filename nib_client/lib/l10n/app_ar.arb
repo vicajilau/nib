@@ -42,5 +42,8 @@
   "extraKeysTooltip": "مفاتيح إضافية",
   "controlsTooltip": "إظهار عناصر التحكم",
   "micActiveLabel": "الميكروفون قيد التشغيل",
-  "cameraActiveLabel": "الكاميرا قيد التشغيل"
+  "cameraActiveLabel": "الكاميرا قيد التشغيل",
+  "mouseGesturesTooltip": "إيماءات الفأرة",
+  "mouseGesturesOn": "إيماءات الفأرة مفعّلة: ضغطة مطوّلة للنقر بالزر الأيمن، وإصبعان للتمرير",
+  "mouseGesturesOff": "إيماءات الفأرة متوقفة"
 }

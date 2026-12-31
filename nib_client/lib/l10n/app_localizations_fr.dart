@@ -151,4 +151,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cameraActiveLabel => 'Caméra activée';
+
+  @override
+  String get mouseGesturesTooltip => 'Gestes de souris';
+
+  @override
+  String get mouseGesturesOn =>
+      'Gestes de souris activés : appui long pour le clic droit, deux doigts pour faire défiler';
+
+  @override
+  String get mouseGesturesOff => 'Gestes de souris désactivés';
 }

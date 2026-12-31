@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../input/stylus_input_handler.dart';
 import '../l10n/app_localizations.dart';
 import '../network/input_socket_client.dart';
@@ -39,6 +40,10 @@ class _DecoderScreenState extends State<DecoderScreen>
   late final MediaDecoderEngine _decoderEngine;
   late final InputSocketClient _inputSocket;
   late final StylusInputHandler _stylusHandler;
+
+  /// Whether a long press is a right click and two fingers scroll, which the user chooses.
+  static const String _mouseGesturesKey = 'mouse_gestures';
+  bool _mouseGestures = false;
   late final WifiPairing _wifi;
   final UpdateChecker _updates = UpdateChecker();
 
@@ -95,6 +100,7 @@ class _DecoderScreenState extends State<DecoderScreen>
     WidgetsBinding.instance.addObserver(this);
     _inputSocket = InputSocketClient();
     _stylusHandler = StylusInputHandler(_inputSocket);
+    _loadMouseGestures();
     _typing = TypingController(_inputSocket)..addListener(_redraw);
     _hardwareKeys = HardwareKeys(
       socket: _inputSocket,
@@ -387,6 +393,16 @@ class _DecoderScreenState extends State<DecoderScreen>
                           setState(() => _showTouchGuide = !_showTouchGuide);
                         },
                       ),
+                      const SizedBox(height: 12),
+                      ControlButton(
+                        tooltip: l10n.mouseGesturesTooltip,
+                        icon: Icons.mouse,
+                        active: _mouseGestures,
+                        onPressed: () {
+                          _showControls();
+                          _toggleMouseGestures();
+                        },
+                      ),
                       if (typing) ...[
                         const SizedBox(height: 12),
                         ExcludeFocus(
@@ -475,6 +491,31 @@ class _DecoderScreenState extends State<DecoderScreen>
         );
       },
     );
+  }
+
+  Future<void> _loadMouseGestures() async {
+    final prefs = await SharedPreferences.getInstance();
+    final on = prefs.getBool(_mouseGesturesKey) ?? false;
+    if (!mounted || on == _mouseGestures) return;
+    setState(() => _mouseGestures = on);
+    _stylusHandler.mouseGestures = on;
+  }
+
+  Future<void> _toggleMouseGestures() async {
+    final on = !_mouseGestures;
+    setState(() => _mouseGestures = on);
+    _stylusHandler.mouseGestures = on;
+    final l10n = AppLocalizations.of(context)!;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(on ? l10n.mouseGesturesOn : l10n.mouseGesturesOff),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_mouseGesturesKey, on);
   }
 
   void _openWifiPanel() {

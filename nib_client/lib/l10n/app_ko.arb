@@ -42,5 +42,8 @@
   "extraKeysTooltip": "추가 키",
   "controlsTooltip": "컨트롤 표시",
   "micActiveLabel": "마이크 켜짐",
-  "cameraActiveLabel": "카메라 켜짐"
+  "cameraActiveLabel": "카메라 켜짐",
+  "mouseGesturesTooltip": "마우스 제스처",
+  "mouseGesturesOn": "마우스 제스처 켬: 길게 누르면 오른쪽 클릭, 두 손가락으로 스크롤",
+  "mouseGesturesOff": "마우스 제스처 끔"
 }

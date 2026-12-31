@@ -148,4 +148,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get cameraActiveLabel => 'カメラがオン';
+
+  @override
+  String get mouseGesturesTooltip => 'マウスジェスチャー';
+
+  @override
+  String get mouseGesturesOn => 'マウスジェスチャー オン：長押しで右クリック、2本指でスクロール';
+
+  @override
+  String get mouseGesturesOff => 'マウスジェスチャー オフ';
 }

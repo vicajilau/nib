@@ -150,4 +150,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cameraActiveLabel => 'الكاميرا قيد التشغيل';
+
+  @override
+  String get mouseGesturesTooltip => 'إيماءات الفأرة';
+
+  @override
+  String get mouseGesturesOn =>
+      'إيماءات الفأرة مفعّلة: ضغطة مطوّلة للنقر بالزر الأيمن، وإصبعان للتمرير';
+
+  @override
+  String get mouseGesturesOff => 'إيماءات الفأرة متوقفة';
 }

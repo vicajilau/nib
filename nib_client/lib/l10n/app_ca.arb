@@ -42,5 +42,8 @@
   "extraKeysTooltip": "Tecles extra",
   "controlsTooltip": "Mostra els controls",
   "micActiveLabel": "Micròfon activat",
-  "cameraActiveLabel": "Càmera activada"
+  "cameraActiveLabel": "Càmera activada",
+  "mouseGesturesTooltip": "Gestos de ratolí",
+  "mouseGesturesOn": "Gestos de ratolí activats: pulsació llarga per al clic dret, dos dits per desplaçar",
+  "mouseGesturesOff": "Gestos de ratolí desactivats"
 }

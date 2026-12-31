@@ -42,5 +42,8 @@
   "extraKeysTooltip": "追加キー",
   "controlsTooltip": "コントロールを表示",
   "micActiveLabel": "マイクがオン",
-  "cameraActiveLabel": "カメラがオン"
+  "cameraActiveLabel": "カメラがオン",
+  "mouseGesturesTooltip": "マウスジェスチャー",
+  "mouseGesturesOn": "マウスジェスチャー オン：長押しで右クリック、2本指でスクロール",
+  "mouseGesturesOff": "マウスジェスチャー オフ"
 }

@@ -372,6 +372,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Camera on'**
   String get cameraActiveLabel;
+
+  /// Tooltip of the button that turns the mouse gestures on or off
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse gestures'**
+  String get mouseGesturesTooltip;
+
+  /// Said when the mouse gestures are turned on
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse gestures on: long press for a right click, two fingers to scroll'**
+  String get mouseGesturesOn;
+
+  /// Said when the mouse gestures are turned off
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse gestures off'**
+  String get mouseGesturesOff;
 }
 
 class _AppLocalizationsDelegate

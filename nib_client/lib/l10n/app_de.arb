@@ -42,5 +42,8 @@
   "extraKeysTooltip": "Zusatztasten",
   "controlsTooltip": "Steuerelemente anzeigen",
   "micActiveLabel": "Mikrofon an",
-  "cameraActiveLabel": "Kamera an"
+  "cameraActiveLabel": "Kamera an",
+  "mouseGesturesTooltip": "Mausgesten",
+  "mouseGesturesOn": "Mausgesten an: lange drücken für Rechtsklick, zwei Finger zum Scrollen",
+  "mouseGesturesOff": "Mausgesten aus"
 }
