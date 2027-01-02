@@ -138,6 +138,7 @@ impl NibApplication {
         self.add_action(&toggle_stream_action);
 
         self.set_accels_for_action("app.quit", &["<Control>q"]);
+        self.set_accels_for_action("win.settings", &["<Control>comma"]);
     }
 
     /// Initializes the system tray status indicator and registers action callbacks.

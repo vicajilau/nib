@@ -159,4 +159,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_window_subtitle", "Desactivat: Nib es queda a la barra superior fins que l'obris."),
     ("startup_no_tray", "Aquest escriptori no mostra icones a la barra superior, així que la finestra sempre s'obre."),
     ("startup_failed", "No s'ha pogut canviar com arrenca Nib"),
+    ("menu_settings", "Ajustos"),
+    ("settings_title", "Ajustos"),
+    ("settings_tab_display", "Pantalla"),
+    ("settings_tab_touch", "Tàctil"),
 ];

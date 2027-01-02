@@ -52,6 +52,8 @@ mod imp {
         pub toast_overlay: adw::ToastOverlay,
         /// Preferences group listing each connected device as an action row.
         pub devices_group: adw::PreferencesGroup,
+        /// The settings, in a dialog of their own that is built once and shown again when asked.
+        pub settings: adw::PreferencesDialog,
         /// Action rows currently displayed, kept in sync with `known_devices`.
         pub device_rows: Rc<RefCell<Vec<adw::ActionRow>>>,
         /// Paired devices that are not on the network, listed apart with nothing to start.
@@ -117,6 +119,11 @@ glib::wrapper! {
 }
 
 impl ConnectionStatusPage {
+    /// Opens the settings over the window this page is in.
+    pub fn show_settings(&self) {
+        self.imp().settings.present(Some(self));
+    }
+
     /// Instantiates a new `ConnectionStatusPage`.
     pub fn new() -> Self {
         glib::Object::builder().build()
@@ -186,28 +193,47 @@ impl ConnectionStatusPage {
         button_box.append(&imp.devices_group);
         button_box.append(&imp.offline_group);
         let page = self.downgrade();
-        let receiving = crate::ui::receiving::Receiving::new(Rc::new(move |message, id| {
-            if let Some(page) = page.upgrade() {
-                page.notify_user(message, id);
-            }
-        }));
-        for widget in receiving.widgets() {
-            button_box.append(&widget);
-        }
-        *imp.receiving.borrow_mut() = Some(receiving);
+        let receiving = crate::ui::receiving::Receiving::new(
+            Rc::new(move |message, id| {
+                if let Some(page) = page.upgrade() {
+                    page.notify_user(message, id);
+                }
+            }),
+            self.clone().upcast(),
+        );
         let has_tray = gio::Application::default()
             .and_downcast::<crate::application::NibApplication>()
             .is_some_and(|app| app.indicator().is_some());
         let page = self.downgrade();
-        button_box.append(&crate::ui::startup::group(
+        let startup = crate::ui::startup::group(
             has_tray,
             Rc::new(move |message, id| {
                 if let Some(page) = page.upgrade() {
                     page.notify_user(message, id);
                 }
             }),
-        ));
-        button_box.append(&gestures_group);
+        );
+
+        // What is set once lives in the settings; the window is for the devices.
+        let display_page = adw::PreferencesPage::new();
+        display_page.set_title(i18n::tr("settings_tab_display"));
+        display_page.set_icon_name(Some("video-display-symbolic"));
+        for group in receiving.groups() {
+            display_page.add(&group);
+        }
+        let startup_page = adw::PreferencesPage::new();
+        startup_page.set_title(i18n::tr("startup_group_title"));
+        startup_page.set_icon_name(Some("system-run-symbolic"));
+        startup_page.add(&startup);
+        let touch_page = adw::PreferencesPage::new();
+        touch_page.set_title(i18n::tr("settings_tab_touch"));
+        touch_page.set_icon_name(Some("input-tablet-symbolic"));
+        touch_page.add(&gestures_group);
+        imp.settings.set_title(i18n::tr("settings_title"));
+        imp.settings.add(&display_page);
+        imp.settings.add(&startup_page);
+        imp.settings.add(&touch_page);
+        *imp.receiving.borrow_mut() = Some(receiving);
 
         imp.status_page.set_child(Some(&button_box));
         imp.toast_overlay.set_child(Some(&imp.status_page));

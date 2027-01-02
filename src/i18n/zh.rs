@@ -129,4 +129,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_window_subtitle", "关闭：Nib 会留在顶栏，直到你打开它。"),
     ("startup_no_tray", "此桌面不在顶栏显示图标，因此窗口总会打开。"),
     ("startup_failed", "无法更改 Nib 的启动方式"),
+    ("menu_settings", "设置"),
+    ("settings_title", "设置"),
+    ("settings_tab_display", "显示"),
+    ("settings_tab_touch", "触控"),
 ];

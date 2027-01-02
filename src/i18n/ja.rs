@@ -153,4 +153,8 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_window_subtitle", "オフ：開くまで Nib はトップバーに残ります。"),
     ("startup_no_tray", "このデスクトップはトップバーにアイコンを表示しないため、ウィンドウは常に開きます。"),
     ("startup_failed", "Nib の起動方法を変更できませんでした"),
+    ("menu_settings", "設定"),
+    ("settings_title", "設定"),
+    ("settings_tab_display", "ディスプレイ"),
+    ("settings_tab_touch", "タッチ"),
 ];

@@ -69,6 +69,7 @@ impl NibWindow {
         menu_button.set_tooltip_text(Some("Main Menu"));
 
         let menu = gio::Menu::new();
+        menu.append(Some(crate::i18n::tr("menu_settings")), Some("win.settings"));
         menu.append(
             Some(crate::i18n::tr("menu_diagnostics")),
             Some("app.diagnostics"),
@@ -78,6 +79,11 @@ impl NibWindow {
         menu_button.set_menu_model(Some(&menu));
 
         header_bar.pack_end(&menu_button);
+
+        let settings = gio::SimpleAction::new("settings", None);
+        let view = imp.view.clone();
+        settings.connect_activate(move |_, _| view.show_settings());
+        self.add_action(&settings);
 
         let main_box = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
         // A device's row needs room for its name, its connection, its options and its button; below
@@ -97,12 +103,11 @@ impl NibWindow {
     }
 
     /// Opens the window tall enough to show everything without scrolling, up to most of the
-    /// screen. Room is left for what arrives after the window is built: the device rows, and the
-    /// pairing and pointer speed rows that show once this computer is made a display.
+    /// screen. Room is left for what arrives after the window is built: the device rows.
     fn fit_height_to_content(&self, content: &gtk4::Box) {
         const WIDTH: i32 = 800;
-        const ROOM_FOR_DEVICES: i32 = 280;
-        const MIN_HEIGHT: i32 = 600;
+        const ROOM_FOR_DEVICES: i32 = 240;
+        const MIN_HEIGHT: i32 = 420;
         let (_, natural, _, _) = content.measure(gtk4::Orientation::Vertical, WIDTH);
         let screen = gtk4::gdk::Display::default()
             .and_then(|d| d.monitors().item(0))
