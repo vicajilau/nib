@@ -114,4 +114,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_window_subtitle", "Aus: Nib bleibt in der oberen Leiste, bis du es öffnest."),
     ("startup_no_tray", "Dieser Desktop zeigt kein Symbol in der oberen Leiste, darum öffnet sich das Fenster immer."),
     ("startup_failed", "Der Start von Nib konnte nicht geändert werden"),
+    ("menu_settings", "Einstellungen"),
+    ("settings_title", "Einstellungen"),
 ];

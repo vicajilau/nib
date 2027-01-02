@@ -114,4 +114,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_window_subtitle", "Desligado: o Nib fica na barra superior até o abrir."),
     ("startup_no_tray", "Este ambiente de trabalho não mostra ícones na barra superior, por isso a janela abre sempre."),
     ("startup_failed", "Não foi possível alterar o arranque do Nib"),
+    ("menu_settings", "Definições"),
+    ("settings_title", "Definições"),
 ];

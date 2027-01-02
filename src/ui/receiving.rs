@@ -311,6 +311,9 @@ impl Viewer {
 
 /// What the window keeps of this: the switch, the pairing, the list, and the receiver while it runs.
 pub struct Receiving {
+    /// A widget of the main window, which is there whether or not the settings are open: what
+    /// asks the user something (the code of a pairing) is put over it.
+    parent: gtk4::Widget,
     group: adw::PreferencesGroup,
     switch: adw::SwitchRow,
     pair_row: adw::ActionRow,
@@ -328,7 +331,7 @@ pub struct Receiving {
 }
 
 impl Receiving {
-    pub fn new(notify: Notify) -> Rc<Self> {
+    pub fn new(notify: Notify, parent: gtk4::Widget) -> Rc<Self> {
         let group = adw::PreferencesGroup::new();
         group.set_title(i18n::tr("receive_group_title"));
 
@@ -360,6 +363,7 @@ impl Receiving {
         computers.set_visible(false);
 
         let this = Rc::new(Self {
+            parent,
             group,
             switch,
             pair_row,
@@ -380,9 +384,9 @@ impl Receiving {
         this
     }
 
-    /// The widgets to put in the page.
-    pub fn widgets(&self) -> [gtk4::Widget; 2] {
-        [self.group.clone().upcast(), self.computers.clone().upcast()]
+    /// The groups to put in a page of the settings.
+    pub fn groups(&self) -> [adw::PreferencesGroup; 2] {
+        [self.group.clone(), self.computers.clone()]
     }
 
     fn wire(self: &Rc<Self>) {
@@ -551,9 +555,9 @@ impl Receiving {
     fn handle(self: &Rc<Self>, event: Event) {
         match event {
             Event::PairingCode { code, decide } => {
-                let group = self.group.clone();
+                let parent = self.parent.clone();
                 glib::spawn_future_local(async move {
-                    let agreed = ask_code(&group, &code).await;
+                    let agreed = ask_code(&parent, &code).await;
                     let _ = decide.send(agreed);
                 });
             }

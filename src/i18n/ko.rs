@@ -135,4 +135,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_window_subtitle", "끔: 직접 열 때까지 Nib은 상단 바에 머뭅니다."),
     ("startup_no_tray", "이 데스크톱은 상단 바에 아이콘을 표시하지 않으므로 창이 항상 열립니다."),
     ("startup_failed", "Nib의 시작 방식을 변경하지 못했습니다"),
+    ("menu_settings", "설정"),
+    ("settings_title", "설정"),
 ];

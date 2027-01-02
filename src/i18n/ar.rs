@@ -129,4 +129,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_window_subtitle", "متوقف: يبقى Nib في الشريط العلوي حتى تفتحه."),
     ("startup_no_tray", "لا يعرض سطح المكتب هذا أيقونات في الشريط العلوي، لذا تُفتح النافذة دائمًا."),
     ("startup_failed", "تعذّر تغيير طريقة بدء Nib"),
+    ("menu_settings", "الإعدادات"),
+    ("settings_title", "الإعدادات"),
 ];
