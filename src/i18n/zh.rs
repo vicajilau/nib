@@ -122,4 +122,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("a11y_viewer", "另一台电脑的屏幕"),
     ("a11y_selected", "{}，已选中"),
     ("ports_in_use", "端口：视频 {video} / 输入 {input}"),
+    ("startup_group_title", "启动"),
+    ("startup_login_title", "登录时启动 Nib"),
+    ("startup_login_subtitle", "Nib 会自动启动并等待你的设备。"),
+    ("startup_window_title", "启动时打开窗口"),
+    ("startup_window_subtitle", "关闭：Nib 会留在顶栏，直到你打开它。"),
+    ("startup_no_tray", "此桌面不在顶栏显示图标，因此窗口总会打开。"),
+    ("startup_failed", "无法更改 Nib 的启动方式"),
 ];

@@ -68,3 +68,10 @@ When a device's screen is off, or another app is in front, for more than five se
 ## Touch and stylus
 
 The device is a real multitouch screen to the desktop, so GNOME's own touch handling applies. Multi-finger gestures depend on the device, since many Android tablets keep three-finger swipes for themselves. The stylus acts as a precise pointer; pressure and tilt are not forwarded.
+
+## Starting with your session
+
+In the main window, under "Startup", **Start Nib when I log in** makes Nib start by itself every time you log in to GNOME. It is off until you turn it on. Below it, **Open the window when it starts** chooses whether the window opens or Nib waits in the top bar until you open it from its icon. If your desktop shows no top bar icons, the window always opens, since it would be the only sign that Nib is running.
+
+What the switches do is write a small file, `~/.config/autostart/dev.victorcarreras.Nib.desktop`, and read it back, so deleting that file by hand turns the first switch off.
+

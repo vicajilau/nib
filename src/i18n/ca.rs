@@ -152,4 +152,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("a11y_viewer", "La pantalla de l'altre ordinador"),
     ("a11y_selected", "{}, seleccionat"),
     ("ports_in_use", "Ports: vídeo {video} / entrada {input}"),
+    ("startup_group_title", "Inici"),
+    ("startup_login_title", "Inicia Nib en iniciar la sessió"),
+    ("startup_login_subtitle", "Nib arrenca sol i espera els teus dispositius."),
+    ("startup_window_title", "Obre la finestra en arrencar"),
+    ("startup_window_subtitle", "Desactivat: Nib es queda a la barra superior fins que l'obris."),
+    ("startup_no_tray", "Aquest escriptori no mostra icones a la barra superior, així que la finestra sempre s'obre."),
+    ("startup_failed", "No s'ha pogut canviar com arrenca Nib"),
 ];

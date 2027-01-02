@@ -140,4 +140,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("a11y_viewer", "The screen of the other computer"),
     ("a11y_selected", "{}, selected"),
     ("ports_in_use", "Ports: video {video} / input {input}"),
+    ("startup_group_title", "Startup"),
+    ("startup_login_title", "Start Nib when I log in"),
+    ("startup_login_subtitle", "Nib starts by itself and waits for your devices."),
+    ("startup_window_title", "Open the window when it starts"),
+    ("startup_window_subtitle", "Off: Nib stays in the top bar until you open it."),
+    ("startup_no_tray", "This desktop shows no top bar icon, so the window always opens."),
+    ("startup_failed", "Couldn't change how Nib starts"),
 ];
