@@ -153,7 +153,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mouseGesturesTooltip => '마우스 제스처';
 
   @override
-  String get mouseGesturesOn => '마우스 제스처 켬: 길게 누르면 오른쪽 클릭, 두 손가락으로 스크롤';
+  String get mouseGesturesOn =>
+      '마우스 제스처 켬: 길게 누른 채 드래그하면 선택, 길게 눌렀다 떼면 오른쪽 클릭, 두 손가락으로 스크롤';
 
   @override
   String get mouseGesturesOff => '마우스 제스처 끔';

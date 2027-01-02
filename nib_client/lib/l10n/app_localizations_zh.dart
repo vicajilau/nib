@@ -152,7 +152,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mouseGesturesTooltip => '鼠标手势';
 
   @override
-  String get mouseGesturesOn => '鼠标手势已开启：长按为右键，双指滑动为滚动';
+  String get mouseGesturesOn => '鼠标手势已开启：长按并拖动可选择，长按后松开为右键，双指滑动为滚动';
 
   @override
   String get mouseGesturesOff => '鼠标手势已关闭';

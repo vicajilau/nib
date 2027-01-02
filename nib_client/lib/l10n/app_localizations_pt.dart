@@ -157,7 +157,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get mouseGesturesOn =>
-      'Gestos de mouse ativados: toque longo para clique direito, dois dedos para rolar';
+      'Gestos de mouse ativados: segure e arraste para selecionar, segure e solte para clique direito, dois dedos para rolar';
 
   @override
   String get mouseGesturesOff => 'Gestos de mouse desativados';

@@ -156,7 +156,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mouseGesturesOn =>
-      'إيماءات الفأرة مفعّلة: ضغطة مطوّلة للنقر بالزر الأيمن، وإصبعان للتمرير';
+      'إيماءات الفأرة مفعّلة: اضغط مطوّلًا واسحب للتحديد، اضغط مطوّلًا ثم ارفع للنقر بالزر الأيمن، وإصبعان للتمرير';
 
   @override
   String get mouseGesturesOff => 'إيماءات الفأرة متوقفة';

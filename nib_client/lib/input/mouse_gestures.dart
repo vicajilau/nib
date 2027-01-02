@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// What the touch screen does when it is asked to act like a mouse: a long press is a right
-/// click, and two fingers moving together turn the wheel. Anything else is touch, as it always
-/// is, only that a finger is held back until it is known which of these it is.
+/// What the touch screen does when it is asked to act like a mouse: a tap is a click (so two
+/// are a double click), a long press that is let go is a right click and one that is dragged
+/// selects (the button is held while the finger moves), and two fingers moving together turn the
+/// wheel. A finger that drags is touch, as it always is, only that it is held back until it is
+/// known which of these it is.
 ///
 /// The cost is that a finger is not sent to the computer the moment it lands: a tap goes when the
 /// finger lifts, and a drag when it has moved a few millimetres. With the gestures off none of
@@ -12,7 +14,11 @@ import 'package:flutter/services.dart';
 class MouseGestures {
   MouseGestures({
     required this.touch,
+    required this.click,
     required this.rightClick,
+    required this.dragStart,
+    required this.dragMove,
+    required this.dragEnd,
     required this.scroll,
     this.longPress = const Duration(milliseconds: 500),
     this.slop = 18,
@@ -22,8 +28,19 @@ class MouseGestures {
   /// or `UP`), the pointer and where, from 0 to 1 on each side.
   final void Function(String action, int pointer, double x, double y) touch;
 
+  /// Clicks the left button where the finger tapped, from 0 to 1 on each side. A tap is a click, so
+  /// that two quick taps are a double click, which selects a word, and three a line, as with a
+  /// mouse: the computer counts the clicks of one device, which touch taps would not give it.
+  final void Function(double x, double y) click;
+
   /// Right-clicks where the finger is, from 0 to 1 on each side.
   final void Function(double x, double y) rightClick;
+
+  /// A press that was held and then dragged: the left button goes down where the finger landed,
+  /// follows it, and comes up where it lifts, which is what selects text.
+  final void Function(double x, double y) dragStart;
+  final void Function(double x, double y) dragMove;
+  final void Function(double x, double y) dragEnd;
 
   /// Turns the wheel by this many pixels, positive going down.
   final void Function(double dx, double dy) scroll;
@@ -39,6 +56,8 @@ class MouseGestures {
   _Mode _mode = _Mode.idle;
   Timer? _timer;
   Offset _centre = Offset.zero;
+  double _lastX = 0;
+  double _lastY = 0;
 
   /// A finger landed at [at] (pixels), which is ([x], [y]) of the picture.
   void down(int pointer, Offset at, double x, double y) {
@@ -57,6 +76,8 @@ class MouseGestures {
       case _Mode.moving:
         touch('DOWN', pointer, x, y);
       case _Mode.wheel:
+      case _Mode.pressed:
+      case _Mode.selecting:
       case _Mode.spent:
         break;
     }
@@ -64,6 +85,8 @@ class MouseGestures {
 
   /// A finger moved to [at] (pixels), which is ([x], [y]) of the picture.
   void move(int pointer, Offset at, double x, double y) {
+    _lastX = x;
+    _lastY = y;
     switch (_mode) {
       case _Mode.undecided:
         final finger = _held[pointer];
@@ -85,6 +108,15 @@ class MouseGestures {
         if (step != Offset.zero) scroll(-step.dx, -step.dy);
       case _Mode.moving:
         if (!_held.containsKey(pointer)) touch('MOVE', pointer, x, y);
+      case _Mode.pressed:
+        final finger = _held[pointer];
+        if (finger == null || (at - finger.start).distance <= slop) return;
+        // It is held and dragged: the button goes down where the finger landed.
+        _mode = _Mode.selecting;
+        dragStart(finger.x, finger.y);
+        dragMove(x, y);
+      case _Mode.selecting:
+        dragMove(x, y);
       case _Mode.idle:
       case _Mode.spent:
         break;
@@ -96,15 +128,18 @@ class MouseGestures {
     _down.remove(pointer);
     switch (_mode) {
       case _Mode.undecided:
-        // A tap: it is sent now, all of it.
+        // A tap: it is a click, sent now.
         _timer?.cancel();
         final finger = _held.remove(pointer);
-        if (finger != null) {
-          touch('DOWN', pointer, finger.x, finger.y);
-          touch('UP', pointer, x, y);
-        }
+        if (finger != null) click(finger.x, finger.y);
       case _Mode.moving:
         touch('UP', pointer, x, y);
+      case _Mode.pressed:
+        // Held and let go without moving: the right click.
+        final finger = _held[pointer];
+        if (finger != null) rightClick(finger.x, finger.y);
+      case _Mode.selecting:
+        dragEnd(x, y);
       case _Mode.wheel:
         _held.remove(pointer);
         // What is left of the two fingers is no longer a gesture.
@@ -121,6 +156,7 @@ class MouseGestures {
     for (final pointer in _down.toList()) {
       if (_mode == _Mode.moving) touch('UP', pointer, 0, 0);
     }
+    if (_mode == _Mode.selecting) dragEnd(_lastX, _lastY);
     _down.clear();
     _reset();
   }
@@ -128,9 +164,8 @@ class MouseGestures {
   void _pressed(int pointer) {
     final finger = _held[pointer];
     if (_mode != _Mode.undecided || finger == null) return;
-    _mode = _Mode.spent;
+    _mode = _Mode.pressed;
     HapticFeedback.mediumImpact();
-    rightClick(finger.x, finger.y);
   }
 
   Offset _middle() {
@@ -162,8 +197,14 @@ enum _Mode {
   /// Two fingers turning the wheel.
   wheel,
 
-  /// A gesture that is over (a right click made, or a wheel with a finger lifted): the rest of
-  /// the fingers do nothing until all are up.
+  /// One finger held long enough: let go it is a right click, moved it is a selection.
+  pressed,
+
+  /// The held finger is moving with the left button down.
+  selecting,
+
+  /// A gesture that is over (a wheel with a finger lifted): the rest of the fingers do nothing
+  /// until all are up.
   spent,
 }
 

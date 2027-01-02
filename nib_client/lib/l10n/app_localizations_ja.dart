@@ -153,7 +153,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mouseGesturesTooltip => 'マウスジェスチャー';
 
   @override
-  String get mouseGesturesOn => 'マウスジェスチャー オン：長押しで右クリック、2本指でスクロール';
+  String get mouseGesturesOn =>
+      'マウスジェスチャー オン：長押ししてドラッグで選択、長押しして離すと右クリック、2本指でスクロール';
 
   @override
   String get mouseGesturesOff => 'マウスジェスチャー オフ';

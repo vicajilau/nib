@@ -44,6 +44,6 @@
   "micActiveLabel": "マイクがオン",
   "cameraActiveLabel": "カメラがオン",
   "mouseGesturesTooltip": "マウスジェスチャー",
-  "mouseGesturesOn": "マウスジェスチャー オン：長押しで右クリック、2本指でスクロール",
+  "mouseGesturesOn": "マウスジェスチャー オン：長押ししてドラッグで選択、長押しして離すと右クリック、2本指でスクロール",
   "mouseGesturesOff": "マウスジェスチャー オフ"
 }

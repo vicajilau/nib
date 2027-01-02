@@ -16,14 +16,21 @@ class StylusInputHandler {
   StylusInputHandler(this.inputSocket) {
     _gestures = MouseGestures(
       touch: _sendTouch,
-      rightClick: (x, y) {
-        // The pointer goes to the finger first, and then the button is pressed there.
-        inputSocket.sendStylusEvent('MOVE', x, y, 0);
-        inputSocket.sendMouseButton(3, down: true);
-        inputSocket.sendMouseButton(3, down: false);
-      },
+      click: (x, y) => _clickAt(1, x, y),
+      rightClick: (x, y) => _clickAt(3, x, y),
+      // The pen's tip is the left button, which is how the computer already takes a drag.
+      dragStart: (x, y) => inputSocket.sendStylusEvent('DOWN', x, y, 1),
+      dragMove: (x, y) => inputSocket.sendStylusEvent('MOVE', x, y, 1),
+      dragEnd: (x, y) => inputSocket.sendStylusEvent('UP', x, y, 0),
       scroll: inputSocket.sendScroll,
     );
+  }
+
+  /// The pointer goes to the finger first, and then the button is pressed and released there.
+  void _clickAt(int button, double x, double y) {
+    inputSocket.sendStylusEvent('MOVE', x, y, 0);
+    inputSocket.sendMouseButton(button, down: true);
+    inputSocket.sendMouseButton(button, down: false);
   }
 
   late final MouseGestures _gestures;

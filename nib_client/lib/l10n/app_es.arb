@@ -44,6 +44,6 @@
   "micActiveLabel": "Micrófono activado",
   "cameraActiveLabel": "Cámara activada",
   "mouseGesturesTooltip": "Gestos de ratón",
-  "mouseGesturesOn": "Gestos de ratón activados: pulsación larga para clic derecho, dos dedos para desplazar",
+  "mouseGesturesOn": "Gestos de ratón activados: mantén y arrastra para seleccionar, mantén y suelta para clic derecho, dos dedos para desplazar",
   "mouseGesturesOff": "Gestos de ratón desactivados"
 }

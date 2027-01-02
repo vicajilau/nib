@@ -44,6 +44,6 @@
   "micActiveLabel": "Microfono attivo",
   "cameraActiveLabel": "Fotocamera attiva",
   "mouseGesturesTooltip": "Gesti del mouse",
-  "mouseGesturesOn": "Gesti del mouse attivi: pressione lunga per il clic destro, due dita per scorrere",
+  "mouseGesturesOn": "Gesti del mouse attivi: tieni premuto e trascina per selezionare, tieni premuto e rilascia per il clic destro, due dita per scorrere",
   "mouseGesturesOff": "Gesti del mouse disattivati"
 }

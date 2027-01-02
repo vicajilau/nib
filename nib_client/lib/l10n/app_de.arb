@@ -44,6 +44,6 @@
   "micActiveLabel": "Mikrofon an",
   "cameraActiveLabel": "Kamera an",
   "mouseGesturesTooltip": "Mausgesten",
-  "mouseGesturesOn": "Mausgesten an: lange drücken für Rechtsklick, zwei Finger zum Scrollen",
+  "mouseGesturesOn": "Mausgesten an: halten und ziehen zum Markieren, halten und loslassen für Rechtsklick, zwei Finger zum Scrollen",
   "mouseGesturesOff": "Mausgesten aus"
 }

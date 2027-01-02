@@ -156,7 +156,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mouseGesturesOn =>
-      'Mausgesten an: lange drücken für Rechtsklick, zwei Finger zum Scrollen';
+      'Mausgesten an: halten und ziehen zum Markieren, halten und loslassen für Rechtsklick, zwei Finger zum Scrollen';
 
   @override
   String get mouseGesturesOff => 'Mausgesten aus';

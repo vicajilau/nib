@@ -44,6 +44,6 @@
   "micActiveLabel": "Micròfon activat",
   "cameraActiveLabel": "Càmera activada",
   "mouseGesturesTooltip": "Gestos de ratolí",
-  "mouseGesturesOn": "Gestos de ratolí activats: pulsació llarga per al clic dret, dos dits per desplaçar",
+  "mouseGesturesOn": "Gestos de ratolí activats: mantén i arrossega per seleccionar, mantén i deixa anar per al clic dret, dos dits per desplaçar",
   "mouseGesturesOff": "Gestos de ratolí desactivats"
 }

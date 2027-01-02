@@ -156,7 +156,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get mouseGesturesOn =>
-      'Gesti del mouse attivi: pressione lunga per il clic destro, due dita per scorrere';
+      'Gesti del mouse attivi: tieni premuto e trascina per selezionare, tieni premuto e rilascia per il clic destro, due dita per scorrere';
 
   @override
   String get mouseGesturesOff => 'Gesti del mouse disattivati';

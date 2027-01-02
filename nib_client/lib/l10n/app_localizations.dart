@@ -382,7 +382,7 @@ abstract class AppLocalizations {
   /// Said when the mouse gestures are turned on
   ///
   /// In en, this message translates to:
-  /// **'Mouse gestures on: long press for a right click, two fingers to scroll'**
+  /// **'Mouse gestures on: hold and drag to select, hold and let go for a right click, two fingers to scroll'**
   String get mouseGesturesOn;
 
   /// Said when the mouse gestures are turned off

@@ -131,7 +131,7 @@
   "@mouseGesturesTooltip": {
     "description": "Tooltip of the button that turns the mouse gestures on or off"
   },
-  "mouseGesturesOn": "Mouse gestures on: long press for a right click, two fingers to scroll",
+  "mouseGesturesOn": "Mouse gestures on: hold and drag to select, hold and let go for a right click, two fingers to scroll",
   "@mouseGesturesOn": {
     "description": "Said when the mouse gestures are turned on"
   },
