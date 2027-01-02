@@ -146,4 +146,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("a11y_viewer", "相手のパソコンの画面"),
     ("a11y_selected", "{}、選択中"),
     ("ports_in_use", "ポート: 映像 {video} / 入力 {input}"),
+    ("startup_group_title", "起動"),
+    ("startup_login_title", "ログイン時に Nib を起動"),
+    ("startup_login_subtitle", "Nib が自動で起動し、デバイスを待ち受けます。"),
+    ("startup_window_title", "起動時にウィンドウを開く"),
+    ("startup_window_subtitle", "オフ：開くまで Nib はトップバーに残ります。"),
+    ("startup_no_tray", "このデスクトップはトップバーにアイコンを表示しないため、ウィンドウは常に開きます。"),
+    ("startup_failed", "Nib の起動方法を変更できませんでした"),
 ];

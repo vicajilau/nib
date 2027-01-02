@@ -195,6 +195,18 @@ impl ConnectionStatusPage {
             button_box.append(&widget);
         }
         *imp.receiving.borrow_mut() = Some(receiving);
+        let has_tray = gio::Application::default()
+            .and_downcast::<crate::application::NibApplication>()
+            .is_some_and(|app| app.indicator().is_some());
+        let page = self.downgrade();
+        button_box.append(&crate::ui::startup::group(
+            has_tray,
+            Rc::new(move |message, id| {
+                if let Some(page) = page.upgrade() {
+                    page.notify_user(message, id);
+                }
+            }),
+        ));
         button_box.append(&gestures_group);
 
         imp.status_page.set_child(Some(&button_box));

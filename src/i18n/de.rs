@@ -107,4 +107,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("a11y_viewer", "Der Bildschirm des anderen Computers"),
     ("a11y_selected", "{}, ausgewählt"),
     ("ports_in_use", "Ports: Video {video} / Eingabe {input}"),
+    ("startup_group_title", "Start"),
+    ("startup_login_title", "Nib beim Anmelden starten"),
+    ("startup_login_subtitle", "Nib startet von selbst und wartet auf deine Geräte."),
+    ("startup_window_title", "Fenster beim Start öffnen"),
+    ("startup_window_subtitle", "Aus: Nib bleibt in der oberen Leiste, bis du es öffnest."),
+    ("startup_no_tray", "Dieser Desktop zeigt kein Symbol in der oberen Leiste, darum öffnet sich das Fenster immer."),
+    ("startup_failed", "Der Start von Nib konnte nicht geändert werden"),
 ];

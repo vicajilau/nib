@@ -36,12 +36,23 @@ mod imp {
         /// Presents the existing main window, or creates and presents a new one on first activation.
         fn activate(&self) {
             let app = self.obj();
-            if let Some(window) = app.active_window() {
+            // Any window counts, shown or hidden: one that was started hidden has never had focus.
+            if let Some(window) = app.windows().into_iter().next() {
                 window.present();
                 return;
             }
 
             let window = NibWindow::new(&app);
+            // Started at login without a window: it stays hidden in the top bar, which the tray
+            // icon opens. Without an icon to open it from there would be no sign that Nib runs, so
+            // the window opens anyway.
+            if crate::autostart::wants_background(std::env::args()) {
+                if app.indicator().is_some() {
+                    tracing::info!("Started in the background; the window is in the top bar");
+                    return;
+                }
+                tracing::info!("No top bar icon to open the window from, so it opens now");
+            }
             window.present();
         }
 
@@ -80,10 +91,20 @@ glib::wrapper! {
 impl NibApplication {
     /// Instantiates a new `NibApplication` configured with the application ID.
     pub fn new() -> Self {
-        glib::Object::builder()
+        let app: Self = glib::Object::builder()
             .property("application-id", config::APP_ID)
             .property("flags", gio::ApplicationFlags::NON_UNIQUE)
-            .build()
+            .build();
+        // Known to GLib so that it does not refuse it; what it asks for is read in `activate`.
+        app.add_main_option(
+            crate::autostart::BACKGROUND_FLAG.trim_start_matches("--"),
+            glib::Char::from(0u8),
+            glib::OptionFlags::NONE,
+            glib::OptionArg::None,
+            "Start without showing the window",
+            None,
+        );
+        app
     }
 
     /// Sets up global keyboard shortcuts and GIO application actions (`app.quit`, `app.about`, `app.toggle-stream`).

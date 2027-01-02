@@ -107,4 +107,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("a11y_viewer", "A tela do outro computador"),
     ("a11y_selected", "{}, selecionado"),
     ("ports_in_use", "Portas: vídeo {video} / entrada {input}"),
+    ("startup_group_title", "Arranque"),
+    ("startup_login_title", "Iniciar o Nib ao iniciar sessão"),
+    ("startup_login_subtitle", "O Nib arranca sozinho e fica à espera dos dispositivos."),
+    ("startup_window_title", "Abrir a janela ao arrancar"),
+    ("startup_window_subtitle", "Desligado: o Nib fica na barra superior até o abrir."),
+    ("startup_no_tray", "Este ambiente de trabalho não mostra ícones na barra superior, por isso a janela abre sempre."),
+    ("startup_failed", "Não foi possível alterar o arranque do Nib"),
 ];

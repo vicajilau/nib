@@ -114,6 +114,24 @@ mod tests {
     }
 
     #[test]
+    fn every_startup_text_is_there_and_is_not_the_key() {
+        for (prefix, strings) in LANGUAGES {
+            for key in [
+                "startup_group_title",
+                "startup_login_title",
+                "startup_login_subtitle",
+                "startup_window_title",
+                "startup_window_subtitle",
+                "startup_no_tray",
+                "startup_failed",
+            ] {
+                let text = lookup(strings, key).unwrap();
+                assert_ne!(text, key, "{prefix}: {key}");
+            }
+        }
+    }
+
+    #[test]
     fn markup_titles_are_valid_markup() {
         // GTK parses this title as Pango markup, so a bare ampersand would break it.
         for (prefix, strings) in LANGUAGES {

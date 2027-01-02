@@ -122,4 +122,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("a11y_viewer", "شاشة الحاسوب الآخر"),
     ("a11y_selected", "{}، محدد"),
     ("ports_in_use", "المنافذ: الفيديو {video} / الإدخال {input}"),
+    ("startup_group_title", "بدء التشغيل"),
+    ("startup_login_title", "تشغيل Nib عند تسجيل الدخول"),
+    ("startup_login_subtitle", "يبدأ Nib تلقائيًا وينتظر أجهزتك."),
+    ("startup_window_title", "فتح النافذة عند البدء"),
+    ("startup_window_subtitle", "متوقف: يبقى Nib في الشريط العلوي حتى تفتحه."),
+    ("startup_no_tray", "لا يعرض سطح المكتب هذا أيقونات في الشريط العلوي، لذا تُفتح النافذة دائمًا."),
+    ("startup_failed", "تعذّر تغيير طريقة بدء Nib"),
 ];

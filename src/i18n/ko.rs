@@ -128,4 +128,11 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("a11y_viewer", "상대 컴퓨터의 화면"),
     ("a11y_selected", "{}, 선택됨"),
     ("ports_in_use", "포트: 영상 {video} / 입력 {input}"),
+    ("startup_group_title", "시작"),
+    ("startup_login_title", "로그인할 때 Nib 시작"),
+    ("startup_login_subtitle", "Nib이 저절로 시작되어 기기를 기다립니다."),
+    ("startup_window_title", "시작할 때 창 열기"),
+    ("startup_window_subtitle", "끔: 직접 열 때까지 Nib은 상단 바에 머뭅니다."),
+    ("startup_no_tray", "이 데스크톱은 상단 바에 아이콘을 표시하지 않으므로 창이 항상 열립니다."),
+    ("startup_failed", "Nib의 시작 방식을 변경하지 못했습니다"),
 ];

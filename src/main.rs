@@ -4,6 +4,7 @@
 //! pipeline and `ui`/`window` for the GTK4/Libadwaita front end.
 
 mod application;
+mod autostart;
 mod config;
 mod daemon;
 mod diagnostics;
