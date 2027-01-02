@@ -149,4 +149,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_failed", "Couldn't change how Nib starts"),
     ("menu_settings", "Settings"),
     ("settings_title", "Settings"),
+    ("settings_tab_display", "Display"),
+    ("settings_tab_touch", "Touch"),
 ];

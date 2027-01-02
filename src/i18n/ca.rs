@@ -161,4 +161,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_failed", "No s'ha pogut canviar com arrenca Nib"),
     ("menu_settings", "Ajustos"),
     ("settings_title", "Ajustos"),
+    ("settings_tab_display", "Pantalla"),
+    ("settings_tab_touch", "Tàctil"),
 ];

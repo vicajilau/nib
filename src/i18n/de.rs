@@ -116,4 +116,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_failed", "Der Start von Nib konnte nicht geändert werden"),
     ("menu_settings", "Einstellungen"),
     ("settings_title", "Einstellungen"),
+    ("settings_tab_display", "Anzeige"),
+    ("settings_tab_touch", "Touch"),
 ];

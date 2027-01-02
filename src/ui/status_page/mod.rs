@@ -216,7 +216,7 @@ impl ConnectionStatusPage {
 
         // What is set once lives in the settings; the window is for the devices.
         let display_page = adw::PreferencesPage::new();
-        display_page.set_title(i18n::tr("receive_group_title"));
+        display_page.set_title(i18n::tr("settings_tab_display"));
         display_page.set_icon_name(Some("video-display-symbolic"));
         for group in receiving.groups() {
             display_page.add(&group);
@@ -226,7 +226,7 @@ impl ConnectionStatusPage {
         startup_page.set_icon_name(Some("system-run-symbolic"));
         startup_page.add(&startup);
         let touch_page = adw::PreferencesPage::new();
-        touch_page.set_title(i18n::tr("gestures_group_title"));
+        touch_page.set_title(i18n::tr("settings_tab_touch"));
         touch_page.set_icon_name(Some("input-tablet-symbolic"));
         touch_page.add(&gestures_group);
         imp.settings.set_title(i18n::tr("settings_title"));

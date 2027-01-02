@@ -131,4 +131,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_failed", "无法更改 Nib 的启动方式"),
     ("menu_settings", "设置"),
     ("settings_title", "设置"),
+    ("settings_tab_display", "显示"),
+    ("settings_tab_touch", "触控"),
 ];

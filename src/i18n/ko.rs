@@ -137,4 +137,6 @@ pub static STRINGS: &[(&str, &str)] = &[
     ("startup_failed", "Nib의 시작 방식을 변경하지 못했습니다"),
     ("menu_settings", "설정"),
     ("settings_title", "설정"),
+    ("settings_tab_display", "디스플레이"),
+    ("settings_tab_touch", "터치"),
 ];

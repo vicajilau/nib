@@ -118,6 +118,8 @@ mod tests {
         for (prefix, strings) in LANGUAGES {
             for key in [
                 "startup_group_title",
+                "settings_tab_display",
+                "settings_tab_touch",
                 "startup_login_title",
                 "startup_login_subtitle",
                 "startup_window_title",
