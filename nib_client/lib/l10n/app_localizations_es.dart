@@ -150,4 +150,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get cameraActiveLabel => 'Cámara activada';
+
+  @override
+  String get mouseGesturesTooltip => 'Gestos de ratón';
+
+  @override
+  String get mouseGesturesOn =>
+      'Gestos de ratón activados: mantén y arrastra para seleccionar, mantén y suelta para clic derecho, dos dedos para desplazar';
+
+  @override
+  String get mouseGesturesOff => 'Gestos de ratón desactivados';
 }

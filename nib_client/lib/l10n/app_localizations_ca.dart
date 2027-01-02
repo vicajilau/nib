@@ -150,4 +150,14 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get cameraActiveLabel => 'Càmera activada';
+
+  @override
+  String get mouseGesturesTooltip => 'Gestos de ratolí';
+
+  @override
+  String get mouseGesturesOn =>
+      'Gestos de ratolí activats: mantén i arrossega per seleccionar, mantén i deixa anar per al clic dret, dos dits per desplaçar';
+
+  @override
+  String get mouseGesturesOff => 'Gestos de ratolí desactivats';
 }

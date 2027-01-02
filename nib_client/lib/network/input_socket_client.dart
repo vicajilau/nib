@@ -131,6 +131,14 @@ class InputSocketClient implements KeySink {
     _sendPacket(pkt);
   }
 
+  /// Presses ([down]) or releases a mouse button on the computer: 1 left, 2 middle, 3 right.
+  void sendMouseButton(int button, {required bool down}) =>
+      _sendPacket(InputPackets.mouseButtonPacket(button, down: down));
+
+  /// Turns the wheel on the computer by [dx] and [dy] pixels.
+  void sendScroll(double dx, double dy) =>
+      _sendPacket(InputPackets.scroll(dx, dy));
+
   /// Types a key on the computer. An older host ignores it.
   @override
   void sendKey(int keysym) => _sendPacket(InputPackets.key(keysym));

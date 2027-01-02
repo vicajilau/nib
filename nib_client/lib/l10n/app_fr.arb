@@ -42,5 +42,8 @@
   "extraKeysTooltip": "Touches supplémentaires",
   "controlsTooltip": "Afficher les commandes",
   "micActiveLabel": "Micro activé",
-  "cameraActiveLabel": "Caméra activée"
+  "cameraActiveLabel": "Caméra activée",
+  "mouseGesturesTooltip": "Gestes de souris",
+  "mouseGesturesOn": "Gestes de souris activés : maintenez et glissez pour sélectionner, maintenez et relâchez pour le clic droit, deux doigts pour faire défiler",
+  "mouseGesturesOff": "Gestes de souris désactivés"
 }

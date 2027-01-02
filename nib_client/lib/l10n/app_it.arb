@@ -42,5 +42,8 @@
   "extraKeysTooltip": "Tasti extra",
   "controlsTooltip": "Mostra i controlli",
   "micActiveLabel": "Microfono attivo",
-  "cameraActiveLabel": "Fotocamera attiva"
+  "cameraActiveLabel": "Fotocamera attiva",
+  "mouseGesturesTooltip": "Gesti del mouse",
+  "mouseGesturesOn": "Gesti del mouse attivi: tieni premuto e trascina per selezionare, tieni premuto e rilascia per il clic destro, due dita per scorrere",
+  "mouseGesturesOff": "Gesti del mouse disattivati"
 }

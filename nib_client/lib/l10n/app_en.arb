@@ -126,5 +126,17 @@
   "cameraActiveLabel": "Camera on",
   "@cameraActiveLabel": {
     "description": "Shown on the device's screen for as long as its camera is being sent to the computer"
+  },
+  "mouseGesturesTooltip": "Mouse gestures",
+  "@mouseGesturesTooltip": {
+    "description": "Tooltip of the button that turns the mouse gestures on or off"
+  },
+  "mouseGesturesOn": "Mouse gestures on: hold and drag to select, hold and let go for a right click, two fingers to scroll",
+  "@mouseGesturesOn": {
+    "description": "Said when the mouse gestures are turned on"
+  },
+  "mouseGesturesOff": "Mouse gestures off",
+  "@mouseGesturesOff": {
+    "description": "Said when the mouse gestures are turned off"
   }
 }

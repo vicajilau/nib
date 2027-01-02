@@ -42,5 +42,8 @@
   "extraKeysTooltip": "Teclas extra",
   "controlsTooltip": "Mostrar controles",
   "micActiveLabel": "Micrófono activado",
-  "cameraActiveLabel": "Cámara activada"
+  "cameraActiveLabel": "Cámara activada",
+  "mouseGesturesTooltip": "Gestos de ratón",
+  "mouseGesturesOn": "Gestos de ratón activados: mantén y arrastra para seleccionar, mantén y suelta para clic derecho, dos dedos para desplazar",
+  "mouseGesturesOff": "Gestos de ratón desactivados"
 }

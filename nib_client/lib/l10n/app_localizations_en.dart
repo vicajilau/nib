@@ -150,4 +150,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cameraActiveLabel => 'Camera on';
+
+  @override
+  String get mouseGesturesTooltip => 'Mouse gestures';
+
+  @override
+  String get mouseGesturesOn =>
+      'Mouse gestures on: hold and drag to select, hold and let go for a right click, two fingers to scroll';
+
+  @override
+  String get mouseGesturesOff => 'Mouse gestures off';
 }

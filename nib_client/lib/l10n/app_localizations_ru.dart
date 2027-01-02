@@ -151,4 +151,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cameraActiveLabel => 'Камера включена';
+
+  @override
+  String get mouseGesturesTooltip => 'Жесты мыши';
+
+  @override
+  String get mouseGesturesOn =>
+      'Жесты мыши включены: удерживайте и тяните для выделения, удерживайте и отпустите для правого клика, два пальца — прокрутка';
+
+  @override
+  String get mouseGesturesOff => 'Жесты мыши выключены';
 }

@@ -151,4 +151,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get cameraActiveLabel => 'Câmera ativada';
+
+  @override
+  String get mouseGesturesTooltip => 'Gestos de mouse';
+
+  @override
+  String get mouseGesturesOn =>
+      'Gestos de mouse ativados: segure e arraste para selecionar, segure e solte para clique direito, dois dedos para rolar';
+
+  @override
+  String get mouseGesturesOff => 'Gestos de mouse desativados';
 }

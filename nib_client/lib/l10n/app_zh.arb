@@ -42,5 +42,8 @@
   "extraKeysTooltip": "扩展按键",
   "controlsTooltip": "显示控件",
   "micActiveLabel": "麦克风已开启",
-  "cameraActiveLabel": "摄像头已开启"
+  "cameraActiveLabel": "摄像头已开启",
+  "mouseGesturesTooltip": "鼠标手势",
+  "mouseGesturesOn": "鼠标手势已开启：长按并拖动可选择，长按后松开为右键，双指滑动为滚动",
+  "mouseGesturesOff": "鼠标手势已关闭"
 }

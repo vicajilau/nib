@@ -15,6 +15,10 @@ class InputPackets {
   static const int stylusMove = 0x05;
   static const int stylusUp = 0x06;
 
+  /// A mouse button and the wheel. The computer reads them from any device.
+  static const int mouseButton = 0x08;
+  static const int mouseScroll = 0x09;
+
   /// Event types of a key being typed (pressed and released again), pressed, and released.
   static const int keyTyped = 0x10;
   static const int keyDown = 0x11;
@@ -79,4 +83,20 @@ class InputPackets {
     byteData.setUint32(4, keysym, Endian.little);
     return buffer;
   }
+
+  /// Serializes a mouse button: 1 is the left one, 2 the middle one and 3 the right one. Like a
+  /// key it holds a whole number, the byte that says whether it is down.
+  static Uint8List mouseButtonPacket(int button, {required bool down}) {
+    final buffer = Uint8List(20);
+    final byteData = ByteData.sublistView(buffer);
+    byteData.setUint8(0, 0x53); // Magic Byte 'S'
+    byteData.setUint8(1, mouseButton);
+    byteData.setUint16(2, button, Endian.little);
+    byteData.setUint8(4, down ? 1 : 0);
+    return buffer;
+  }
+
+  /// Serializes a turn of the wheel, in pixels: positive [dy] scrolls down.
+  static Uint8List scroll(double dx, double dy) =>
+      build(eventType: mouseScroll, param1: dx, param2: dy);
 }

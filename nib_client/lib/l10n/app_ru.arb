@@ -42,5 +42,8 @@
   "extraKeysTooltip": "Доп. клавиши",
   "controlsTooltip": "Показать элементы управления",
   "micActiveLabel": "Микрофон включён",
-  "cameraActiveLabel": "Камера включена"
+  "cameraActiveLabel": "Камера включена",
+  "mouseGesturesTooltip": "Жесты мыши",
+  "mouseGesturesOn": "Жесты мыши включены: удерживайте и тяните для выделения, удерживайте и отпустите для правого клика, два пальца — прокрутка",
+  "mouseGesturesOff": "Жесты мыши выключены"
 }

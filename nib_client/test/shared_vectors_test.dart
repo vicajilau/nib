@@ -27,6 +27,25 @@ void main() {
     'key_up': InputPackets.keyUp,
   };
 
+  final mouse = File(
+    '../test-vectors/protocol.txt',
+  ).readAsLinesSync().where((l) => l.startsWith('mouse\t'));
+
+  for (final line in mouse) {
+    final f = line.split('\t');
+    // The moving of the pointer is only sent by a computer showing another one's screen.
+    if (f[1] == 'move') continue;
+    test('mouse vector ${f[1]} ${f[2]} ${f[3]}', () {
+      final packet = f[1] == 'scroll'
+          ? InputPackets.scroll(double.parse(f[3]), double.parse(f[4]))
+          : InputPackets.mouseButtonPacket(
+              int.parse(f[2]),
+              down: f[1] == 'button_down',
+            );
+      expect(hex(packet), f[5]);
+    });
+  }
+
   test('the shared file has input vectors', () {
     expect(lines, isNotEmpty);
   });
