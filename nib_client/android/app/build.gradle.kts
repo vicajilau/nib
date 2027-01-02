@@ -11,7 +11,8 @@ val releaseKeystore: String? = System.getenv("NIB_KEYSTORE_FILE")
 
 android {
     namespace = "dev.victorcarreras.nib"
-    compileSdk = flutter.compileSdkVersion
+    // androidx.core 1.20 needs the Android 37 APIs to compile against; Flutter still says 36.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -52,7 +53,7 @@ android {
 
 dependencies {
     // The provider that hands the images copied on the computer to the app that pastes them.
-    implementation("androidx.core:core:1.13.1")
+    implementation("androidx.core:core:1.20.0")
     testImplementation("junit:junit:4.13.2")
 }
 
